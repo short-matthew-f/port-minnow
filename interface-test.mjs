@@ -18,6 +18,7 @@ const run=Function(`
  const addEventListener=()=>{},setTimeout=()=>0,clearTimeout=()=>{};
  ${src}
  Juice.before=Juice.mounted=()=>{};
+ for(const m of [World,A,W,T,Chronicle,P,Kit,District])m.mounted=()=>{};
  return assert=>{
   const notes=[];const say=toast;toast=(...a)=>{notes.push(a);say(...a)};
   const actions=()=>[...html.matchAll(/<button[^>]*data-do="([^"]+)"([^>]*)>/g)].filter(m=>!/ disabled/.test(m[0])).map(m=>m[1]);
@@ -26,6 +27,17 @@ const run=Function(`
   page='intro';action('start');
   for(const c of ['A:turn:0:0','A:turn:0:0','A:turn:0:1','A:teach:0:2'])action(c);G.offline(1000);
   S.gold=S.wood=S.ore=9999;action('construct:smith');action('construct:yard');action('A:hire');action('A:hire');
+
+  // Before Starfall Peak no page or shortcut offers the atlas. Winning there opens it.
+  const everywhere=()=>{
+   const seen=new Set(['town','map','more','help','bag','A:guild','A:heroes']),found=[];
+   for(const p of seen){page=p;render();for(const x of actions()){if(!x.startsWith('go:'))continue;const to=x.slice(3);if(/^A:(atlas|trail)/.test(to))found.push(p);else if(seen.size<220)seen.add(to)}}
+   page='town';render();return found
+  };
+  assert.deepEqual(everywhere(),[]);assert.equal(canPin('A:atlas'),false);
+  S.a.stats[4].win=1;
+  const now=everywhere();for(const p of ['town','map','more','guild'])assert.ok(now.includes(p==='guild'?'A:guild':p),p+' offers the atlas');
+  assert.equal(canPin('A:atlas'),true);S.a.stats[4].win=0;
 
   // An older save gets labels once. Turning them off afterwards sticks.
   delete S.labelsSet;S.labels=false;upgrade();assert.equal(S.labels,true);
@@ -87,4 +99,4 @@ const run=Function(`
  }
 `)();
 run(assert);
-console.log('Back and scroll, labels, undo, party seats, enemy moves and the raised fishing hook passed.');
+console.log('Atlas lock, back and scroll, labels, undo, party seats, enemy moves and the raised fishing hook passed.');

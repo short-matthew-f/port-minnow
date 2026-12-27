@@ -20,7 +20,7 @@ Set **Camp** in a party’s orders before departure. **Ask me** waits at the for
 
 [Play](https://short-matthew-f.github.io/port-minnow/) · [Release notes, playtest results and limits](RELEASE-NOTES.md)
 
-After the first outing, choose **Atlas** in town or **More → School atlas**. For a fresh guild, restore the smithy and yard and give Nell a spot in Pip’s party. Keep hunting the five bells whenever you like. The two adventures share a roster. Your regular expedition records and Pip’s lighthouse ending stay separate from the Atlas.
+Clear Starfall Peak to open the atlas, then choose **Atlas** in town or **More → School atlas**. A guild that had already started it keeps it. The voyages, the Reef and the atlas share a roster. Your regular expedition records and Pip’s lighthouse ending stay separate from the Atlas.
 
 - **Start at Crumb Beach.** Twelve illustrated regions each have nine routes. Earn a seal at each difficulty, find the secret on each route and escort a traveler from wave one. You can choose the safer encounter before leaving instead. Find a torn page after each region in **More → East quay → Pages**. Recover three pieces to complete its story and add 1% expedition gold.
 - **Train to level 200.** Choose between two talents at eight milestones starting at level 5. In Heroes, use Callings to learn an advanced command at 30 mastery or a hybrid command at 60 mastery in both jobs. Save three sets of tactics per hero. Test a lost turn in the yard. A replay keeps the equipment values from that fight.
@@ -74,6 +74,10 @@ Town, battle scenery, portrait and icon assets come from the supplied Port Minno
 Sunken Keep sets the difficulty baseline. Starfall Peak and the Reef now follow it by one strength step each, so leveling through a sudden jump is no longer the main route to victory. The route test compares starting tactics with a Knight, Medic and Mage taught to guard heavy hits first, using only expedition purchases. The older checkpoint run remains a separate check.
 
 The swarm tide adds a half-health flier to small packs. Only the extra flier is weaker. This gives a crew arriving straight from the Peak a fair chance at Marigold Cay without rearranging the islands in saved games.
+
+### When the atlas opens
+
+It used to open after the first outing. In a test, a party with one Guard rule and found gear lost only the first of 67 atlas roads, and after 18 of them beat the Keep and the Peak on the first try. The bells are where a player learns tactics, so the atlas now waits for the Peak. Making its early roads harder was the other option. It would have given a new player two difficult campaigns at once. Equipment, professions and the first level of each quay building are still open from the first outing.
 
 ### Interface decisions
 

@@ -67,9 +67,9 @@ const District=(()=>{
    grid(nav('D:build','Build',12,'primary')+nav('D:study','Apprentices · '+s.lessons.length,7))+
    '<h3>Guild work</h3>'+card(grid([0,1].map((i)=>nav('D:orders:'+i,A.crews[i]+(s.orders[i]?' · '+s.orders[i].left:' orders'),11)).join(''))+
    '<p>'+muted('Dispatch a trained party while you play. Reserve a bunk for longer lessons while you’re away.')+'</p>')+
-   card('<h3 class="gold">The missing pages</h3>'+bar(learned(),12)+
+   (!Atlas.ready()?'':card('<h3 class="gold">The missing pages</h3>'+bar(learned(),12)+
     '<p>'+(a.cleared>=9?'Revisit cleared chapters with a different party or a harder crossing.':'Finish Breadwind Bay in the school atlas to find the first page.')+'</p>'+
-    grid(nav('A:atlas','Atlas · '+a.stars+'/432',1)+nav('D:pages','Pages · '+learned()+'/12',13)))+
+    grid(nav('A:atlas','Atlas · '+a.stars+'/432',1)+nav('D:pages','Pages · '+learned()+'/12',13))))+
    (G.known('sky')?nav('D:houses','Teaching families · Gen '+S.g.generation,2,'wide'):'')+
    '<h3>Local services</h3>'+grid(nav('K:home','Equipment',22)+nav('P:home','Professions',7)+nav('build','Town works',12)+nav('G:invest','Improve town',12)),12)
  }
@@ -80,14 +80,14 @@ const District=(()=>{
  const needed=i=>[0,5,25,75,160][lv(i)];
  function works(){
   const seals=Atlas.progress().stars;
-  return panel('Build the east quay',skyline()+'<p class="gold">'+seals+' seals · '+num(S.gold)+'g · '+num(S.wood)+' timber · '+num(S.ore)+' ore</p>'+
-   '<p>'+muted('Earn a seal for the first victory at each route and difficulty. You keep them when building. Each level adds its benefit again.')+'</p>'+
+  return panel('Build the east quay',skyline()+'<p class="gold">'+(Atlas.ready()?seals+' seals · ':'')+num(S.gold)+'g · '+num(S.wood)+' timber · '+num(S.ore)+' ore</p>'+
+   '<p>'+muted(Atlas.ready()?'Earn a seal for the first victory at each route and difficulty. You keep them when building. Each level adds its benefit again.':'The first level of each building needs only gold and supplies.')+'</p>'+
    buildings.map(([name,icon,line,story,color],i)=>{
     const max=lv(i)===5,cost=price(i);
     return '<div class="card d-house" style="--roof:'+color+'">'+
      '<div class="row">'+ico(icon,27)+'<b class="grow">'+name+'</b><span class="gold">'+lv(i)+'/5</span></div><p>'+line+'</p>'+
      (lv(i)?'<p>'+muted(story)+'</p>':'')+
-     (max?'<b class="gold">Complete</b>':seals<needed(i)?nav('A:atlas','Earn '+(needed(i)-seals)+' more seals',1,'wide'):
+     (max?'<b class="gold">Complete</b>':seals<needed(i)?Atlas.ready()?nav('A:atlas','Earn '+(needed(i)-seals)+' more seals',1,'wide'):'<p>'+muted('The next level needs '+needed(i)+' seals from the school atlas, past Starfall Peak.')+'</p>':
       b('D:build:'+i+(lv(i)?':'+lv(i):':0'),(lv(i)?'Improve':'Build')+' · '+num(cost.gold)+'g · '+cost.wood+' wood · '+cost.ore+' ore',12,'wide',!G.afford(cost)))+'</div>'
    }).join(''),12)
  }
@@ -120,6 +120,7 @@ const District=(()=>{
   p.loot.push(text);report('Missing page · '+Atlas.chapters[r].name,text,'D:pages')
  }
  function journal(){
+  if(!Atlas.ready())return Atlas.sealed();
   return panel('The missing pages','<p>Finish a chapter to find a torn page. Recover its three pieces in order. Start at wave one on the named difficulty or higher. Each page adds 1% expedition gold permanently.</p>'+
    pages.map(([name,quest,ending],r)=>{
     const q=nextTest(r);

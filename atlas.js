@@ -187,8 +187,16 @@ const won=(id,rank=0)=>data()?.records[key(id,rank)]?.win||0;
 const record=(id,rank=0)=>data().records[key(id,rank)]??={win:0,far:0};
 // Fourth and fifth errands in the middle of each chapter can be tackled in either order.
 const gate=id=>id%9===4?id-2:id-1;
+// The atlas follows Starfall Peak. Opened after the first outing, its early roads
+// leveled a party past the Keep and Peak before anyone had to change a tactic.
+// A guild that already started its atlas keeps it.
+function ready(){
+ return !!S.flags.outing&&(S.a.stats[4].win>0||Object.values(data()?.records||{}).some(v=>v.win)||
+  S.a.plans.some(p=>p.chart>=0)||S.a.list.some(p=>p?.chart>=0))
+}
+const sealed=()=>panel('The school atlas',card('<p>A second map of the Sound, missing its cover. Pip thinks the key is painted on the bell above the clouds.</p>'+note('Clear Starfall Peak to open the school atlas.')),1);
 function open(id,rank=0){
- if(!valid(id)||!S.flags.outing||!names[rank])return false;
+ if(!valid(id)||!ready()||!names[rank])return false;
  if(rank===3)return !!won(107)&&!!won(id,2);
  if(rank)return !!won(id,rank-1);
  const n=id%9;
@@ -427,7 +435,7 @@ function calling(h,jobs){
  }).join(''),21)
 }
 function shelf(r){
- if(!S.flags.outing)return panel('The school atlas',card('Return from your first outing to open the school atlas.'),1);
+ if(!ready())return sealed();
  if(r!==undefined&&chaptersById[r])return chapter(r);
  const p=progress(),next=p.next,count=p.cleared;
  const hero=count===108?'The atlas is whole':'Continue · '+p.name;
@@ -524,5 +532,5 @@ function validate(d=S){
  }
  for(const q of [...d.a.plans,...d.a.list].filter(Boolean))good((q.chart===-1||valid(q.chart))&&n(q.rank,3))
 }
-return {validate,chapters:chaptersById,trails,names,roles,callings,talentRows,multi,learn,chosen,command,eligible,cast,talents,calling,valid,level,won,record,open,progress,migrate,isAtlas,active,track,risks,arrive,threat,encounters,foe,intent,extra,reaction,rewards,win,shelf,preview,orders,draw}
+return {ready,sealed,validate,chapters:chaptersById,trails,names,roles,callings,talentRows,multi,learn,chosen,command,eligible,cast,talents,calling,valid,level,won,record,open,progress,migrate,isAtlas,active,track,risks,arrive,threat,encounters,foe,intent,extra,reaction,rewards,win,shelf,preview,orders,draw}
 })();

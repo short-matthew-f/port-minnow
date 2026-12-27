@@ -5,7 +5,7 @@ const shortcuts=[
  ['W:defense','Watch',10],['build','Build',12],['W:guide','Fish log',13],['inn','Inn',5],['almanac','Calendar',4],['reports','Reports',11],['T:race','League',23],
  ['A:atlas','Atlas',1],['P:home','Professions',7],['K:home','Equipment',22],['D:home','East quay',12]
 ];
-const canPin=p=>(S.flags.outing||!['A:atlas','P:home','K:home','D:home'].includes(p))&&G.visible(p)&&(p!=='T:race'||S.flags.race);
+const canPin=p=>(S.flags.outing||!['A:atlas','P:home','K:home','D:home'].includes(p))&&(p!=='A:atlas'||Atlas.ready())&&G.visible(p)&&(p!=='T:race'||S.flags.race);
 const label=s=>S.labels?'<span>'+s+'</span>':'';
 const shortNumber=v=>v>=100000?Math.floor(v/1000)+'k':num(v);
 function chrome(){

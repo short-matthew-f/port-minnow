@@ -117,7 +117,7 @@ const World=(()=>{
  }
  function help(){
   const [title,text,p]=nextGoal();
-  return panel('Founder’s desk',wait(title,text)+link(p,'Continue quest',2,'wide primary')+'<div class="grid">'+link('G:home','Charter',13)+link('G:bells','Tide bells',10)+'</div>'+(S.flags.outing?'<h3>The school atlas</h3><p>Follow a second story across twelve regions. Earn a seal for each new route and difficulty. Spend gold and supplies to build the east quay.</p>'+District.banner():'')+'<h3>Running a guild</h3>'+
+  return panel('Founder’s desk',wait(title,text)+link(p,'Continue quest',2,'wide primary')+'<div class="grid">'+link('G:home','Charter',13)+link('G:bells','Tide bells',10)+'</div>'+(S.flags.outing?(Atlas.ready()?'<h3>The school atlas</h3><p>Follow a second story across twelve regions. Earn a seal for each new route and difficulty. Spend gold and supplies to build the east quay.</p>':'<h3>Around town</h3>')+District.banner():'')+'<h3>Running a guild</h3>'+
    ['Tap a building to visit. Hold an icon for its name or use Aa in town. Tap an empty plaza to move your founder.',
     'The two portraits above your tabs open parties. Tap again to return. A glowing frame means a decision or a report is waiting.',
     'Guard a pounce and let Pip remember it. In Tactics, the first legal rule wins. Auto takes turns anywhere while you play.',
@@ -172,7 +172,7 @@ const World=(()=>{
   return '<section class="worldMap"><canvas id="coast" width="160" height="224"></canvas>'+points.map(([x,y,t,n,p],i)=>{
    let open=typeof p==='number'?A.open(p):p==='hill'?S.flags.hill:true;
    return pin(x,y,n,'dest:'+i,t,open?'':'locked',!open?'<i class="front">×</i>':typeof p==='number'&&A.cleared(p)?'<i class="front">✓</i>':'')
-  }).join('')+(S.flags.outing?pin(16,90,1,'go:A:atlas','Atlas','made'):'')+(G.known('sky')?pin(52,82,1,'go:G:sea','Uncharted Sea','made'):'')+ribbon('Minnow Sound','go:help','Quest',13)+'</section>'
+  }).join('')+(Atlas.ready()?pin(16,90,1,'go:A:atlas','Atlas','made'):'')+(G.known('sky')?pin(52,82,1,'go:G:sea','Uncharted Sea','made'):'')+ribbon('Minnow Sound','go:help','Quest',13)+'</section>'
  }
  function paint(){
   const g=$('#coast').getContext('2d');let seed=42;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);

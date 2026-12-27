@@ -422,6 +422,7 @@ function finish(p,reason,win=false){
  }
  if(win){
   if(!p.voyage){rec.win++;rec.best=Math.min(rec.best??Infinity,exact(p.damage))}
+  if(atlas()&&p.r===4&&!p.voyage&&rec.win===1)report('A second map','The school atlas opened. Find it in town and on the map.','A:atlas');
   if(p.goal){
    if(objectiveMet(p)){
     const reward=payout('gold',prizeFor(p.r,p.goal));
@@ -881,7 +882,7 @@ function guild(){
   ...(h?[card(title('Help wanted')+row(unit(h,'Speed '+h.spd+' · '+skills[native(h)]))+'<p>'+info[native(h)]+(h.job==='Ranger'?' · Interrupt at speed 6+':'')+'</p>'+
    (trainingHeadstart()?sub('Guild reputation · starts with '+trainingHeadstart()+' job mastery.'):'')+row(btn('hire','Hire · '+hirePrice(),19,'primary grow',S.gold<hirePrice())+btn('seek','Next')) )]:[title('Guild roster · '+S.heroes.length+'/45'),sub('Every applicant has joined. Story recruits have reserved places.')]),
   link('heroes','Heroes · '+S.heroes.length,2),
-  ...(atlas()&&S.flags.outing?[grid(link('atlas','Atlas',1)+b('go:K:home','Equipment',22))]:[]),
+  ...(atlas()&&S.flags.outing?[atlas().ready()?grid(link('atlas','Atlas',1)+b('go:K:home','Equipment',22)):b('go:K:home','Equipment',22)]:[]),
   grid(b('go:G:home','Charter',11)+b('go:G:crew','Generations',2)+b('go:G:shelf','Trinkets',4)+b('go:G:sea','Voyages',1)),
   grid([0,1].map(i=>link('fight:'+i,crews[i],1)).join('')),
   b('go:T:jobs','Job board',11),link('yard','Training yard',13),link('history','Expedition logs',3)
@@ -1037,7 +1038,7 @@ function planView(i){
  (plan.goal?'<p>'+sub(objectiveDetail[plan.goal]+' +'+prizeFor(map?biome(plan):r,plan.goal)+' gold.')+'</p>':'')+
  sub('Auto follows camp orders. New bosses wait for you.'))+
  (rec.win&&!voyage?b('go:D:orders:'+i,'Dispatch orders',11,'wide'):'')+
- (atlas()&&!map&&S.flags.outing?link('atlas','School atlas',1,'wide'):'')+
+ (!map&&atlas()?.ready()?link('atlas','School atlas',1,'wide'):'')+
  (warnings.length?card('<p>Missing skills skip their rule. Replace them in tactics or train a job.</p>'+warnings.map(h=>link('rules:'+h.id,h.name,13)).join('')):'')+
  link('guild','Recruit',2,'wide'),2)
 }
@@ -1069,7 +1070,7 @@ function result(p,archived=false){
  return panel(isles(p)+' · '+p.done,drop+card(title('Wave '+p.w+' / 10')+'<p>'+p.fact+'</p>'+
  '<p>+'+p.gold+' gold · +'+p.shells+' shells · +'+p.xp+' XP each</p>'+sub(p.units.map(u=>get(u.id).name+' Lv '+u.end+(u.end>u.lv?' ↑':'')).join(' · '))+
  '<p>'+p.pots+' potions used. Rested at the inn.</p>'+p.loot.map(t=>'<p class="gold">'+t+'</p>').join(''))+
- (!archived&&!t&&S.flags.outing&&typeof Atlas!=='undefined'&&p.serial===1?card(title('A second map')+'<p>A scrap of the school atlas washed up in the bay. Continue the bell hunt or take your first trip beyond the Sound.</p>'+grid(b('go:build','Restore town',12,'primary')+link('atlas','Open atlas',1))):'')+
+ (!archived&&!t&&atlas()&&p.r===4&&p.done==='Victory'&&S.a.stats[4].win===1?card(title('A second map')+'<p>The school atlas opens at last. Its roads run beyond the Sound, alongside the voyages and the Reef.</p>'+link('atlas','Open atlas',1,'wide primary')):'')+
  (t?grid(link('atlas:'+t.region,'Chapter '+(t.region+1),1)+(p.done==='Victory'&&p.rank===0?link('trail:'+next,Atlas.trails[next].name,1,'primary'):link('trail:'+t.id+':'+p.rank,'Route details',1))):'')+
  (p.check?card(title('Last stand')+'<p>'+p.failure+'</p>'+link('drill:'+p.serial,'Retry in training yard',13,'primary wide'))+lessonFor(p):'')+
  (Object.keys(p.saves||{}).length?card(title('Auto saves')+Object.entries(p.saves).map(([key,n])=>{
@@ -1190,7 +1191,7 @@ function viewPage(){
  switch(key){
   case 'fight':return fight(i);
   case 'atlas':return Atlas.shelf(n===undefined?undefined:i);
-  case 'trail':return Atlas.preview(i,Number(page.split(':')[3]||0),party=>!status(party).busy);
+  case 'trail':return !Atlas.ready()?Atlas.sealed():Atlas.preview(i,Number(page.split(':')[3]||0),party=>!status(party).busy);
   case 'talents':return Atlas.talents(get(i));
   case 'calling':return Atlas.calling(get(i),ranks);
   case 'heroes':return heroes();

@@ -2,6 +2,7 @@
 
 A pass over every screen for reading, reaching and undoing. No income, damage, drop or difficulty numbers changed.
 
+- **The school atlas** opens after Starfall Peak instead of after the first outing. Guilds that have already started it keep it.
 - **Names under icons** are on by default. Existing guilds get them once. Aa in town and Settings still switch them off.
 - **Notes** moved from the bottom of the screen to the title bar, where they cover no combat or watch buttons.
 - **Party setup** fits who goes, where and Depart on the first screen. Tap a seat to add or swap a hero.
@@ -13,7 +14,7 @@ A pass over every screen for reading, reaching and undoing. No income, damage, d
 - **Smaller fixes:** guild log entries open with one tap anywhere, race buttons are at least 44 px high, stacked buttons have gaps, and hero health is a whole number.
 - **iPhone Home Screen** sizing no longer relies on `100dvh`, dropdowns no longer trigger zoom, and Settings has a Screen line for checking sizes.
 
-`interface-test.mjs` covers back, labels, undo, party seats, combat labels and the hook. No existing test changed. About 165 screens per test save were scanned in Chromium at 390 × 844 and 320 × 568, with fights, casts, watches and races in landscape too, and saves from the previous version opened intact. Safari and a physical iPhone were not available.
+`interface-test.mjs` covers back, labels, undo, party seats, combat labels and the hook. One existing test changed: `atlas-test.mjs` expected the first road to be open after the tutorial and now expects it to wait for the Peak. About 165 screens per test save were scanned in Chromium at 390 × 844 and 320 × 568, with fights, casts, watches and races in landscape too, and saves from the previous version opened intact. Safari and a physical iPhone were not available.
 
 Rejected: a confirmation before every rule change, attack labels floating over sprites, and a full roster below the party orders. The README explains why.
 
@@ -21,7 +22,7 @@ Rejected: a confirmation before every rule change, attack labels floating over s
 
 [Play the update](https://short-matthew-f.github.io/port-minnow/) · [Guide](README.md) · [Background artwork and sound](ART.md)
 
-The five fixes below were made in order, one commit each, starting from [45c6533](https://github.com/short-matthew-f/port-minnow/commit/45c6533). The larger campaign and combat presentation follow in a separate commit. The school atlas opens after Pip’s first trip. I kept the review’s shorter route to Starfall Peak and preserved the lighthouse story. The long game runs alongside it.
+The five fixes below were made in order, one commit each, starting from [45c6533](https://github.com/short-matthew-f/port-minnow/commit/45c6533). The larger campaign and combat presentation follow in a separate commit. The school atlas opened after Pip’s first trip in that release. I kept the review’s shorter route to Starfall Peak and preserved the lighthouse story. The long game runs alongside it.
 
 ## Work order results
 

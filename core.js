@@ -7,6 +7,7 @@ function ico(n,size=24){return '<i aria-hidden="true" class="pic" style="--size:
 function face(n,size=32){return '<i aria-hidden="true" class="face" style="--size:'+size+'px;background-position:'+((n%4)*100/3)+'% '+(Math.floor(n/4)*100/3)+'%"></i>'}
 function b(action,text='',icon=-1,cssClasses='',disabled=false,title=''){
  if(action.startsWith('go:G:')&&!G.visible(action.slice(3)))return '';
+ if(/^go:A:(atlas|trail)\b/.test(action)&&!Atlas.ready())return '';
  return '<button type="button" data-do="'+esc(action)+'" class="'+cssClasses+'"'+(disabled?' disabled':'')+(title?' title="'+esc(title)+'" aria-label="'+esc(title)+'"':'')+'>'+(icon>=0?ico(icon):'')+text+'</button>'
 }
 function bar(v,max,color='#4cd9a0'){return '<div class="meter"><i style="width:'+Math.min(100,Math.max(0,100*v/(max||1)))+'%;background:'+color+'"></i></div>'}
