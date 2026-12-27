@@ -19,7 +19,7 @@ const {T,S,G,notes}=Function(`
   sound=noop,chrome=noop,save=noop,closePop=noop,$=()=>({}),report=(...args)=>notes.push(args);
  function cross(route){S.flags.hill=true;S.crossings.push(route)}
  ${src};
- return {T:Object.assign(T,{inspect:route=>{const previous=page;page=route;try{return T.view()}finally{page=previous}}}),S,G,notes}
+ return {T:Object.assign(T,{seed:n=>seed=n,inspect:route=>{const previous=page;page=route;try{return T.view()}finally{page=previous}}}),S,G,notes}
 `)()
 T.init()
 const doIt=(...cmds)=>cmds.forEach(cmd=>T.act('T:'+cmd))
@@ -229,7 +229,7 @@ T.offline(600)
 assert.deepEqual(market.jobs,snapshot)
 doIt('solve:1:1','solve:1:1')
 T.offline(600)
-assert.equal(S.lunch,49)
+assert.equal(S.lunch,48)
 assert.ok(G.shelf.event)
 G.tide=()=>['ferry']
 G.island=()=>({id:0,level:1})
@@ -251,7 +251,7 @@ T.offline(50)
 assert.equal(market.jobs[0].delay,20)
 T.offline(60)
 assert.equal(market.road.streak,0)
-doIt('job:1','crew:4','road:1','policy:3','dispatch')
+doIt('job:1','crew:4','road:1','adj:draft:pack:1','policy:3','dispatch')
 market.jobs[0].roll=99
 const cash=S.gold,shells=S.shells
 T.offline(1000)
@@ -286,3 +286,166 @@ assert.equal(S.t.club.school.length,1)
 T.tick(1)
 assert.equal(S.t.snails[0].stamina,4)
 console.log('Perishable stock, regulars, counters, gear auctions, road events, offline orders, family trees, training and migrations passed')
+
+// No amount of leveling removes the need for a specialist or supplies.
+// Give every unprepared crew the luckiest possible roll and check the receipt.
+G.tide=()=>[];G.island=()=>null;G.bonus=()=>1
+T.init()
+S.heroes=[0,1,2].map(id=>({id,name:'Crew '+id,job:'Apprentice'}))
+S.shells=1000
+for(let level=1;level<=99;level++){
+ for(const h of S.heroes)h.lv=level
+ for(const [job,n] of [2,1,1,2,3].entries()){
+  doIt('job:'+job,'road:1','policy:3',...S.heroes.slice(0,n).map(h=>'crew:'+h.id),'dispatch')
+  const j=S.t.jobs[0]
+  assert.ok(j.need>0)
+  assert.equal(j.need,level<8?n+1:level<16?Math.ceil((n+1)/2):1)
+  j.roll=0
+  T.offline(300)
+  assert.match(S.t.receipts[job].text,/Detour/)
+ }
+}
+const trip=()=>doIt('job:2','crew:0','road:1','policy:1')
+trip();doIt('adj:draft:pack:1','dispatch')
+const meals=S.lunch
+T.offline(80)
+assert.equal(S.lunch,meals)
+assert.match(S.t.receipts[2].text,/cleared/)
+S.heroes[0].job='Ranger'
+trip();doIt('dispatch')
+T.offline(80)
+assert.equal(S.lunch,meals)
+assert.match(S.t.receipts[2].text,/cleared/)
+
+// Both shops see identical seasons. Offer the highest visible Likely price,
+// or come down 1g when the buyer's own note shows a previous refusal.
+function tradeDays(remember){
+ T.init();T.seed(12345);S.gold=0;S.crossings=['trade'];S.weather='Clear'
+ let refusals=0,read=0
+ for(let day=1;day<=100;day++){
+  S.day=day;S.fish=20;doIt('open')
+  const s=S.t.till
+  while(s.people[s.i]&&s.stock){
+   const [name,,base,,window]=s.people[s.i]
+   doIt('window:'+window)
+   const sign=()=>T.inspect('T:stall')
+   const note=sign().includes('refused ')
+   if(day%5===1)assert.equal(note,false,'Fresh notes for '+name)
+   if(note)read++
+   const ask=n=>doIt('adj:till:price:'+(n-s.price))
+   let likely=base
+   for(let n=base+1;n<=12;n++){
+    ask(n)
+    if(!sign().includes('Likely counter'))break
+    likely=n
+   }
+   ask(Math.max(base,likely-(remember&&note?1:0)))
+   const cash=S.gold
+   doIt(s.price>base?'counter':'deal')
+   if(S.gold===cash){
+    refusals++
+    if(remember)assert.ok(!note,'Refusal should guide the next counter')
+   }
+  }
+  doIt('shut')
+ }
+ return {daily:S.gold/100,refusals,read}
+}
+const likely=tradeDays(false),memory=tradeDays(true)
+assert.ok(likely.refusals>memory.refusals&&memory.refusals>0)
+assert.ok(memory.read&&memory.daily>likely.daily)
+console.log('100 market days · Likely',likely.daily,'gold vs learned offers',memory.daily,'gold. Refusals',likely.refusals,'vs',memory.refusals)
+
+// Explore real race actions independently of the course record calculation.
+// At each bend keep the highest-scoring route to each remaining energy and
+// slice combination. Discard all practice results, then play that plan live.
+function planRace(){
+ const saved=S.t,cash=S.gold
+ let states=[{r:saved.race,buttons:[]}]
+ while(!states[0].r.place){
+  const next=new Map()
+  for(const {r,buttons} of states){
+   for(const pace of [0,1,2]){
+    if((pace===2&&r.energy<3)||(pace===1&&!r.energy))continue
+    for(let eat=0;eat<=r.slice;eat++)for(let lane=0;lane<3;lane++){
+     S.t={...saved,club:{...saved.club,champions:saved.club.champions.slice()},race:{...r,score:r.score.slice()}}
+     const taps=['pace:'+pace,...(eat?['slice']:[]),'lane:'+lane]
+     doIt(...taps)
+     const moved=S.t.race,k=moved.energy+':'+moved.slice
+     if(!next.has(k)||next.get(k).r.score[0]<moved.score[0])next.set(k,{r:moved,buttons:buttons.concat(taps)})
+    }
+   }
+  }
+  states=[...next.values()]
+ }
+ S.t=saved;S.gold=cash
+ return states.sort((a,b)=>b.r.score[0]-a.r.score[0])[0].buttons
+}
+function greedy(){
+ while(!S.t.race.place){
+  const r=S.t.race
+  if(r.energy>=3)doIt('pace:2')
+  if(r.bend===2)doIt('slice')
+  const offers=[...T.view().matchAll(/<b>\+(\d+)<\/b>/g)].map(v=>+v[1])
+  assert.equal(offers.length,3)
+  doIt('lane:'+offers.indexOf(Math.max(...offers)))
+ }
+}
+function championSeries(trait,surface,sprays){
+ T.init()
+ const racers=S.t
+ racers.snails=[0,1,2].map(id=>({...racers.snails[0],id,grip:5,light:5,stamina:5,trait,surface}))
+ racers.starts=20;racers.coach=true;racers.sprays=sprays
+ const wins=[]
+ for(let course=0;course<5;course++){
+  doIt('champion:'+course)
+  assert.equal(racers.race,null)
+  S.day=1
+  doIt('run:'+course);greedy()
+  assert.equal(racers.race.place,1)
+  doIt('finish')
+  let easy=0
+  for(let q=0;q<4;q++){
+   S.day=1+q*5
+   const link='data-do="T:champion:'+course+'"'
+   assert.ok(T.view().includes(link))
+   doIt('champion:'+course)
+   greedy()
+   const target=Math.max(...racers.race.score.slice(1))
+   if(racers.race.place===1)easy++
+   const medals=racers.medals
+   doIt('finish')
+   assert.ok(T.view().includes(target+' lengths'))
+   doIt('champion:'+course)
+   const path=planRace()
+   doIt(...path)
+   assert.equal(Math.max(...racers.race.score.slice(1)),target)
+   assert.equal(racers.race.place,1)
+   assert.ok(racers.medals>medals)
+   assert.match(T.view(),/Champion ribbon/)
+   doIt('finish')
+  }
+  assert.ok(easy<=1,'Too many greedy wins on course '+course)
+  wins.push(easy)
+ }
+ console.log('Greedy Champion wins across four seasons',wins,'vs 4/4 planned wins on every course')
+}
+championSeries(0,2,[])
+championSeries(4,0,[0,2])
+
+// A v2 save can have an open tray and an active race at the same time.
+S.fish=20
+doIt('open','run:0','lane:0')
+const beforeUpgrade=structuredClone(S.t)
+beforeUpgrade.version=2
+delete beforeUpgrade.merchants.notes
+delete beforeUpgrade.merchants.season
+delete beforeUpgrade.club.champions
+S.t=beforeUpgrade
+const tray=structuredClone(S.t.till)
+T.migrate();T.migrate()
+assert.deepEqual(S.t.till,tray)
+assert.equal(S.t.race.bend,1)
+greedy()
+doIt('finish')
+assert.ok(T.view().includes('Champion'))

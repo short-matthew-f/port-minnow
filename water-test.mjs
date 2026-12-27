@@ -2,14 +2,14 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 
 const src=readFileSync(new URL('water.js',import.meta.url),'utf8')
-const {W,S,visit,connect}=Function(`
+const {W,S,visit,connect,sounds}=Function(`
  const S={weather:'Clear',gold:500,fish:0,rare:0,built:[],flags:{bell:true},crossings:[],
   heroes:[{id:0,name:'Pip',job:'Apprentice',lv:2,away:'Delivery'},{id:1,name:'Nell',job:'Knight',lv:2,away:''}]}
- const noop=()=>{},modal={open:false},$=noop,toast=noop,sound=noop,report=noop,
+ const noop=()=>{},modal={open:false},$=noop,toast=noop,sounds=[],sound=k=>sounds.push(k),report=noop,
   pop=noop,b=noop,save=noop,chrome=noop,closePop=noop,render=noop,cross=x=>S.crossings.push(x)
  let G,page='W:pier'
  ${src}
- return {W,S,connect:g=>G=g,visit:n=>page='W:'+n}
+ return {W,S,sounds,connect:g=>G=g,visit:n=>page='W:'+n}
 `)()
 W.init()
 const act=(...actions)=>actions.forEach(a=>W.act('W:'+a))
@@ -64,6 +64,7 @@ const pads=[
 ]
 const foes=new Set()
 function defend(m,mode=0,types=m===2?[2,1,3,4]:[2,1,0,2],limit=20){
+ const beacons=types.every(type=>type===3)
  act('map:'+m+':'+mode)
  const d=w.watch
  for(let wave=0;wave<limit&&w.watch;wave++){
@@ -71,13 +72,15 @@ function defend(m,mode=0,types=m===2?[2,1,3,4]:[2,1,0,2],limit=20){
   const build=(k,i)=>act('post:'+k+':'+types[i%types.length])
   order.slice(0,2).forEach(build)
   if(Object.keys(d.posts).length>=2){
-   for(const k of order.slice(0,2))act(d.posts[k]?.type===2?'branch:'+k:'post:'+k+':-1')
+   for(const k of order.slice(0,2))act(beacons||d.posts[k]?.type===2?'branch:'+k:'post:'+k+':-1')
   }
   order.forEach(build)
   act('wave')
   for(let j=0;j<1500&&w.watch&&d.mode==='active';j++){
    for(const e of d.enemy)foes.add(e.kind)
-   if(!d.spent&&d.enemy.length>=4)act('gate')
+   // Give the Echo build its best chance by saving the last gate for the boss.
+   const saveForBoss=beacons&&d.wave===[6,7,8,6][m]
+   if(!d.spent&&(saveForBoss?d.enemy.some(e=>e.boss&&e.p>4):d.enemy.length>=4))act('gate')
    W.tick(1/30)
   }
   if(w.watch)assert.equal(d.mode,'ready')
@@ -97,6 +100,10 @@ for(const m of [0,1,2,3]){
  assert.equal(w.expert[m],3)
  assert.equal(defend(m,0,[4]).hp,0,'Ballista-only strategy should fail · '+m)
 }
+// These placements and gate timings formerly saved everyone on all eight maps.
+const echo=[0,1].map(mode=>[0,1,2,3].map(m=>defend(m,mode,[3]).hp))
+assert.ok(echo[1].filter(n=>n===3).length<=1,'Echo alone should fall short of perfect on at least three Expert maps')
+console.log('Echo survivors out of 3 · regular',echo[0],'Expert',echo[1])
 const endless=defend(0,2,undefined,6)
 assert.equal(w.survival[0],6)
 assert.equal(endless.prize,45)
@@ -133,7 +140,7 @@ assert.deepEqual(protectedIsles,[0,1,2,3,4,5])
 console.log('Perfect regular and expert defenses, Ballista counters, branches, tide snapshots, captains and endless records passed')
 
 // A full-length trip from the bell. Bank first, then earn a real deep haul.
-// Let the low-line pause fire, serialize, resume and lose just the extras.
+// The warning leaves time to react but no longer stops the line.
 visit('pier')
 const startDive=()=>{
  act('from:4','cast')
@@ -146,10 +153,16 @@ startDive()
 const normal=S.fish,rare=S.rare,base=w.cast.safe,counts=w.counts.slice(),chests=w.caches
 move(150,160);wait(2)
 assert.ok(w.cast.n+w.cast.r>base.n+base.r)
-wait(60)
-assert.ok(w.cast.paused&&w.cast.warning&&w.cast.line>0)
+sounds.length=0
+for(let j=0;j<1800&&w.cast?.line>=90;j++)W.tick(1/30)
+const warningLine=w.cast.line
+assert.ok(warningLine>89&&warningLine<90)
+assert.equal(sounds.filter(k=>k==='bad').length,1)
 w.cast=JSON.parse(JSON.stringify(w.cast))
-act('pause');wait(16)
+wait(1)
+assert.ok(w.cast.line<warningLine)
+assert.equal(sounds.filter(k=>k==='bad').length,1)
+wait(15)
 assert.equal(w.cast,undefined)
 assert.match(w.last.note,/Line snapped/)
 assert.deepEqual(w.counts,counts)
@@ -205,6 +218,18 @@ const lineAfterMove=key=>{
  act('land');return spare
 }
 assert.ok(lineAfterMove('ferry')>lineAfterMove('drowned')+40)
+
+// A lure running out of line before the dive still lands the whole catch.
+const pantry=S.fish+S.rare
+act('from:0','cast')
+wait(2)
+const caught=w.cast.n+w.cast.r
+assert.ok(caught>0)
+for(let i=0;i<10&&w.cast;i++)move(i%2?16:284,125)
+assert.equal(w.cast,undefined)
+assert.ok(w.last.n+w.last.r>=caught)
+assert.equal(S.fish+S.rare,pantry+w.last.n+w.last.r)
+assert.doesNotMatch(w.last.note,/Line snapped/)
 
 // Prior saves can contain both a submerged lure and a live battle.
 connect(undefined)

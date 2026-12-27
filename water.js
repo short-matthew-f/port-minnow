@@ -331,9 +331,9 @@ const W=(()=>{
   c.rings=c.rings.filter(r=>(r.t-=dt)>0);
   deepTick(c,dt);
   if(c.stage&&!c.warned&&c.line<90){
-   c.warned=true;c.warning=true;c.paused=true;c.X=c.x;c.Y=c.y;
-   sound('bad');render()
-  }else if(c.line<=0)land(!!c.stage);
+   c.warned=true;sound('bad')
+  }
+  if(c.line<=0)land(!!c.stage);
   else if(!c.stage&&!c.school.some(f=>!f.done)&&!diveReady(c))land()
  }
  function garden(y,time){
@@ -564,7 +564,7 @@ const W=(()=>{
   ['Dart',35,89,.58,5,20,'Rapid fire. Weak against shells until cracked.'],
   ['Net',40,76,1.07,3,9,'Snare a pack. Expose ghosts and diggers.'],
   ['Cannon',60,101,1.62,10,17,'Crack armor. Blast swarms and diggers.'],
-  ['Beacon',50,86,.91,7,23,'Expose ghosts and zap three targets.'],
+  ['Beacon',50,86,.91,7,23,'Expose ghosts and zap three targets. Beams deal 35% damage to intact armor.'],
   ['Ballista',75,125,1.28,20,22,'Double boss damage. Misses swarms and ghosts without support.'],
   ['Lookout',0,75,.78,6,7,'Blocks and strikes at the crossing.']
  ];
@@ -746,6 +746,7 @@ const W=(()=>{
     if(a.kind==='ghost'&&!a.lit&&!d.gate)hit*=.4;
     if(a.shell&&!a.crack&&!d.gate){
      if(type===0)hit*=.27;
+     if(type===3)hit*=.35;
      if(type===4&&!a.boss)hit*=.36
     }
     if(type===0&&path===1){a.burn=4;a.heat=power*.54}
@@ -1061,7 +1062,7 @@ const W=(()=>{
    (d.zone?'<p class="gold">'+d.zone.name+' · '+traits[d.zone.trait]+'</p>':'')+
    (d.crew===null?'':'<p class="gold">'+order(d).join(' · ')+' Once per wave.</p>')+
    '<p>Tap a + to build. Tap a tower to choose one of two upgrades. Use the gate once per wave to reverse the pack and expose it for 3s.</p>'+
-   '<div class="card"><b>Counter guide</b><p>Yellow swarms dodge ballistas. Net the pack, then hit with Geyser cannons for double damage.</p><p>Armor blocks darts and bolts and jams a nearby gun halfway. Crack armor with cannons for 4s, then fire forked bolts.</p><p>Ghosts slip past bolts and darts. Expose them with nets or beacons. Nets and cannons hit diggers underground.</p><p>Green healers mend allies. Poison or scorch their patients. Bosses cost two lives. A leviathan’s roar removes slows and repairs shells nearby.</p></div>'+
+   '<div class="card"><b>Counter guide</b><p>Yellow swarms dodge ballistas. Net the pack, then hit with Geyser cannons for double damage.</p><p>Intact armor cuts darts and bolts and reduces beacon beams to 35% damage. Shells jam a nearby gun halfway. Crack armor with cannons for 4s to restore beam damage and boost forked bolts.</p><p>Ghosts slip past bolts and darts. Expose them with nets or beacons. Nets and cannons hit diggers underground.</p><p>Green healers mend allies. Poison or scorch their patients. Bosses cost two lives. A leviathan’s roar removes slows and repairs shells nearby.</p></div>'+
    (d.endless?'<p>Each wave earns 4 gold. Every fifth brings a leviathan and 25 gold. Record · '+w().survival[d.map]+' waves.</p>':'')+
    '<div class="stack">'+(d.placed?button('preview',d.preview?'Hide alternate lane':'Mark alternate lane',1):'')+button('quit','End attempt',-1,'bad')+'</div>')
  }
@@ -1180,7 +1181,7 @@ const W=(()=>{
    case 'feature':feature(n);break;
    case 'land':land();return;
    case 'pause':if(w().cast){w().cast.paused=!w().cast.paused;w().cast.warning=false}break;
-   case 'tips':pop('Hook and line','<p>Tap or drag toward fish and keep them in the ring. A yellow sparkfin sends a wave of light through the school.</p><p>The line pays out as you move and drifts a little while you wait. Hold over treasure chests to collect pearls. Hold near the bottom to descend, or the top to rise. Ordinary casts reel in automatically at zero line.</p><p>At 150 m, tap Dive to seal your whole haul and enter the Undertow. Swim with the green arrows to save line. Push deeper for more treasure or reel in at any time. The game pauses at 90 line. Going to zero after resuming loses all unsecured catches.</p><p>Hide in a side current beside the kelp to save line. Torch shrimp light up hidden moon veils for eight seconds.</p><p>'+ping()[1]+'</p>'+b('close','Back to the cast',9,'wide primary'));return;
+   case 'tips':pop('Hook and line','<p>Tap or drag toward fish and keep them in the ring. A yellow sparkfin sends a wave of light through the school.</p><p>The line pays out as you move and drifts a little while you wait. Hold over treasure chests to collect pearls. Hold near the bottom to descend, or the top to rise. Ordinary casts reel in automatically at zero line.</p><p>At 150 m, tap Dive to seal your whole haul and enter the Undertow. Swim with the green arrows to save line. Push deeper for more treasure or reel in at any time. Below 90 line, a warning sounds and the bar turns red. The line keeps running. Reel in before zero to keep your extra catches.</p><p>Hide in a side current beside the kelp to save line. Torch shrimp light up hidden moon veils for eight seconds.</p><p>'+ping()[1]+'</p>'+b('close','Back to the cast',9,'wide primary'));return;
    case 'launch':pickLayer();return;
    case 'weather':weather();return;
    case 'sky':w().weather=v;break;

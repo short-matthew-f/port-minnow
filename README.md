@@ -59,3 +59,11 @@ Town, battle scenery, portrait and icon assets come from the supplied Port Minno
 Sunken Keep sets the difficulty baseline. Starfall Peak and the Reef now follow it by one strength step each, so leveling through a sudden jump is no longer the main route to victory. The route test compares starting tactics with a Knight, Medic and Mage taught to guard heavy hits first, using only expedition purchases. The older checkpoint run remains a separate check.
 
 The swarm tide adds a half-health flier to small packs. Only the extra flier is weaker. This gives a crew arriving straight from the Peak a fair chance at Marigold Cay without rearranging the islands in saved games.
+
+### Decisions around the harbor
+
+- Intact armor reduces Beacon damage to 35%. Crack shells with cannon fire or expose them with the tide gate. Exempting armored bosses still let an Echo-only setup sweep half the Expert maps.
+- The Fast road needs 3 skill per seat plus 1, plus tide and island hazards. A hero gives 1 skill, rising to 2 at level 8 and 3 at 16. A matching profession adds 3. Pack lunches for 2 each. An unqualified crew without supplies must detour. The Safe road avoids this cost.
+- Each customer has a hidden limit one below, at or one above the Likely line for five town days. Read the notes from your earlier offers. Refusals still end a visit.
+- A course win opens its Champion race. The ribbon and medals are optional. Rivals have published targets based on the course, season, track and inherited traits at full training. A single fixed score failed across bloodlines. Champion targets leave a margin of 1, 2, 3, 1 or 5 points from optimal play in course order.
+- Below 90 line on a dive, you hear a warning and the bar turns red. It keeps draining. Reel in before zero to bank the extra haul. The sealed catch and ordinary fishing are safe. No income rates were changed.
