@@ -42,7 +42,7 @@ const World=(()=>{
   else if(S.flags.hill&&!S.flags.letter)list.push(link('hill','Your mail',11,'mini'));
   else if(G.known('sky')&&!S.g.finaleSeen)list.push(link('G:ending','Letter',11,'mini primary'));
   else if(S.festival>0)list.push(link('almanac','Parade',4,'mini'));
-  const links=S.flags.outing?'<div class="g-links">'+b('go:G:home','<span>Charter</span>',13,'',false,'Guild charter')+
+  const links=G.visible('G:home')?'<div class="g-links">'+b('go:G:home','<span>Charter</span>',13,'',false,'Guild charter')+
    (S.g.bells.length?b('go:G:bells','<span>Bells</span>',10,'',false,'Tide bells'):'')+'</div>':'';
   return links+'<div class="prompt">'+list.join('')+'</div>'
  }
@@ -127,7 +127,7 @@ const World=(()=>{
  }
  function more(){
   return panel('Shortcuts','<div class="grid">'+link('G:home','Guild charter',13)+link('G:shelf','Trinkets · '+Object.keys(S.g.shelf).length+'/28',23)+
-  link('G:bells','Tide bells',10)+link('G:sea','Uncharted Sea',1)+'</div><h3>Activities</h3><div class="shortcuts">'+shortcuts.filter(s=>!['G:home','G:bells','G:shelf','G:sea'].includes(s[0])&&(s[0]!=='T:race'||S.flags.race)).map(([dest,title,n])=>b('go:'+dest,label(title),n,'vertical',false,title)).join('')+'</div><h3>Pinned activities</h3><div class="grid">'+S.favorites.map((k,i)=>{const s=shortcuts.find(x=>x[0]===k);return b('pin:'+i,'Change '+s[1],s[2])}).join('')+'</div><h3>Guild notes</h3><div class="grid">'+link('help','Quest',13)+link('settings','Settings',14)+link('reports',S.unread+' unread',11)+link('almanac','Today',4)+'</div>'+resumeLinks(),4)
+  link('G:bells','Tide bells',10)+link('G:sea','Uncharted Sea',1)+'</div><h3>Activities</h3><div class="shortcuts">'+shortcuts.filter(s=>!['G:home','G:bells','G:shelf','G:sea'].includes(s[0])&&canPin(s[0])).map(([dest,title,n])=>b('go:'+dest,label(title),n,'vertical',false,title)).join('')+'</div><h3>Pinned activities</h3><div class="grid">'+S.favorites.map((k,i)=>{const s=shortcuts.find(x=>x[0]===k&&canPin(k))||shortcuts[i];return b('pin:'+i,'Change '+s[1],s[2])}).join('')+'</div><h3>Guild notes</h3><div class="grid">'+link('help','Quest',13)+link('settings','Settings',14)+link('reports',S.unread+' unread',11)+link('almanac','Today',4)+'</div>'+resumeLinks(),4)
  }
  function resumeLinks(){
   return [...new Set(paused())].map(p=>link(p,'Resume '+(p.split(':')[1]||'activity'),4,'wide good')).join('')
@@ -252,7 +252,7 @@ const World=(()=>{
    S.flags.started=true;S.plots[0]={key:'guild',dir:0};A.start();trail=['town'];page='A:fight:0';render();return
   }
   if(a==='pin'){
-   pop('Choose a favorite','<div class="grid">'+shortcuts.map(([p,t,n],i)=>p==='T:race'&&!S.flags.race?'':b('favorite:'+k+':'+i,t,n)).join('')+'</div>');return
+   pop('Choose a favorite','<div class="grid">'+shortcuts.map(([p,t,n],i)=>!canPin(p)?'':b('favorite:'+k+':'+i,t,n)).join('')+'</div>');return
   }
   if(a==='favorite'){
    const val=shortcuts[n][0];if(S.favorites[1-k]===val)S.favorites[1-k]=S.favorites[k];S.favorites[k]=val;closePop()

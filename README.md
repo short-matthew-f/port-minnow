@@ -18,7 +18,7 @@ Set **Camp** in a party’s orders before departure. **Ask me** waits at the for
 
 ## The tide bells
 
-Open **Charter** in town after the first outing. More also links to the charter, the shelf and the Uncharted Sea.
+The Charter appears when its first activity is ready. Restore the smithy for Workshop and the yard for Practice. The first bell reveals Tide challenges. Each entry is marked New until opened. Shortcuts and favorites follow the same unlocks. Existing saves start with their earned sections already marked as read.
 
 - Guard halves normal hits. Blocking a telegraphed pounce negates it and lets a Buckler counter. The Tower Shield covers one vulnerable ally. Try **Heavy hit targets me → Guard** above healing if poison keeps getting through.
 - Visit the practice yard after a defeat to replay the decisive round with a revised program. The saved fight stays intact. Use the Lesson Book for discovered tactics and first rescues. Pip can pass individual rules to another recruit.

@@ -124,6 +124,19 @@ const G=(()=>{
    if(A.cleared(4))g.ending={day:S.day,team:[],turns:0};
   }
   sync(legacy);
+  // A returning player already knows every section they had access to.
+  g.visited??=Object.fromEntries(Object.keys(entries()).filter(k=>entries()[k]).map(k=>[k,true]));
+ }
+ function entries(){
+  const s=state(),bell=s.bells.length>0,sky=known('sky');
+  return {workshop:S.built.includes('smith'),training:S.built.includes('yard'),bells:bell,orders:bell,
+   shelf:Object.keys(s.shelf).length>0,tales:S.heroes.some(h=>{const t=tale(h);return t.met||t.done}),
+   morning:!!s.morning,invest:rank()>=1,sea:sky,crew:sky}
+ }
+ function visible(dest){
+  if(!dest.startsWith('G:')||!S.g)return true;
+  const k=dest.split(':')[1],e=entries();
+  return k==='home'?Object.values(e).some(Boolean):!(k in e)||e[k]
  }
  const bonus=k=>{
   if(!S.g)return 1;
@@ -353,5 +366,5 @@ const G=(()=>{
   const changed=progress(dt);
   if(changed&&!modal.open&&['G:training','G:workshop','G:sea','G:home','G:crew'].includes(page))render();
  }
- return {projects,budget,invest,forgeCost,temper,orders,cargo,state,heroes,bells,islands,artifacts,labels,groups,treasures,titles,thresholds,roles,jobs,skillNames,recipes,migrate,bonus,rank,rep,earned,sync,known,high,tide,ring,open,island,voyage,cancel,blueprintKnown,blueprint,gear,watch:id=>stamp(id,'watch'),catchFish:id=>stamp(id,'fish'),victory,defeat,afford,settle,hasRole,berths,benches,studyCost,train,recipe,craft,equip,links,freight,progress,tale,resolve,canRetire,retire,offline,tick,get away(){return away}}
+ return {entries,visible,projects,budget,invest,forgeCost,temper,orders,cargo,state,heroes,bells,islands,artifacts,labels,groups,treasures,titles,thresholds,roles,jobs,skillNames,recipes,migrate,bonus,rank,rep,earned,sync,known,high,tide,ring,open,island,voyage,cancel,blueprintKnown,blueprint,gear,watch:id=>stamp(id,'watch'),catchFish:id=>stamp(id,'fish'),victory,defeat,afford,settle,hasRole,berths,benches,studyCost,train,recipe,craft,equip,links,freight,progress,tale,resolve,canRetire,retire,offline,tick,get away(){return away}}
 })();

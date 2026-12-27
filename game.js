@@ -1,8 +1,10 @@
 const shortcuts=[
  ['W:pier','Pier',9],['T:shop','Market',8],['A:guild','Guild',2],['T:jobs','Jobs',11],['A:smith','Smithy',6],['A:yard','Yard',7],
  ['G:home','Charter',13],['G:bells','Bells',10],['G:shelf','Shelf',23],['G:workshop','Works',6],['G:training','Study',7],['G:sea','Sea',1],
+ ['G:orders','Tide challenges',11],['G:tales','Letters',11],['G:crew','Legacy',13],['G:invest','Improve town',12],['G:morning','Last report',5],
  ['W:defense','Watch',10],['build','Build',12],['W:guide','Fish log',13],['inn','Inn',5],['almanac','Calendar',4],['reports','Reports',11],['T:race','League',23]
 ];
+const canPin=p=>G.visible(p)&&(p!=='T:race'||S.flags.race);
 const label=s=>S.labels?'<span>'+s+'</span>':'';
 const shortNumber=v=>v>=100000?Math.floor(v/1000)+'k':num(v);
 function chrome(){
@@ -18,7 +20,7 @@ function chrome(){
   return b('party:'+i,face(s.face??0)+'<div class="grow"><div class="line"><span>'+esc(name)+'</span><span class="gold">'+(s.waiting?'! ':s.busy&&!s.manual?'▶ ':'')+(s.busy?s.wave+'/'+s.total:'+')+'</span></div>'+bar(s.hp,s.max,s.hp*3<s.max?'#ff9369':'#60e9b5')+'</div>',-1,'party'+(looking||s.waiting?' on':''),false,(looking?'Return from ':'Open ')+name+' · party '+(i+1))
  }).join('');
  set('#teams',teams+S.favorites.map((p,i)=>{
-  const [dest,text,icon]=shortcuts.find(s=>s[0]===p)||shortcuts[i];
+  const [dest,text,icon]=shortcuts.find(s=>s[0]===p&&G.visible(p))||shortcuts[i];
   return b('go:'+dest,label(text),icon,'favorite clear',false,text)
  }).join(''));
  set('#tabs',[['town','Town'],['map','Map'],['A:heroes','Heroes'],['bag','Bag'],['more','More']].map(([p,t],i)=>b('go:'+p,label(t)+(i===4&&S.unread?'<i class="badge">'+Math.min(99,S.unread)+'</i>':''),i,'clear'+(page===p?' chosen':''),false,t)).join(''))

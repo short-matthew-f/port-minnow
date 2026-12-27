@@ -64,7 +64,7 @@ const Chronicle=(()=>{
     }).join(''):link('bell:2','Restore the smithy and the Drowned bell',6,'wide')),6)
  }
  function orders(){
-  return panel('Tide charters',place(1,'bells','GUILD CHALLENGES',Object.keys(g().honors).length+' of 5 complete')+
+  return panel('Tide challenges',place(1,'bells','GUILD CHALLENGES',Object.keys(g().honors).length+' of 5 complete')+
    '<p>Depart under the matching tide to take on a charter automatically. Each first win also earns 12 reputation and a grant for 30 job mastery.</p>'+
    G.orders.map(([name,k,,r,note,,story],i)=>{
     const won=g().honors[i],active=G.tide().includes(k),area=A.routes[r];
@@ -81,7 +81,7 @@ const Chronicle=(()=>{
    ['bells','Tide bells',10,s.bells.length+' / 5 recovered'],['shelf','Trinkets',23,Object.keys(s.shelf).length+' / 28 found'],
    ['workshop','Workshop',6,s.works.length+' / '+G.benches()+' busy'],['training','Practice',7,s.study.length+' / '+G.berths()+' busy'],
    ['tales','Letters',11,tales?tales+' ready':'Hero stories'],['crew','Legacy',13,'Generation '+s.generation],
-   ['invest','Improve town',12,g().projects.reduce((a,b)=>a+b,0)+' / 16 ranks'],['orders','Charters',11,Object.keys(s.honors).length+' / 5 complete'],
+   ['invest','Improve town',12,g().projects.reduce((a,b)=>a+b,0)+' / 16 ranks'],['orders','Tide challenges',11,Object.keys(s.honors).length+' / 5 complete'],
    ['sea','Uncharted Sea',1,G.known('sky')?G.links()+' / 6 partners':'After Starfall'],['morning','Last report',5,'Away activity']
   ];
   return panel('Guild charter',place(6,'bells','RANK '+(level+1)+'   /   '+G.titles.length,G.titles[level])+
@@ -89,7 +89,7 @@ const Chronicle=(()=>{
    '<p class="muted">'+(goal?'Next rank · '+['second training place','second workbench','veteran supply stipend','third training place','third workbench'][level]:'All guild facilities available.')+'</p>'+
    (s.rep>=105?btn('stipend',s.stipend===S.day?'Day '+S.day+' stipend collected':'Collect daily supplies · 2 lunches, 2 potions',24,'wide',s.stipend===S.day):''))+
    (s.ending?link('ending',s.finaleSeen?'Reread Pip’s letter':'A letter at the lighthouse',11,s.finaleSeen?'wide':'wide primary'):'')+
-   '<div class="g-menu">'+choices.map(([dest,t,n,sub])=>link(dest,grow('<b>'+t+'</b><br>'+small(sub)),n)).join('')+'</div>'+
+   '<div class="g-menu">'+choices.filter(([dest])=>G.visible('G:'+dest)).map(([dest,t,n,sub])=>link(dest,grow('<b>'+t+'</b><br>'+small(sub)+(s.visited[dest]?'':' <small class="gold">New</small>')),n)).join('')+'</div>'+
    '<p class="muted">Earn reputation on expeditions, even after a hard loss. Crossings, letters, bells, keepsakes and island projects also count.</p>'+nav('A:guild','Visit the guild hall',2,'wide'),13)
  }
  const hazards=['Chill raises skill costs.','Extra foes join small packs.','Heavy hits steal MP.','A bolt strikes every third round.','Pounces make enemies stronger.'];
@@ -278,6 +278,8 @@ const Chronicle=(()=>{
  }
  function view(){
   const [,k,i]=page.split(':');
+  if(!G.visible(page))return home();
+  if(k in G.entries())g().visited[k]=true;
   return ({home,bells,bell,invest,temper,orders,shelf,item,training,workshop,equip,sea,port,tales,crew,ending,morning:()=>panel('Welcome home',morningBody(),5)})[k]?.(+i)??home()
  }
  return {view,mounted:Scenes.draw,timers,welcome,act}
