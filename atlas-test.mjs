@@ -56,13 +56,18 @@ gear=2;
 assert.equal(view('drill:1'),before,'Legacy replays predate equipment');
 assert.equal(rewards,stamp,'Drills cannot award loot');
 gear=0;view('guild');
-assert.equal(Atlas.open(0),true);
+// The atlas waits for Starfall Peak, unless this guild already started it.
+assert.equal(Atlas.open(0),false);
+assert.match(view('atlas'),/Clear Starfall Peak/);assert.match(view('trail:0:0'),/Clear Starfall Peak/);
+S.a.atlas.records['0:0']={win:1};assert.equal(Atlas.open(1),true);delete S.a.atlas.records['0:0'];
+plan.chart=0;assert.equal(Atlas.open(0),true);plan.chart=-1;
 assert.equal(Atlas.open(1),false);
 S.built.push('smith','yard');
 act('buy:0:2','member:0:1');
 plan.campOrder=2;
 const hold=[3,1,0],link=[9,9,0],attack=[8,0,0];
 for(let r=0;r<=4;r++){
+ assert.equal(Atlas.ready(),false);
  for(let n=0;n<6&&!A.cleared(r);n++){
   if(S.flags.scout&&!plan.ids.includes(2))act('member:0:2');
   if(r===2){

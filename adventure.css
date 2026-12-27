@@ -14,9 +14,6 @@ button.a-unit{justify-content:flex-start;gap:10px;text-align:left}
 .a-scene{isolation:isolate;overflow:hidden;position:relative;background:#8dd8ff;border:2px solid #071d2f;container-type:size}
 .a-art{position:absolute;inset:0;background:var(--shore) center top/100% 124% no-repeat;image-rendering:pixelated}
 .a-art:after{position:absolute;content:"";inset:73% 0 0;background:linear-gradient(0deg,#cc9b59 0 6%,#f3c770 6% 12%,transparent 12% 85%,#f9d77e 85% 90%,#fff0a7 90% 95%,#fff5d0 95%),repeating-linear-gradient(45deg,#ffe498,#ffe498 3px,#ffdc89 3px,#ffdc89 6px)}
-.a-intent{display:flex;z-index:3;flex-wrap:wrap;justify-content:flex-end;gap:3px;position:absolute;top:6px;right:6px;left:5px;pointer-events:none}
-.a-intent span{padding:5px 7px;background:#071b31f2;font-size:12px;border:1px solid #f7e9ad;font-weight:800;border-radius:4px}
-.a-intent .a-heavy{background:#892b39;color:#fffac7}
 .a-party,.a-bad{position:absolute;bottom:10%;width:45%;display:flex;align-items:flex-end;justify-content:center;left:3%;isolation:isolate}
 .a-bad{left:auto;right:3%}
 .a-mob,.a-person{position:relative;max-width:82%;flex:1;display:flex;align-items:flex-end;justify-content:center;filter:drop-shadow(0 2px 0 #7c4c38)}
@@ -38,12 +35,11 @@ button.a-unit{justify-content:flex-start;gap:10px;text-align:left}
 @container (min-aspect-ratio:1.3) and (max-height:455px){
  .a-battle{grid-template-columns:minmax(0,1fr) minmax(260px,53%);grid-template-rows:minmax(190px,1fr)}
  .a-console{align-content:center}
- .a-intent{top:1px;right:1px}
  .a-moves button{font-size:11px}
  .a-control button{font-size:11px}
  .a-control .pic{display:none}
 }
-.a-teach{background:var(--shore) center 92%/cover;width:100%;height:clamp(88px,24dvh,190px);border:2px solid #07192d;margin-bottom:8px}
+.a-teach{background:var(--shore) center 92%/cover;width:100%;height:clamp(88px,32cqh,190px);border:2px solid #07192d;margin-bottom:8px}
 .a-mob{background:none;border:0;box-shadow:none;padding:0;min-height:0}
 button.a-fallen{filter:grayscale(1);opacity:.6}
 .a-mob.a-selected:after{content:"▼";font-size:1.1em;position:absolute;top:-22px;color:#ffde77;text-shadow:1px 1px #000}
@@ -60,13 +56,28 @@ button.a-fallen{filter:grayscale(1);opacity:.6}
 
 /* The atlas uses the same window and scroll region as the other guild desks. */
 .atlas-cover{position:relative;border:2px solid #071d2f;overflow:hidden;border-radius:5px;margin-bottom:8px}
-.atlas-cover canvas{display:block;width:100%;max-height:clamp(105px,23dvh,205px);object-fit:cover;image-rendering:pixelated}
+.atlas-cover canvas{display:block;width:100%;max-height:clamp(105px,30cqh,205px);object-fit:cover;image-rendering:pixelated}
 .atlas-cover b{position:absolute;bottom:8px;left:8px;max-width:calc(100% - 16px);background:#10243de8;padding:6px 10px;border:1px solid #fcdd91;border-radius:3px;color:#fff0c5;text-shadow:0 2px #0e1626}
 button.atlas-row{gap:10px;min-height:58px;text-align:left;line-height:1.25;margin-bottom:6px}
 .atlas-row small{display:block;margin-top:3px}
 .atlas-row.primary small{color:#5c4317}
 .atlas-swatch{width:16px;height:23px;border:2px solid #0d2033;box-shadow:inset 4px 0 #fff5}
 .a-pill{color:var(--sun);padding:4px 6px;font-size:12px;white-space:nowrap;background:#091e32;border-radius:4px}
-.a-console>.row:first-child>.grow{flex:1 1 0}
-.a-console>.row:first-child small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* Each foe's name, health and next move share one button, in the same order as
+   the scene. Nothing covers the art, and it is a bigger target than a sprite. */
+.a-foes{align-items:stretch}
+button.a-foe{flex:1 1 0;min-width:0;display:block;text-align:left;padding:3px 6px 4px;background:#0f2438;border-color:#3b5773;box-shadow:none}
+.a-foe .row{gap:3px;margin-bottom:2px}
+.a-foe small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a-foe .meter{height:5px}
+.a-next{display:block;margin-top:3px;font-size:12px;line-height:1.15;color:#ffeeb8}
+.a-next.a-heavy{background:#a33241;color:#fffac7;margin:3px -6px -4px;padding:1px 6px 3px}
+.a-tag{position:absolute;z-index:2;top:0;left:50%;transform:translate(-50%,-85%);font:800 11px/15px Body;min-width:16px;text-align:center;background:#071b31;color:#fff3c9;border:1px solid #f7e9ad;border-radius:8px}
+.a-ally{position:relative;overflow:hidden}
+.a-hp{position:absolute;inset:auto 0 0;background:#071b31e0;color:#b9ffe0;font:800 12px/15px Body;text-align:center}
+.a-hp.a-low{color:#ffb39b}
+.a-seats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+button.a-seat{flex-direction:column;gap:2px;min-width:0;min-height:86px;padding:6px 2px;font-size:13px}
+.a-seat small{color:#cfe2f2;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.a-plus{font:400 30px/38px Body}
 .a-moves:has(button:nth-child(5)) button{font-size:clamp(10px,3.1cqw,14px);padding-inline:0}

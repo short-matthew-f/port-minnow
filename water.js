@@ -501,6 +501,11 @@ const W=(()=>{
   report('Pier · '+(c.n+c.r)+' caught',c.n+' ordinary, '+c.r+' rare. '+(c.fresh.length?c.fresh.length+' new species. ':'')+'Best chain ×'+c.best+'. '+note,'W:pier');
   delete w().cast;render();save();chrome();sound(snapped?'bad':'win')
  }
+ // A tap sends the hook exactly where you touched. A drag raises it above the
+ // fingertip over the first 40 px, so you can see what you are about to catch.
+ // The lift fades out near the bottom, where holding the edge goes deeper.
+ const liftFor=dragged=>56*clamp(dragged/40,0,1);
+ const aim=(y,lift)=>y-lift*clamp((288-y)/88,0,1);
  function steer(c,x,y){c.X=clamp(x,10,290);c.Y=clamp(y,10,c.max)}
  const slip=(c)=>({x:c.x+Math.sin(c.time*.8)*57,y:c.y-25});
  function swim(c,dt){
@@ -1454,11 +1459,14 @@ const W=(()=>{
   heldEdge=0;
   const el=$('#w-lure'),c=w().cast;
   if(!el||!c)return;
+  let from=null;
   function point(e){
    const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*300,y=(e.clientY-r.top)/r.height*322;
-   if(!c.paused){heldEdge=y>288?1:y<34?-1:0;steer(c,x,c.top+y)}
+   // Lift is in screen pixels, since it has to clear a fingertip on any phone.
+   const lift=e.pointerType==='touch'?liftFor(Math.hypot(e.clientX-from.x,e.clientY-from.y))/r.height*322:0;
+   if(!c.paused){heldEdge=y>288?1:y<34?-1:0;steer(c,x,c.top+aim(y,lift))}
   }
-  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);point(e)};
+  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);from={x:e.clientX,y:e.clientY};point(e)};
   el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>{heldEdge=0};
   el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))point(e)};
   el.onkeydown=e=>{
@@ -1534,5 +1542,5 @@ const W=(()=>{
  }
  const pendings=()=>[w().cast&&'W:pier',w().watch&&'W:defense'].filter(Boolean);
  const pending=()=>pendings()[0]||'';
- return {init,migrate,validate,view,mounted,act,tick,pending,pendings}
+ return {init,migrate,validate,view,mounted,act,tick,pending,pendings,liftFor,aim}
 })();

@@ -70,7 +70,7 @@ const World=(()=>{
   (!lotsOpen?(S.flags.bell?'<div class="bellFlag">♪</div>':'')+
   (S.crossings.includes('pass')?'<div class="ram">🐏</div>':'')+
   (S.flags.outing&&!S.plots[8]?pin(46,50,12,'go:D:home','East quay','made'):''):'')+
-  pins+(lotsOpen?'<div class="placeHelp">'+b('back','×',-1,'mini')+'<div class="grow">'+sites[pick][0]+' · tap a plot to place or swap</div></div>':ribbon('Port Minnow','go:build')+navBadges())+'</section>'
+  pins+(lotsOpen?'<div class="placeHelp">'+b('back','×',-1,'clear x',false,'Cancel')+'<div class="grow">'+sites[pick][0]+' · tap a plot to place or swap</div></div>':ribbon('Port Minnow','go:build')+navBadges())+'</section>'
  }
  function costText(k){
   const d=sites[k];return !d[3]?'Free restoration':isFree(k)?'Free · first grant':d[3]+'g · '+d[4]+' wood · '+d[5]+' ore'
@@ -117,7 +117,7 @@ const World=(()=>{
  }
  function help(){
   const [title,text,p]=nextGoal();
-  return panel('Founder’s desk',wait(title,text)+link(p,'Continue quest',2,'wide primary')+'<div class="grid">'+link('G:home','Charter',13)+link('G:bells','Tide bells',10)+'</div>'+(S.flags.outing?'<h3>The school atlas</h3><p>Follow a second story across twelve regions. Earn a seal for each new route and difficulty. Spend gold and supplies to build the east quay.</p>'+District.banner():'')+'<h3>Running a guild</h3>'+
+  return panel('Founder’s desk',wait(title,text)+link(p,'Continue quest',2,'wide primary')+'<div class="grid">'+link('G:home','Charter',13)+link('G:bells','Tide bells',10)+'</div>'+(S.flags.outing?(Atlas.ready()?'<h3>The school atlas</h3><p>Follow a second story across twelve regions. Earn a seal for each new route and difficulty. Spend gold and supplies to build the east quay.</p>':'<h3>Around town</h3>')+District.banner():'')+'<h3>Running a guild</h3>'+
    ['Tap a building to visit. Hold an icon for its name or use Aa in town. Tap an empty plaza to move your founder.',
     'The two portraits above your tabs open parties. Tap again to return. A glowing frame means a decision or a report is waiting.',
     'Guard a pounce and let Pip remember it. In Tactics, the first legal rule wins. Auto takes turns anywhere while you play.',
@@ -137,16 +137,27 @@ const World=(()=>{
  function reports(){
   S.unread=0;
   const decisions=[0,1].map(i=>A.status(i).waiting?b('party:'+i,'Party '+(i+1)+' · '+A.status(i).label,2,'wide primary'):'').join('');
-  return panel('Guild log',decisions+resumeLinks()+(S.g.morning?link('G:morning','While you were away',5,'wide'):'')+(S.log.length?S.log.map(o=>'<div class="card"><div class="row"><b class="grow gold">'+esc(o.title)+'</b><small>Day '+o.day+'</small></div><p>'+esc(o.text)+'</p>'+(o.link?link(o.link,'Inspect',-1,'wide mini'):'')+'</div>').join(''):'<p>Your next discovery or delivery will appear here.</p>'),11)
+  return panel('Guild log',decisions+resumeLinks()+(S.g.morning?link('G:morning','While you were away',5,'wide'):'')+(S.log.length?S.log.map(o=>{
+   // The whole entry opens what it describes. Entries with nowhere to go stay flat.
+   const body='<span class="row"><b class="grow gold">'+esc(o.title)+'</b><small>Day '+o.day+'</small>'+(o.link?'<i class="chevron onward"></i>':'')+'</span><span class="entryText">'+esc(o.text)+'</span>';
+   return o.link?link(o.link,body,-1,'card entry'):'<div class="card">'+body+'</div>'
+  }).join(''):'<p>Your next discovery or delivery will appear here.</p>'),11)
  }
  function settings(){
   return panel('Settings','<div class="stack">'+[['labels','Icon labels'],['large','Larger controls'],['music','Music'],['sound','Sound effects'],['fast','Fast Auto · 2×'],['shake','Camera shake'],['reduce','Reduce motion'],['freeze','Pause all work when away']].map(([k,t])=>b('toggle:'+k,t+' · '+(S[k]?'On':'Off'),-1,S[k]?'on':'')).join('')+
    '<h3>When a party is on Auto</h3><div class="row">'+['last','town','combat'].map(t=>b('startAt:'+t,t==='last'?'Last view':t==='town'?'Town':'Combat',-1,'grow '+(t===S.start?'on':''))).join('')+'</div><p class="muted">Unfinished turns, casts, waves and sales take priority. Auto pauses at decisions, new bosses and camps set to Ask me. Offline work uses reserved materials only. Town weather waits for you.</p>'+
-   '<h3>Save on this device</h3><div class="grid">'+b('export','Export',13)+b('import','Import',11)+'</div><p>Save a file before switching browsers or adding to your Home Screen.</p><p class="muted">Port Minnow · '+(document.documentElement.dataset.release?.slice(0,7)||'local')+'</p></div>',14)
+   '<h3>Save on this device</h3><div class="grid">'+b('export','Export',13)+b('import','Import',11)+'</div><p>Save a file before switching browsers or adding to your Home Screen.</p><p class="muted">Port Minnow · '+(document.documentElement.dataset.release?.slice(0,7)||'local')+'</p><p class="muted" id="screenInfo"></p></div>',14)
+ }
+ // Read on the phone itself. Safari and Home Screen mode report different sizes.
+ function screenInfo(){
+  const el=$('#screenInfo');if(!el)return;
+  const pad=getComputedStyle(document.body),box=root.getBoundingClientRect(),px=v=>Math.round(parseFloat(v)||0);
+  const mode=navigator.standalone||matchMedia('(display-mode: standalone)').matches?'Home Screen':'Browser';
+  el.textContent='Screen · '+mode+' · window '+innerWidth+'×'+innerHeight+' · display '+screen.width+'×'+screen.height+' @'+devicePixelRatio+' · game '+px(box.width)+'×'+px(box.height)+' at '+px(box.top)+' · insets '+['Top','Right','Bottom','Left'].map(k=>px(pad['padding'+k])).join('/')
  }
  function bag(){
   const goods=[['gold','Gold',19,'T:shop'],['wood','Timber',18,'T:jobs'],['ore','Ore',17,'A:route:0'],['fish','Fish',9,'T:shop'],['rare','Rarities',23,'T:shop'],['lunch','Lunches',24,'inn'],['shells','Shells',3,'T:jobs'],['potions','Potions',15,'inn']];
-  return panel('Guild stores','<div class="grid">'+goods.map(([k,t,n,p])=>link(p,'<span class="grow">'+t+'<br>'+num(S[k])+'</span>',n)).join('')+'</div><h3>Dock supplies</h3><div class="stack">'+[['wood','6 logs',12,18],['ore','4 ore',16,17],['potions','1 potion',8,15]].map(([k,t,g,n])=>b('buy:'+k,t+' · '+g+'g',n,'',S.gold<g)).join('')+'</div><h3>Safe storage</h3><p class="muted">Recipes, equipment and unique specimens stay with their owners. Your stored food keeps. Watch for spoilage on the market tray.</p><div class="grid">'+(S.flags.outing?link('K:home','Armory',22)+link('P:home','Professions',7):'')+link('A:heroes','Gear',22)+link('W:guide','Aquarium',9)+link('inn','Cook',24)+link('T:shop','Market',8)+link('G:workshop','Workshop',6)+link('G:shelf','Trinkets',23)+'</div>',3)
+  return panel('Guild stores','<div class="grid">'+goods.map(([k,t,n,p])=>link(p,'<span class="grow">'+t+'<br>'+num(S[k])+'</span>',n)).join('')+'</div><h3>Dock supplies</h3><div class="stack">'+[['wood','6 logs',12,18],['ore','4 ore',16,17],['potions','1 potion',8,15]].map(([k,t,g,n])=>b('buy:'+k,t+' · '+g+'g',n,'',S.gold<g)).join('')+'</div><h3>Safe storage</h3><p class="muted">Recipes, equipment and unique specimens stay with their owners. Your stored food keeps. Watch for spoilage on the market tray.</p><div class="grid">'+(S.flags.outing?link('K:home','Equipment',22)+link('P:home','Professions',7):'')+link('A:smith','Smithy gear',6)+link('W:guide','Aquarium',9)+link('inn','Cook',24)+link('T:shop','Market',8)+link('G:workshop','Workshop',6)+link('G:shelf','Trinkets',23)+'</div>',3)
  }
  function inn(){
   const rate=S.smokeLocation==='inn'?2:3;
@@ -161,7 +172,7 @@ const World=(()=>{
   return '<section class="worldMap"><canvas id="coast" width="160" height="224"></canvas>'+points.map(([x,y,t,n,p],i)=>{
    let open=typeof p==='number'?A.open(p):p==='hill'?S.flags.hill:true;
    return pin(x,y,n,'dest:'+i,t,open?'':'locked',!open?'<i class="front">×</i>':typeof p==='number'&&A.cleared(p)?'<i class="front">✓</i>':'')
-  }).join('')+(S.flags.outing?pin(16,90,1,'go:A:atlas','Atlas','made'):'')+(G.known('sky')?pin(52,82,1,'go:G:sea','Uncharted Sea','made'):'')+ribbon('Minnow Sound','go:help','Quest',13)+'</section>'
+  }).join('')+(Atlas.ready()?pin(16,90,1,'go:A:atlas','Atlas','made'):'')+(G.known('sky')?pin(52,82,1,'go:G:sea','Uncharted Sea','made'):'')+ribbon('Minnow Sound','go:help','Quest',13)+'</section>'
  }
  function paint(){
   const g=$('#coast').getContext('2d');let seed=42;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
@@ -237,6 +248,7 @@ const World=(()=>{
  }
  function mounted(){
   if(page==='map')paint();
+  if(page==='settings')screenInfo();
   if($('#village')){Villages.draw(page==='hill'?1:+page.split(':')[1]);lastVillage=villageStamp()}
   const el=$('#harbor');if(!el)return;
   if($('#g-town'))Scenes.draw();

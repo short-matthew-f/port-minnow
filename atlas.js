@@ -187,8 +187,16 @@ const won=(id,rank=0)=>data()?.records[key(id,rank)]?.win||0;
 const record=(id,rank=0)=>data().records[key(id,rank)]??={win:0,far:0};
 // Fourth and fifth errands in the middle of each chapter can be tackled in either order.
 const gate=id=>id%9===4?id-2:id-1;
+// The atlas follows Starfall Peak. Opened after the first outing, its early roads
+// leveled a party past the Keep and Peak before anyone had to change a tactic.
+// A guild that already started its atlas keeps it.
+function ready(){
+ return !!S.flags.outing&&(S.a.stats[4].win>0||Object.values(data()?.records||{}).some(v=>v.win)||
+  S.a.plans.some(p=>p.chart>=0)||S.a.list.some(p=>p?.chart>=0))
+}
+const sealed=()=>panel('The school atlas',card('<p>A second map of the Sound, missing its cover. Pip thinks the key is painted on the bell above the clouds.</p>'+note('Clear Starfall Peak to open the school atlas.')),1);
 function open(id,rank=0){
- if(!valid(id)||!S.flags.outing||!names[rank])return false;
+ if(!valid(id)||!ready()||!names[rank])return false;
  if(rank===3)return !!won(107)&&!!won(id,2);
  if(rank)return !!won(id,rank-1);
  const n=id%9;
@@ -427,7 +435,7 @@ function calling(h,jobs){
  }).join(''),21)
 }
 function shelf(r){
- if(!S.flags.outing)return panel('The school atlas',card('Return from your first outing to open the school atlas.'),1);
+ if(!ready())return sealed();
  if(r!==undefined&&chaptersById[r])return chapter(r);
  const p=progress(),next=p.next,count=p.cleared;
  const hero=count===108?'The atlas is whole':'Continue · '+p.name;
@@ -464,7 +472,7 @@ function preview(id,rank,idle){
  card(title(t.name)+'<p>'+t.scene+'</p>'+
  grid(names.map((n,q)=>home('trail:'+id+':'+q,n+(won(id,q)?' ✓':''),-1,q===rank?'on':'',!open(id,q))).join(''))+
  '<p>'+note(rank===3?'Night watch · Three dangers.':rank>0?'Dangers · '+risks(id,rank,false).join(', '):'Clear each tier to unlock the next.')+'</p>'+
- grid([0,1].map(i=>action('chart:'+i+':'+id+':'+rank,i?'Gulls':'Port',2,'primary',!idle(i))).join(''))+
+ grid([0,1].map(i=>action('chart:'+i+':'+id+':'+rank,A.crews[i],2,'primary',!idle(i))).join(''))+
  note('Choose a free party. '+(stats?'Best wave '+stats.far+' · '+stats.win+' wins.':'No visits yet.')))+
  card(title(t.leader)+'<p>'+habit[0]+' · '+habit[1]+(t.boss?' '+styles[Math.floor(t.region/4)]:'')+'</p>'+note('Also here · '+ch.foes.map(x=>x.name).join(', ')))+
  card(title((data().secrets[id]?'★ ':'')+'Secret')+'<p>'+riddles[t.secret][0]+'</p>'+note('First discovery · '+(10+t.region*5)+' shells'))+
@@ -524,5 +532,5 @@ function validate(d=S){
  }
  for(const q of [...d.a.plans,...d.a.list].filter(Boolean))good((q.chart===-1||valid(q.chart))&&n(q.rank,3))
 }
-return {validate,chapters:chaptersById,trails,names,roles,callings,talentRows,multi,learn,chosen,command,eligible,cast,talents,calling,valid,level,won,record,open,progress,migrate,isAtlas,active,track,risks,arrive,threat,encounters,foe,intent,extra,reaction,rewards,win,shelf,preview,orders,draw}
+return {ready,sealed,validate,chapters:chaptersById,trails,names,roles,callings,talentRows,multi,learn,chosen,command,eligible,cast,talents,calling,valid,level,won,record,open,progress,migrate,isAtlas,active,track,risks,arrive,threat,encounters,foe,intent,extra,reaction,rewards,win,shelf,preview,orders,draw}
 })();

@@ -1,7 +1,7 @@
 /* Expedition armory. Its tiles and filters live in the ordinary panel scroller. */
 .kitView{overflow-wrap:anywhere}
 .kitView .kitLeft{justify-content:flex-start;text-align:left;gap:10px}
-.kitView .wide+.wide,.kitView .card>*+*,.kitView>.grid+.grid{margin-top:6px}
+.kitView .wide+.wide,.kitView .card>*+*,.kitView>.grid+.grid,.kitView>.grid+button,.kitView>button+.grid{margin-top:6px}
 .kitView .card>.row{flex-wrap:wrap}
 .kitView .card>.row>.grow{min-width:88px}
 .kitView .card .grid button{font-size:13px;padding:6px}
