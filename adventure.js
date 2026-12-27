@@ -297,7 +297,7 @@ function add(p,line){
  if(p.log.length>120)p.log.pop()
 }
 function spawn(p){
- const {r,w}=p,stats=S.a.stats[r],v=[0,1,3,5,8,10][r]+(p.voyage?p.voyage.level:r===5?Math.floor(p.depth/3):0);
+ const {r,w}=p,stats=S.a.stats[r],v=[0,1,3,5,6,7][r]+(p.voyage?p.voyage.level:r===5?Math.floor(p.depth/3):0);
  const cliff=p.path==='cliff',mid=w===5,fin=w===10,elite=mid||fin;
  const forms=['slime','ram','wing','crab','dragon','slime'];
  let keys=fin?[body[p.voyage?.id]||forms[r]]:["crab"];

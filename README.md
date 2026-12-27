@@ -53,3 +53,7 @@ The Pages version installs for offline play after the first successful online lo
 Run `node test.mjs` for all simulation tests. Run `node pack.mjs` to build a single offline HTML file in the parent directory, or `node pack.mjs --pages` for the installable version in `_site`. Serve the latter over localhost or HTTPS. No project dependencies are required. The GitHub Actions workflow runs tests and builds Pages on pushes to main.
 
 Town, battle scenery, portrait and icon assets come from the supplied Port Minnow design. Additional sprites and landscapes are drawn in code. Harbor and battle music were generated for this game with OpenAI Sound and faded for looping. Font licenses are in `fonts/`.
+
+### Route balance
+
+Sunken Keep sets the difficulty baseline. Starfall Peak and the Reef now follow it by one strength step each, so leveling through a sudden jump is no longer the main route to victory. The route test compares starting tactics with a Knight, Medic and Mage taught to guard heavy hits first, using only expedition purchases. The older checkpoint run remains a separate check.

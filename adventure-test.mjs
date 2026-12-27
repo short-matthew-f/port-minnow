@@ -49,7 +49,7 @@ act('buy:0:2','member:0:1');
 assert.equal(S.heroes[0].shield,2);
 for(let r=0;r<6;r++){
  assert.ok(A.open(r));
- for(let n=0;n<210&&!A.cleared(r);n++){
+ for(let n=0;n<20&&!A.cleared(r);n++){
   if(S.flags.scout&&a.plans[0].ids.length===2)act('member:0:2');
   act('route:0:'+r);
   a.plans[0].checkpoint=!!a.stats[r].camp;
@@ -280,3 +280,59 @@ assert.equal(cancelIndex,0,'Changing off Reef clears the selected voyage');
  assert.equal(party().pause,'boss');
  console.log('Eight-hour camp orders, refill, checkpoint, manual and new boss stops passed.')
 }
+
+// Replay the same full outings twice, spending only the opening purse and what
+// the party actually earns. No camp shortcuts, minigames, supplies or boosts.
+function routeCheck(taught){
+ const s={heroes:[],flags:{},crossings:[],gold:15,ore:8,wood:16,built:['guild'],lunch:0,potions:2,shells:0};
+ const api=Function('S',`
+  const no=()=>{},modal={open:false},toast=no,report=no,sound=no,go=no,closePop=no,render=no,save=no,chrome=no;
+  const cross=x=>{S.crossings.push(x);S.flags.hill=true},page='town';
+  ${src}
+  return A
+ `)(s);
+ const input=(...buttons)=>buttons.forEach(x=>api.act('A:'+x));
+ api.init();api.start();
+ const a=s.a,plan=a.plans[0],counts=[];
+ input('turn:0:0','turn:0:0','turn:0:1','teach:0:2');
+ api.offline(3600);assert.equal(a.list[0].done,'Party fell');
+ s.built.push('smith','yard');
+ input('buy:0:2','member:0:1');
+ plan.campOrder=2;
+ const guard=[3,1,0],link=[9,9,0],attack=[8,0,0];
+ const tactics=[
+  [guard,link,[6,4,0],attack],
+  [guard,[4,3,0],link,attack],
+  [guard,link,[6,7,0],attack]
+ ];
+ function clear(r,limit){
+  assert.ok(api.open(r));
+  for(let n=1;n<=limit;n++){
+   if(s.flags.scout&&!plan.ids.includes(2))input('member:0:2');
+   input('route:0:'+r,'launch:0');
+   const p=a.list[0];
+   assert.ok(api.status(0).busy);
+   api.offline(3600);
+   if(p.pause==='boss'){input('bossfight:0:2');api.offline(3600)}
+   assert.ok(p.done);assert.notEqual(p.done,'Turn limit reached');
+   assert.equal(p.pots,0);assert.equal(p.skipped,false);
+   assert.ok(s.heroes.every(h=>!h.away));
+   for(const piece of r>=2?[6,7,2,12,13,14]:[3,2,1])for(const id of plan.ids)input('buy:'+id+':'+piece);
+   assert.ok(s.gold>=0);
+   if(p.done==='Victory'){assert.ok(p.reel.length);return n}
+  }
+  assert.fail(api.routes[r]+' missed its '+limit+'-attempt limit')
+ }
+ for(let r=0;r<6;r++){
+  if(r===2&&taught){
+   input('job:0:1','job:1:2','job:2:5');
+   assert.deepEqual(s.heroes.map(h=>h.job),['Knight','Medic','Mage']);
+   for(const h of s.heroes)h.rules=structuredClone(tactics[h.id])
+  }
+  counts.push(clear(r,taught?6:12))
+ }
+ return counts
+}
+const coached=routeCheck(true),starting=routeCheck(false);
+for(const r of [3,4])assert.ok(starting[r]>=2*coached[r],A.routes[r]+' should reward better tactics');
+console.log('Attempts by route · taught '+coached.join('/')+' · defaults '+starting.join('/'));
