@@ -37,3 +37,17 @@ button.w-pad:active{background:#bae9ff42}
 }
 .w-club summary{color:var(--sun);font-weight:800;cursor:pointer;min-height:44px;padding-top:10px}
 .w-pad:focus-visible{outline:2px solid white;outline-offset:-3px}
+.w-danger{color:#ff9d83}
+.w-exhibit{font-size:13px;margin-top:2px}
+.w-exhibit canvas{vertical-align:middle}
+.w-club .row{margin-top:6px}
+@media (orientation:landscape) and (max-height:620px){
+ .w-fishing:has(.w-dive) .w-controls .row button:last-child{grid-column:auto}
+}
+.w-endless{margin-top:5px}
+.w-skill{background:#67428b}
+@media (orientation:landscape) and (max-height:340px){
+ .w-controls .row{gap:3px}
+ .w-controls .row .grow:last-child:nth-child(5){grid-column:1/-1}
+ .w-controls .w-data,.w-note{font-size:11px}
+}

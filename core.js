@@ -19,6 +19,7 @@ function pop(title,html){
 }
 function closePop(){if(modal.open)modal.close()}
 function toast(text){
+ if(G.away)return;
  let el=$('#toast');el.textContent=text;el.classList.add('visible');
  clearTimeout(tipTimer);tipTimer=setTimeout(()=>el.classList.remove('visible'),2400)
 }
@@ -27,7 +28,7 @@ function report(title,text,link=''){
  S.unread=Math.min(150,S.unread+1)
 }
 function sound(type='tap'){
- if(!S.sound)return;
+ if(!S.sound||G.away)return;
  try{
   ctx??=new(window.AudioContext||window.webkitAudioContext)();
   if(ctx.state==='suspended')ctx.resume();
@@ -37,28 +38,30 @@ function sound(type='tap'){
 }
 function fresh(){
  S={gold:15,wood:16,ore:8,fish:0,rare:0,shells:0,lunch:0,potions:2,heroes:[],built:['guild'],flags:{},weather:'Clear',weathers:['Clear'],day:1,clock:0,labels:false,large:false,log:[],unread:0,crossings:[],smokeLocation:'',favorites:['W:pier','T:shop'],start:'last',sound:true,music:true,plots:[],festival:0,seen:{},week:1};
- for(const mod of [A,W,T])mod.init()
+ for(const mod of [A,W,T])mod.init();
+ G.migrate()
 }
 function save(){
  pendingSave=true
 }
+let hiddenSince=0;
 function flush(){
  if(!S)return;
  try{
-  localStorage.setItem(key,JSON.stringify({S,page,trail}));
+  localStorage.setItem(key,JSON.stringify({S,page,trail,stamp:hiddenSince||Date.now()}));
   pendingSave=false;saveFailed=false
  }catch(e){if(!saveFailed)toast('Save unavailable. Keep this tab open.');saveFailed=true}
 }
 function cross(method){
  if(!S.flags.bell||S.crossings.includes(method))return;
- S.crossings.push(method);
+ S.crossings.push(method);G.rep(3);
  const line={pass:'A very stubborn ram trots into Port Minnow. The old pass is clear.',defense:'The floating bridge is secure. Hillpost guards light a beacon.',fishing:'Your channel buoys guide the first ferry through the rocks.',trade:'A wagon of Hillpost peaches rattles over your timber bridge.'}[method];
  if(!S.flags.hill){S.flags.hill=true;S.flags.arrival=method;report('Welcome to Hillpost',line+' Visit the post office on the map.','hill')}
  else report('Another way to Hillpost',line,'hill');
  sound('win');save()
 }
 function busy(){return page!=='town'||modal.open||!S.flags.started}
-function moduleFor(){return ({A,W,T})[page.split(':')[0]]||World}
+function moduleFor(){return ({A,W,T,G:Chronicle})[page.split(':')[0]]||World}
 function go(next){
  if(!next)return;closePop();
  if(next!==page){if(next==='town')trail=[];else if(trail.at(-1)===next)trail.pop();else trail=[...trail.slice(-24),page];page=next}

@@ -12,16 +12,36 @@ The tide is late and your first recruit has borrowed your shield. Teach Pip to f
 - The founder’s portrait opens your quest. The star opens activities and lets you change the two favorites beside the parties. Check Reports for waiting decisions and receipts.
 - The first bell brings back the ferry. The next crossing can be made four ways. Each one has its own rewards. You only need one.
 
+## The tide bells
+
+Open **Charter** in town after the first outing. More also links to the charter, the shelf and the Uncharted Sea.
+
+- Guard halves normal hits. Blocking a telegraphed pounce negates it and lets a Buckler counter. The Tower Shield covers one vulnerable ally. Try **Heavy hit targets me → Guard** above healing if poison keeps getting through.
+- Visit the practice yard after a defeat to replay the decisive round with a revised program. The saved fight stays intact. Use the Lesson Book for discovered tactics and first rescues. Pip can pass individual rules to another recruit.
+- Each job has two paths. Unlock a specialization at 30 mastery, carry a passive to another job at 75 and improve it at 150. Bonded partners learn Link after eight shared waves. Put **Link ready → Link** above ordinary attacks to use it on Auto.
+- Spend reputation rewards, train between outings, invest in town, forge island relics and temper a hero’s gear. Letters give recruits their own reasons to revisit a route.
+- Ring a bell before leaving to change the hazards and rewards. The Ferry bell alternates with the town clock. The Hedge, Drowned and Sky bells follow the main quest. The Deep bell under the pier is optional. At Starfall Peak, pair two bells and visit the lighthouse.
+- The six islands open one at a time. A party can sail to a different destination from the pier and watch. Win the local expedition, send building materials, then dispatch a trade fleet. Legendary catches and watch defenses are optional. At the end of a career a veteran can stay in town and teach a successor. Retirement is permanent.
+
+## Between expeditions
+
+- Secure a catch before diving into deeper water. Reel in before the line snaps to keep the extra haul. Anchor at an island to hunt its legend, charge the blue beacon and follow the crowned fish.
+- At the watch, mix splash and piercing attacks, specialize towers and time your captain’s skill. Every defended location has Expert and endless play.
+- Read market demand, pack fresh fillets, negotiate with regulars, fill large orders and bid on blueprints. On the post roads, choose safety or pack supplies and plan for trouble.
+- At Hillpost, read your mail to find the garden league. Study forecasts, ration energy, schedule training and breed new shell markings and talents.
+- All 28 trinkets stack automatically for both parties. The first load recognizes fishing stamps, perfect defenses and race wins from older saves. New shop and road achievements track from this release.
+
 ## Saving and installation
 
 The game stores progress in local storage for the current browser. In Settings, export a backup before changing devices or adding the game to your Home Screen. Import it from Settings in the new installation. There is no account or cloud save.
 
-The Pages version installs for offline play after the first successful online load. To play full screen on iPhone, use Safari’s **Share → Add to Home Screen**. Automatic turns, deliveries and weather run while the game is open. The simulation stops when the page is hidden. Casts and battles at the watch pause when you switch activities. The service worker stages new releases and refreshes in town.
+The Pages version installs for offline play after the first successful online load. To play full screen on iPhone, use Safari’s **Share → Add to Home Screen**. When you return, the game catches up on Auto expeditions, deliveries, drills, hatching, workshop orders and trade voyages that you started. No new activities start. Crews wait at camps, new bosses and unresolved decisions. The world clock, active minigames, market clerk and standing sales wait. You can pause all away work in Settings. Casts and battles at the watch also pause when you switch activities. The service worker stages new releases and refreshes in town.
 
 ## Project
 
 - `index.html`, `core.js`, `game.js` and `style.css` handle the phone interface, sound, shared state and clock.
 - `world.js` and `villages.js` draw the map and towns, place buildings, track seasons and manage local quests.
+- `guild.js`, `chronicle.js` and `scenes.js` handle guild progression, tide bells, island travel, the trinket shelf, timed activities and their illustrations.
 - `adventure.js` runs the roster, training, equipment and expedition system. All three styles of combat use the same turn rules.
 - `water.js` runs the underwater and harbor watch simulations.
 - `trade.js` covers jobs, shop rounds, supply orders and Hillpost activities.

@@ -49,7 +49,7 @@ act('buy:0:2','member:0:1');
 assert.equal(S.heroes[0].shield,2);
 for(let r=0;r<6;r++){
  assert.ok(A.open(r));
- for(let n=0;n<12&&!A.cleared(r);n++){
+ for(let n=0;n<210&&!A.cleared(r);n++){
   if(S.flags.scout&&a.plans[0].ids.length===2)act('member:0:2');
   act('route:0:'+r);
   a.plans[0].checkpoint=!!a.stats[r].camp;
@@ -80,3 +80,163 @@ assert.equal(S.heroes.filter(h=>h.away).length,4);
 act('recall:0','recall:1');
 assert.ok(S.heroes.every(h=>!h.away));
 console.log('Pip, teaching, losses, two parties, all six routes, boss recordings, job borrowing and roster capacity passed.');
+
+// A deterministic second guild covers exact replay, mastery and offline limits.
+const state={heroes:[],flags:{},crossings:[],gold:10000,ore:0,wood:0,built:['guild','smith','yard'],lunch:0,potions:3,shells:0};
+const G={
+ tide:()=>['ferry'],voyage:()=>null,gear:()=>-1,bonus:()=>1,
+ victory(){this.wins++},defeat(){this.losses++},wins:0,losses:0
+};
+const game=Function('S','G',`
+ const no=()=>{},modal={open:false},toast=no,report=no,sound=no,go=no,closePop=no,render=no,save=no,chrome=no;
+ const panel=(t,body)=>t+' '+body,b=(id,t)=>t,face=no,bar=no,ico=no;
+ let page='town';
+ ${src}
+ return {A,view:name=>{page='A:'+name;return A.view()}}
+`)(state,G);
+const api=game.A;
+const tap=(...events)=>events.forEach(x=>api.act('A:'+x));
+api.init();api.start();
+const {a:g,heroes:crew}=state;
+const pip=crew[0],party=()=>g.list[0];
+assert.deepEqual(party().hazards,[],'Opening outing stays calm');
+tap('turn:0:0','turn:0:0','turn:0:1','teach:0:2');
+api.offline(1000);
+assert.equal(party().done,'Party fell');
+assert.equal(G.losses,1);
+assert.ok(party().failure);
+assert.ok(party().check.moves.length);
+assert.ok(g.book[0]&&g.book[1]);
+const frozen=JSON.stringify(state);
+assert.match(game.view('drill:1'),/Party fell/);
+assert.equal(JSON.stringify(state),frozen,'Replay must not change live game state');
+tap('learn:0:1');
+assert.deepEqual(pip.rules[0],[3,1,0]);
+assert.match(game.view('drill:1'),/Still standing/);
+assert.match(game.view('drill:1'),/Party fell/);
+tap('copy:1');
+assert.deepEqual(crew[1].rules,pip.rules);
+tap('buy:0:2','route:0:0','launch:0');
+const p=party(),slime=p.foes[0];
+assert.deepEqual(p.hazards,['frost']);
+const beforeHP=p.units[0].hp;
+tap('turn:0:1');
+assert.equal(p.units[0].hp,beforeHP-1);
+assert.equal(slime.hp,8,'No riposte against normal hits');
+slime.heavy=true;
+tap('turn:0:1');
+assert.equal(p.units[0].hp,beforeHP-1);
+assert.equal(slime.hp,4,'Perfect guard counters a pounce');
+tap('recall:0');
+api.master(pip,75);
+tap('special:0:1','job:0:1','passive:0:1');
+assert.equal(pip.passive,1);
+assert.equal(api.jobXP(pip),0);
+assert.equal(api.master(pip,200),150);
+tap('special:0:3','member:0:1','launch:0');
+tap('turn:0:0','turn:0:0');
+assert.equal(api.jobXP(crew[1]),2,'Carried Mentor grants job XP to a teammate');
+tap('recall:0');
+pip.lv=crew[1].lv=50;
+pip.rules=crew[1].rules=[[8,8,0],[8,0,0]];
+g.plans[0].potions=3;g.plans[0].boss=false;g.plans[0].mode=2;
+g.plans[0].goal=1;
+G.tide=()=>[];
+tap('launch:0');
+api.offline(5000);
+assert.equal(party().pause,'camp');
+assert.equal(state.potions,3);
+tap('path:0:1');
+api.offline(5000);
+assert.equal(party().pause,'boss');
+assert.ok(g.bonds['0:1']>=8);
+tap('bossfight:0:2');
+api.offline(5000);
+assert.equal(state.potions,3);
+assert.equal(party().done,'Victory');
+assert.equal(G.wins,1);
+assert.ok(party().loot.some(x=>x.includes('Challenge met')));
+assert.equal(crew[2].spd,7);
+g.stats[4].win=1;g.stats[5].win=45;
+G.voyage=()=>({id:1,name:'Anvil Rock',level:2,trait:'armor'});
+tap('route:0:5','launch:0');
+const islandHP=party().foes[0].max;
+assert.equal(party().depth,0);
+assert.equal(party().voyage.name,'Anvil Rock');
+assert.deepEqual(party().hazards,['armor']);
+G.voyage=()=>null;
+tap('recall:0','launch:0');
+assert.equal(party().depth,45);
+assert.ok(party().foes[0].max>islandHP);
+assert.deepEqual(party().hazards,['frost']);
+tap('recall:0');
+// Legacy saves can be part-way through a fight and lack the new dictionaries.
+delete g.bonds;delete g.book;delete g.counts;
+delete pip.mastery;delete pip.paths;delete pip.passive;
+crew[1].retired=true;crew[1].away='Mentor';crew[2].spd=4;
+tap('route:0:0');
+api.migrate();api.migrate();
+assert.equal(crew[2].spd,7);
+assert.deepEqual(g.plans[0].ids,[0]);
+assert.equal(api.locate(crew[1]),'G:crew');
+assert.equal(api.jobXP(pip),0);
+assert.ok(g.book[0]);
+assert.ok(game.view('mastery:0').includes('Mentor'));
+console.log('Training replay, guard timing, cross-job mastery, offline pauses, objectives, voyages and legacy saves passed.');
+
+// Hundredths are part of the saved battle, even before a trinket can add a
+// whole HP. Small gains accumulate without fractional currency in the bag.
+pip.job='Apprentice';pip.borrow=3;pip.lv=1;pip.xp=0;pip.shield=0;pip.blade=0;pip.mail=0;
+g.plans[0].mode=0;g.plans[0].potions=0;g.plans[0].goal=0;
+G.bonus=k=>['gold','xp'].includes(k)?1.02:1.01;
+g.fractions={};
+tap('launch:0');
+assert.equal(party().units[0].hp,23.23);
+tap('turn:0:0');
+assert.equal(party().foes[0].hp,3.96);
+assert.equal(party().units[0].hp,21.23);
+tap('turn:0:0');
+assert.deepEqual(g.fractions,{gold:12,xp:10});
+party().units[0].hp=5;
+tap('turn:0:3');
+assert.equal(party().units[0].hp,8.11);
+tap('recall:0');
+const coin=state.gold;
+for(let i=0;i<9;i++)tap('launch:0','turn:0:0','turn:0:0','recall:0');
+assert.equal(state.gold-coin,55);
+assert.deepEqual(g.fractions,{gold:20,xp:0});
+G.bonus=()=>1;
+pip.shield=2;pip.rules=[[8,1,0]];g.plans[0].mode=2;
+tap('launch:0');api.offline(10000);
+assert.equal(party().done,'Party fell','Always Guard with a buckler is not invulnerable');
+assert.ok(party().worst.n>0);
+assert.ok(game.view('logbook:'+party().serial).includes('Biggest hit'));
+tap('preset:0');
+assert.ok(game.view('drill:'+party().serial+':0').includes('Saved program'));
+console.log('Fractional trinkets, carry, defeat coaching and the Guard-only regression passed.');
+
+// A stock high-level team must benefit from clearing a later route. Keep
+// heroes at the same level, ignore menus and run all ten waves every time.
+const routesTeam=S.heroes.filter(h=>h.id<3);
+a.plans[0].ids=[0,1,2];
+const expedition=r=>{
+ for(const h of routesTeam){h.lv=80;h.xp=0}
+ a.stats[5].win=0;
+ act('route:0:'+r,'launch:0');
+ const p=run();
+ assert.equal(p.done,'Victory',A.routes[r]);
+ return p
+};
+let previous={gold:0,xp:0};
+for(let r=0;r<6;r++){
+ const p=expedition(r),minutes=p.turns*1.55/60;
+ for(const kind of ['xp','gold']){
+  assert.ok(p[kind]/minutes>previous[kind],A.routes[r]+' must improve '+kind+' per minute');
+  previous[kind]=p[kind]/minutes
+ }
+}
+console.log('Full-route yield increases from Gull Beach through the Reef.');
+let cancelIndex=-1;
+G.cancel=i=>{cancelIndex=i};
+tap('route:0:5','route:0:0');
+assert.equal(cancelIndex,0,'Changing off Reef clears the selected voyage');

@@ -1,10 +1,11 @@
+import './guild-test.mjs';
 import './adventure-test.mjs';
 import './water-test.mjs';
 import './trade-test.mjs';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const source=path=>readFileSync(new URL(path,import.meta.url),'utf8');
-const code=['core','villages','world','adventure','water','trade','game'].map(p=>source(p+'.js')).join('\n').split('try{boot();resume()')[0];
+const code=['core','villages','world','adventure','water','trade','guild','scenes','chronicle','game'].map(p=>source(p+'.js')).join('\n').split('try{boot();resume()')[0];
 const test=Function(`const modalStub={close(){},classList:{remove(){},toggle(){},add(){}},querySelector(){},innerHTML:''};
 const document={querySelector:()=>modalStub,addEventListener(){}},addEventListener=()=>{},setTimeout=()=>{};
 ${code}

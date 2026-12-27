@@ -3,9 +3,10 @@ const T=(()=>{
  const colors=['#ff9e2d','#f6e07d','#aaaaff','#83db69','#d2935a','#ed8258','#ffdebf','#dbb0fd'];
  const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
  const sprite=(x,y,k,s=1)=>'<use href="#t'+k+'" transform="translate('+x+' '+y+') scale('+s+')"/>';
- function snail(c){
+ function snail(c,pattern=0){
+  const shells=['M12 10H7V7h3v2H8M5 10V6h1','M5 10l3-5m1 6 3-5','M5 9h2m1-3h2m0 3h2','M4 7h2v2h2V7h2V5h2M8 9v2'];
   return '<g stroke="#30213a" stroke-width="1"><path fill="#f5c07b" d="M1 12h10V7h3V4h1V2h1v3h2V1h1v4h1v4h-4v3h2v2H1z"/><path fill="'+c+'" d="M3 12V6h1V4h2V3h5v1h2v2h1v5h-2v1z"/></g>'+
-   '<path fill="none" stroke="#662635" d="M12 10H7V7h3v2H8M5 10V6h1"/>'+
+   '<path fill="none" stroke="#662635" d="'+shells[pattern]+'"/>'+
    rect(7,4,3,1,'#fff4a4')+rect(6,5,1,1,'white')+rect(3,12,10,1,'#ffefae')+rect(18,1,1,1,'#fff')+rect(15,2,1,1,'white')+rect(17,6,2,1,'#e47056');
  }
  // Inside the garden, 160 logical pixels span the three running lanes.
@@ -17,12 +18,12 @@ const T=(()=>{
    '<g id="tpost">'+rect(0,0,4,9,'#622d29')+rect(1,1,2,7,'#eda65a')+rect(1,1,1,6,'#fff0af')+'</g>'+
    '<g id="tleaf"><path fill="#1f7044" d="M1 10V6H0V4h5V2h4v3h4v3h-2v2z"/><path fill="#54b42d" d="M2 8V5h3V3h3v4h3v1z"/>'+rect(5,4,2,2,'#b3e335')+'</g>'+
    '<g id="tcrowd">'+rect(0,3,8,7,'#342743')+rect(1,1,6,7,'#342743')+rect(1,4,6,4,'#fbd193')+rect(0,2,8,2,'#bd4237')+rect(2,1,5,1,'#ffc149')+rect(2,5,1,2,'#412642')+rect(5,5,1,2,'#412642')+rect(2,9,4,2,'#72c0ea')+'</g></defs>';
-  svg+=rect(0,0,160,95,sky);
+  svg+=rect(0,0,160,95,['', '#4fc0ee','#edac8b','#a4bbed'][r.season]||sky);
   for(let i=0;i<5;i++){
    let x=i*35-12,y=4+(i*7%6);
    svg+=rect(x,y,25,2,'#eef8fa')+rect(x+4,y-2,16,3,'white')+rect(x+7,y-4,7,3,'white')
   }
-  svg+='<path fill="#4189ad" d="M0 19L15 8l8 6 9-3 7 4 21-6 18 6 13-7 13 7 13-3 20 2 10-6 13 8v7H0z"/>'+rect(0,17,160,78,'#86c932');
+  svg+='<path fill="#4189ad" d="M0 19L15 8l8 6 9-3 7 4 21-6 18 6 13-7 13 7 13-3 20 2 10-6 13 8v7H0z"/>'+rect(0,17,160,78,['#86c932','#49bb50','#e09436','#f3fcff'][r.season]||'#86c932');
   for(let i=-2;i<18;i++)svg+=sprite(i*10-r.bend*2,10+i%4,'leaf');
   for(let i=0;i<10;i++)svg+=sprite(i*18-4,i%2+12,'crowd');
   if(r.course>=2){
@@ -43,12 +44,22 @@ const T=(()=>{
    svg+=sprite(1,y+2,'flag');
    for(let j=0;j<8;j++)svg+=rect(151+(j%2)*2,y+j*2,2,2,'#493029')+rect(153-(j%2)*2,y+j*2,2,2,'white');
    const x=8+Math.round(121*r.score[i]/(r.place?Math.max(...r.score):Math.max(r.steps*16,...r.score)));
-   svg+='<g class="trSnail" transform="translate('+Math.min(137,x)+' '+(y+1)+')">'+snail(i?i===1?'#36d6c4':'#ec739a':colors[r.color%colors.length])+'</g>';
+   svg+='<g class="trSnail" transform="translate('+Math.min(137,x)+' '+(y+1)+')">'+snail(i?i===1?'#36d6c4':'#ec739a':colors[r.color%colors.length],i?i:runner(r).pattern)+'</g>';
   }
   for(let j=0;j<18;j++)svg+=sprite(j*10,85+j%4,'flower');
   return svg+'</svg>'
  }
- const state=()=>S.t,has=k=>S.built.includes(k),hillRoad=()=>S.crossings.includes('trade');
+ const state=()=>S.t.version===2?S.t:migrate(),has=k=>S.built.includes(k),hillRoad=()=>S.crossings.includes('trade');
+ const guild=()=>typeof G!=='undefined'?G:null;
+ const bonus=key=>guild()?.bonus?.(key)||1;
+ const earned=(k,text)=>guild()?.earned?.(k,text);
+ const tide=()=>guild()?.tide?.()||[];
+ const region=()=>guild()?.island?.()||null;
+ const seasons=['Spring','Summer','Autumn','Winter'],season=()=>Math.floor((S.day-1)/5)%4;
+ const priceFor=(n,rate=bonus('gold'))=>Math.floor(n*rate+1e-7);
+ const staffed=()=>S.heroes.some(h=>h.retired&&h.away==='Shopkeeper');
+ const free=h=>h&&!h.retired&&!h.away;
+ const percent=v=>Math.round((v-1)*100);
  const btn=(cmd,text,i=-1,c='',off=false,title='')=>b('T:'+cmd,text,i,c,off,title);
  const link=(key,text,i=-1,c='')=>b('go:T:'+key,text,i,c);
  const card=(html)=>'<div class="card">'+html+'</div>';
@@ -57,18 +68,35 @@ const T=(()=>{
  const fmt=x=>num(x)+'g';
  const money=n=>'<b class="gold">'+fmt(n)+'</b>';
  const portrait=(n,who,text)=>'<div class="row">'+face(n,46)+'<div class="grow"><b class="gold">'+who+'</b><p>'+text+'</p></div></div>';
- const notice=(title,text,to)=>{report(title,text,'T:'+to);if(page.startsWith('T:'))toast(title)};
+ const notice=(title,text,to)=>{report(title,text,'T:'+to);if(!guild()?.away&&page.startsWith('T:'))toast(title)};
  const plus=(what,label,n,step=1,cap=99999)=>{
   const inc=step>1?' ×'+step:'';
   return row(label+inc,btn('adj:'+what+':-'+step,'−',-1,'',n<step||what.endsWith(':price')&&n===1,'Less '+label)+'<b class="trNum">'+n+'</b>'+btn('adj:'+what+':'+step,'+',-1,'',n+step>cap,'More '+label))
  };
  const snailList=['Seven','Pepper','Slick','Daisy','Ribbon','Mint','Peach','Marble','Zip','Dot','Olive','Crumpet'];
- const hatch=(id,grip,light)=>({id,grip,light,name:snailList[id%snailList.length]+(id>=snailList.length?' '+id:'')});
+ const hatch=(id,grip,light)=>({id,grip,light,name:snailList[id%snailList.length]+(id>=snailList.length?' '+id:''),
+  stamina:3,surface:(2+id)%3,trait:id%5,pattern:id%4,generation:1,parents:[]});
+ // Keep the original contract clocks, open trays, clerks, races and snails intact.
+ function migrate(source=S.t){
+  let t=source;
+  if(t.version===2)return t;
+  t.draft={risk:false,pack:0,policy:0,...t.draft};
+  t.snails=t.snails.map(s=>({...hatch(s.id,s.grip,s.light),...s}));
+  t.club={school:[],egg:null,lineage:[],seasonBest:[0,0,0,0],titles:[0,0,0,0]};
+  t.merchants={regulars:{},rep:0,streak:0,orders:[],day:0};
+  if(t.till){
+   t.till.served=t.till.log.filter(line=>line.includes(' × ')).length;
+   t.till.fillets=0;t.till.rate=1
+  }
+  t.road={solved:0,streak:0};t.version=2;
+  return t
+ }
  function init(){
   S.t={jobs:[],draft:{job:0,crew:[],available:true},receipts:{},serial:0,
    split:{lunch:0,shop:0,smoke:0,dock:0},saved:null,standing:false,stock:S.fish,
    till:null,prep:0,ice:0,round:0,receipt:'',clerk:null,orders:{reserve:6,buy:30,price:4},auction:0,
-   race:null,snails:[hatch(0,2,2)],starter:0,bred:0,coach:false,sprays:[],wins:[0,0,0,0,0],best:[0,0,0,0,0],medals:0,starts:0}
+   race:null,snails:[hatch(0,2,2)],starter:0,bred:0,coach:false,sprays:[],wins:[0,0,0,0,0],best:[0,0,0,0,0],medals:0,starts:0};
+  migrate()
  }
  // Stock is ordinary fish only. Committed ice, shop trays and the clerk's float
  // are removed from spendable balances until the respective orders are settled.
@@ -109,11 +137,114 @@ const T=(()=>{
   [['Café Beak',4,7,15,'Herbs'],['Boatwrights',8,4,7,'Nets'],['Market queue',4,3,10,'Lanterns']],
   [['Light keeper',3,8,0,'Lanterns'],['Guild cook',6,5,2,'Herbs'],['Dock buyer',5,2,13,'Nets']]
  ];
+ // A buyer's request and the hint about their preferred display are separate.
+ // Weather, destination and season stay as they were when the doors opened.
+ const buyerHints={
+  'Inn wedding':'The bride wants the hall to glow like the night we met.',
+  'Dock buyer':'I’ve a tear in my gear wide enough to lose a tuna.',
+  'Ferry crew':'Our cook swears a bowl of soup starts with a good knot.',
+  'Soup kitchen':'A little green in each bowl. Makes it taste like home.',
+  'Café Beak':'The chef sent me out to find something fragrant for the broth.',
+  'Boatwrights':'See the weave in my sleeve? My father made it on the quay.',
+  'Market queue':'Keep a little light in the window. My sister’s coming late.',
+  'Light keeper':'Ships steer by my window on the darkest nights.',
+  'Guild cook':'A sprig of thyme will take the salt out of anything.',
+  'Hillpost mail':'Mint in a letter keeps the snails away. Most days.',
+  'Island skiff':'We have to mend our gear before we can fish these waters.',
+  'Bell divers':'It gets so dark down there. Even a little gleam helps.',
+  'Grand hotel':'We set a tiny flame on every table at dusk.'
+ };
+ function buyerStory(s,c){
+  const [name,n,price]=c,wet=['Rain','Storm'].includes(s.weather);
+  let clue=buyerHints[name]||'What have you brought to market today?';
+  if(name==='Island skiff'&&s.region)clue='We lost two good meshes off '+s.region+'. No fishing until we mend them.';
+  else if(wet&&name==='Inn wedding')clue='The storm took out the sconces. The bride deserves a bright evening.';
+  else if(wet&&name==='Dock buyer')clue='Too rough to cast today. Time to patch the torn mesh.';
+  else if(wet&&name==='Soup kitchen')clue='Rain brings a line to our door. Rosemary stretches a pot of broth.';
+  else if(s.season===1&&name==='Ferry crew')clue='Summer brings twice the passengers. Our trawler needs a bigger weave.';
+  else if(s.season===3&&name==='Guild cook')clue='We ran out of sage at the first frost. All this stew needs is a pinch.';
+  return '“I’ll take '+n+' at '+fmt(price)+' each. '+clue+'”'
+ }
+ const sellerRate=()=>bonus('gold')*(staffed()?1.1:1);
+ const customerKey=name=>name.replace('Café','Cafe');
+ const favored=(m,n)=>Math.min(3,Math.floor((m.regulars[customerKey(n)]||0)/2));
  function groups(){
-  const t=state(),list=customers[t.round%customers.length].map(x=>x.slice());
+  const t=state(),m=t.merchants,wet=S.weather==='Storm'||S.weather==='Rain',isle=region();
+  const list=customers[t.round%customers.length].map((item,i)=>{
+   const [name,n,p,f,w]=item;
+   const heat=(wet?(w==='Nets'?-1:1):0)+(season()===1&&w==='Nets'?2:0)+(season()===3&&w==='Herbs'?2:0);
+   return [name,Math.max(1,n+heat+favored(m,name)),p+(wet&&w==='Lanterns'?1:0),f,w]
+  });
   if(hillRoad())list.splice(1,0,['Hillpost mail',5,6,3,'Herbs']);
+  if(isle&&has('market'))list.push(['Island skiff',isle.level+2,6,13,'Nets']);
   if(!has('market'))return list.slice(0,2);
+  if(tide().includes('deep'))list.push(['Bell divers',4,7,4,'Lanterns']);
+  if(m.rep>=12)list.push(['Grand hotel',6,7,11,'Herbs']);
   return list
+ }
+ function clients(list){
+  const m=state().merchants;
+  return list.map(([name],i)=>({
+   mood:(S.day+i+state().round)%3,
+   loyal:favored(m,name),
+   ceiling:Math.floor(Math.random()*2)
+  }))
+ }
+ const moodNames=['Haggler','Friendly','In a rush'];
+ function bargain(s){
+  const [name,n,base,f,pref]=s.people[s.i],c=s.visits?.[s.i]||{mood:0,loyal:0,ceiling:0};
+  const matched=s.window===pref;
+  const premium=(matched?1:0)+(c.mood===0?0:1)+(c.loyal>0?1:0)+(state().merchants.rep>=8?1:0);
+  const odds=s.price-base<=premium?'Likely':s.price-base<=premium+1?'Uncertain':'Long shot';
+  return {...c,matched,odds,accept:s.price-base<=premium+c.ceiling};
+ }
+ function sale(s){
+  const count=orderSize(s),used=Math.min(count,s.fillets||0),tip=used*Math.max(0,3-s.i);
+  return {count,used,tip,gross:priceFor(count*s.price+tip,s.rate||1)}
+ }
+ function advanceCustomer(s){
+  s.i++;
+  if(s.i>=3&&s.fillets){s.log.push(s.fillets+' fillets lost freshness');s.fillets=0}
+  if(s.i===s.people.length&&s.served===s.people.length)earned('served',s.served+' customers served')
+ }
+ function deal(s,counter){
+  const buyer=s?.people[s.i];
+  if(!buyer||!s.stock||counter!==(s.price>buyer[2]))return;
+  const m=state().merchants,who=buyer[0],offer=bargain(s);
+  if(counter&&!offer.accept){
+   m.streak=0;m.rep=Math.max(0,m.rep-1);
+   s.log.push(who+' left at '+fmt(s.price));advanceCustomer(s);
+   toast('Offer declined · reputation −1');sound('bad');return
+  }
+  const {count,used,tip,gross}=sale(s);
+  s.gross+=gross;S.gold+=gross;s.stock-=count;
+  s.fillets=(s.fillets||0)-used;s.served=(s.served||0)+1;
+  m.regulars[customerKey(who)]=(m.regulars[customerKey(who)]||0)+1;m.rep+=counter?2:1;
+  if(counter){
+   if(++m.streak>=5)earned('counter',m.streak+' accepted in a row');
+   toast('Counter accepted · reputation +2')
+  }
+  s.log.push(who+' '+count+' × '+fmt(s.price)+(tip?' + '+fmt(tip)+' fresh':''));
+  advanceCustomer(s);sound('coin')
+ }
+ function freshOffers(){
+  const m=state().merchants;
+  if(m.day===S.day)return m;
+  const wet=S.weather==='Storm'||S.weather==='Rain',n=5+S.day%4*3;
+  m.day=S.day;
+  m.orders=[['Wedding feast','fish',n*2,(wet?6:5)*n*2],['Mess hall','lunch',n,14*n],['Aquarium club','rare',Math.ceil(n/4),Math.ceil(n/4)*27]].map(([name,key,q,g])=>({name,key,q,g}));
+  m.goods=[['wood',12,15],['ore',8,17],['potions',4,14],['lunch',5,20]][S.day%4];
+  m.dealt=false;return m
+ }
+ function demandView(){
+  const m=freshOffers(),[key,q,cost]=m.goods;
+  return card(portrait(15,['Lin','Ria','Kip','Tao'][season()]+' · '+seasons[season()]+' caravan','“Today only, I can spare '+q+' '+key+'. Good customers get my best prices.”')+
+    btn('vendor','Buy '+q+' '+key+' · '+fmt(Math.max(5,cost-Math.floor(m.rep/4))),19,'wide primary',m.dealt||S.gold<Math.max(5,cost-Math.floor(m.rep/4))))+
+    card('<b>Day '+S.day+' · Bulk buyers</b>'+hint('Offers change at dawn. No advance commitments. Rare orders take loose catch only.')+
+    m.orders.map(({name,key,q,g,done},i)=>row('<b>'+name+'</b><br><small>'+S[key]+' '+key+' available</small>',
+     btn('bulk:'+i,done?'Delivered':q+' → '+fmt(priceFor(g,sellerRate())),-1,'',done||S[key]<q))).join(''))+
+    card('<b>Reputation · '+m.rep+'</b>'+hint('Fill a tray order for +1. An accepted counter earns +2, a refusal costs 1. Two sales make a regular. Loyal customers buy more.')+
+    Object.entries(m.regulars).map(([name,n])=>row(name.replace('Cafe','Café'),'<span class="gold">'+n+' visits · +'+favored(m,name)+'</span>')).join(''))
  }
  function shopView(){
   const t=state();
@@ -122,7 +253,7 @@ const T=(()=>{
    '<div class="grid">'+btn('sell:'+S.fish,'Sell all · '+fmt(2*S.fish),19,'primary',!S.fish)+link('split','Split catch',11)+'</div>'+
    (S.rare?row('Rare fish · '+S.rare,btn('rare','Sell one · 18g')):'')+
    hint('Only ordinary fish go to the dock. Your specimens stay in the aquarium.'))+
-   card('<div class="grid">'+link('stall',t.till?'Resume stall':has('market')?'Open stall':'Try stall',8,t.till?'good':'')+link('clerk',t.clerk?'On duty':'Clerk',11,t.clerk?'good':'')+'</div>'+
+   card(row('Reputation · '+t.merchants.rep,link('demand','Bulk orders',11))+ '<div class="grid">'+link('stall',t.till?'Resume stall':has('market')?'Open stall':'Try stall',8,t.till?'good':'')+link('clerk',t.clerk?'On duty':'Clerk',11,t.clerk?'good':'')+'</div>'+
    (t.receipt?hint(t.receipt):hint('Stock the window and name a price for each visitor.')))+
    '<div class="grid">'+b('go:W:pier','Go fish',9)+link('jobs','Deliveries',11)+link('bridge','Stone bridge',18)+(S.flags.auction?link('auction','Night auction',23):b('go:build','Town works',12))+'</div>'
  }
@@ -131,9 +262,10 @@ const T=(()=>{
   if(t.clerk)return link('clerk','Visit your clerk',8,'wide');
   if(!s){
    return card('<b>Market day '+(t.round+1)+'</b> · '+(has('market')?'Your own shop':'Neighbor’s counter')+
+    hint(seasons[season()]+' · '+(S.weather||'Clear')+' · Shop bonus +'+percent(sellerRate())+'%'+(staffed()?' with shopkeeper.':'.'))+
     (t.ice?hint('Tomorrow’s buyer pays '+fmt(6*t.ice)+' for your '+t.ice+' iced fish when you open.'):'')+
     groups().map(([name,n,p,f,w])=>row(face(f,36)+' '+name,'<b>'+n+' × '+fmt(p)+'</b>')).join('')+
-    hint('Visitors may take one extra if the window suits them.'))+
+    hint((['Storm','Rain'].includes(S.weather)?'On wet days, the inn and soup kitchen buy more. ':season()===1?'Ferry crews buy extra in summer. ':season()===3?'Winter brings extra orders from the kitchens. ':'')+'Listen for clues. A display they like can sell one extra fish.'))+
     card(row('Pantry · '+S.fish,ico(9))+hint('Buy from local boats. Fill up to 20 spaces with pantry fish, then set a price for each group.')+
     '<div class="grid">'+btn('buy:1','Buy 1 · 3g',-1,'',S.gold<3||t.prep>=20)+btn('buy:10','Buy 10 · 30g',-1,'',S.gold<30||t.prep>10)+'</div>')+
     (t.prep?btn("refund","Return "+t.prep+" reserved fish · "+fmt(t.prep*3),9,"wide"):"")+btn('open','Open the doors',8,'wide primary',!S.fish&&!t.ice&&!t.prep)+hint(t.receipt||'Unsold fish stay safe indefinitely.')
@@ -143,12 +275,16 @@ const T=(()=>{
    hint('Purchases '+fmt(s.cost)+' · Net '+fmt(profit))+
    (S.fish?btn('addStock','Add '+S.fish+' from pantry',9,'wide'):''));
   if(c){
-   const [name,n,p,f,w]=c,k=orderSize(s),will=s.price<=p&&k>0;
-   html+=card(portrait(f,name,'“I’ll take '+n+' for up to '+fmt(p)+' each. I love '+w.toLowerCase()+'!”')+
+   const [name,,p,f]=c,{count,tip,gross}=sale(s),offer=bargain(s),counter=s.price>p,margin=Math.max(0,3-s.i);
+   html+=card(portrait(f,name,buyerStory(s,c))+
+    '<div class="trChips"><small>'+moodNames[offer.mood]+(offer.loyal?' · Regular':'')+'</small><small>Streak '+t.merchants.streak+'/5</small>'+
+    '<small>Rep '+t.merchants.rep+'</small></div>'+
     '<div class="grid trThree">'+['Nets','Lanterns','Herbs'].map(win=>btn('window:'+win,win,-1,s.window===win?'on':'')).join('')+'</div>'+
-    plus('till:price','Ask',s.price,1,12)+
-    hint(will?'Sale · '+k+' × '+fmt(s.price)+' = '+fmt(k*s.price):k?'Too expensive for this visitor.':'No fish left in the tray.')+
-    '<div class="grid">'+btn('pass','Pass')+btn('deal','Sell '+k,-1,'primary',!will)+'</div>')+
+    plus('till:price','Price each',s.price,1,12)+
+    hint(!count?'No fish left in the tray.':(counter?offer.odds+' counter · Reject ends visit. ':'')+count+' × '+fmt(s.price)+(tip?' + '+fmt(tip)+' fresh':'')+' → '+fmt(gross))+
+    '<div class="grid">'+btn('pass','Pass')+btn(counter?'counter':'deal',counter?'Counter':'Sell '+count,-1,'primary',!count)+'</div>')+
+    (margin&&has('market')?card(row('Fresh fillets · '+(s.fillets||0),btn('fillet','Prep 4 · 4g',22,'',S.gold<4||s.stock-(s.fillets||0)<4))+
+     hint('Adds '+fmt(margin)+' each now. Bonus falls by 1g per visitor. Unsold fillets become ordinary stock.')):'')+
     hint('Next · '+(s.people[s.i+1]?.[0]||'The baker needs ice.'))
   }else{
    const n=Math.min(4,s.stock);
@@ -161,6 +297,7 @@ const T=(()=>{
  function closeStore(how){
   const t=state(),s=t.till;
   if(!s)return;
+  if(!s.stock&&s.served)earned('tray',s.served+' sales · '+fmt(s.gross));
   if(how==='ice'&&has('market')){t.ice=Math.min(4,s.stock);s.stock-=t.ice}
   if(how==='rent'&&s.gross&&!s.people[s.i]){S.gold+=12;s.gross+=12}
   S.fish+=s.stock;t.stock=S.fish;
@@ -190,8 +327,8 @@ const T=(()=>{
   const [n,p]=[[6,6],[6,4],[4,2]][c.i++];
   if(p<c.price){c.log.push('Skipped '+fmt(p));return}
   const stock=Math.min(n,Math.max(S.fish-c.reserve,0)),buy=p>=3?Math.min(n-stock,Math.floor(c.balance/3)):0;
-  const sold=stock+buy;c.balance-=3*buy;S.fish-=stock;
-  c.gross+=p*sold;S.gold+=p*sold;c.log.push(sold+' × '+fmt(p));
+  const sold=stock+buy,cash=priceFor(p*sold,c.rate||1);c.balance-=3*buy;S.fish-=stock;
+  c.gross+=cash;S.gold+=cash;c.log.push(sold+' × '+fmt(p));
   if(!c.balance&&c.buy)stopClerk('Budget reached')
  }
  const contracts=[
@@ -203,55 +340,144 @@ const T=(()=>{
  ];
  const hero=id=>S.heroes.find(h=>h.id===id);
  const payment=k=>fmt(k.gold)+(k.wood?' + '+k.wood+' wood':'')+(k.ore?' + '+k.ore+' ore':'');
- const duration=j=>Math.max(0,Math.ceil((j.turn?j.turnAt*2:j.legs)*15-j.elapsed));
+ const roadStories=[
+  ['Clatter Bridge','The old boards shake under the brass cart. Shore them up before crossing.','Knight'],
+  ['Lunch thief','A gull has snatched the shell pouch. Lure it out of the rafters.','Cook'],
+  ['Timber jam','Two carts are wedged together on a hairpin turn. Unhook the front team.','Ranger'],
+  ['Blackout','Something has blown out every lamp on the quarry path. Trace the old trail.','Mage'],
+  ['Airmail','Tiny patients are peering from a punctured mailbag. Help them breathe.','Medic']
+ ];
+ const policies=['Ask me','Use packed food','Take a detour','Push through'];
+ const span=j=>(j.turn?j.turnAt*2:j.legs)*(j.seconds||15)+(j.delay||0);
+ const duration=j=>Math.max(0,Math.ceil(span(j)-j.elapsed-1e-7));
+ const jobById=id=>state().jobs.find(x=>x.id===id);
+ function quoteJob({job,crew,risk,pack,policy}){
+  const k=contracts[job],people=crew.map(hero),short=people.some(h=>h?.job==='Ranger');
+  const raw=people.reduce((v,h)=>v+(h?1+Math.min(4,Math.floor((h.lv||1)/4))+(h.job===roadStories[job][2]?3:0):0),0);
+  const bells=tide(),isle=region(),extra=(isle?1:0)+(bells.includes('ferry')?1:0);
+  const threshold=k.n*2+(job>=3?1:0)+extra;
+  const seconds=15/bonus('jobs'),legs=Math.max(1,k.legs-(short?1:0)-(risk?1:0));
+  const scale=risk?1.65+extra*.15:1;
+  const pay={gold:priceFor(Math.round(k.gold*scale)),wood:Math.round((k.wood||0)*scale),ore:Math.round((k.ore||0)*scale)};
+  const need=Math.max(0,Math.ceil((threshold-raw)/2));
+  return {k,people,legs,seconds,short,raw,threshold,need,pay,extra,
+    valid:crew.length===k.n&&new Set(crew).size===k.n&&people.every(free)&&S.shells>=(k.shells||0)&&
+     (!risk||(S.lunch||0)>=pack)&&(job!==4||S.flags.hill)}
+ }
+ function eventCard(j){
+  const [title,story,job]=roadStories[j.job];
+  const safe=j.need<=j.pack;
+  return card('<b class="gold">'+title+' · '+contracts[j.job].name+'</b>'+hint(j.names+' · '+story)+
+   '<p>Skill '+j.raw+'/'+j.threshold+' · '+j.pack+' lunch'+(j.pack===1?'':'es')+' packed.</p>'+
+   btn('solve:'+j.id+':1',j.need?'Use '+j.need+' lunch'+(j.need===1?'':'es')+' · full pay':'Clear with skill · full pay',24,'good wide',!safe)+
+   btn('solve:'+j.id+':2','Detour · +20s, half pay',1,'wide')+
+   (j.need?btn('solve:'+j.id+':3','Risk it · '+chance(j)+'% or lose pay',2,'wide'):'')+
+   btn('recall:'+j.id,'Recall crew · no pay',-1,'wide'))
+ }
  function transit(j){
+  if(j.waiting)return eventCard(j);
   return card(row('<b>'+contracts[j.job].name+'</b>','<b data-tr-clock="'+j.id+'">'+duration(j)+'s</b>')+
-    hint(j.names+' · '+(j.turn?j.elapsed>=15*j.turnAt?'Returning home':'Turning at next stop':j.legs+' legs · '+payment(contracts[j.job])))+
-    bar(j.elapsed,(j.turn?j.turnAt*2:j.legs)*15)+(!j.turn?btn('recall:'+j.id,'Recall at next stop',-1,'wide'):''))
+    hint(j.names+' · '+(j.turn?j.elapsed>=(j.seconds||15)*j.turnAt?'Returning home':'Turning at next stop':j.legs+' legs · '+payment(j.pay||contracts[j.job])))+
+    (j.risk?hint(j.outcome||roadStories[j.job][0]+' · '+policies[j.policy]):'')+
+    bar(j.elapsed,span(j))+(!j.turn?btn('recall:'+j.id,'Recall at next stop',-1,'wide'):''))
  }
  function jobView(){
   const t=state();
-  return t.jobs.map(transit).join('')+
-   card('<b>Open jobs</b>'+contracts.map((k,i)=>i===4&&!S.flags.hill?'':btn('job:'+i,
-    '<span class="grow">'+k.name+'<br><small>'+k.n+' crew · '+k.legs+' legs</small></span>'+money(k.gold)+(k.wood?' + '+k.wood+ico(18,18):k.ore?' + '+k.ore+ico(17,18):''),11,'wide trOffer')).join(''))+
+  return [...t.jobs].sort((a,b)=>Number(!!b.waiting)-Number(!!a.waiting)).map(transit).join('')+
+   card(row('<b>Open jobs</b>','<small>'+t.road.streak+' clean in a row</small>')+contracts.map((k,i)=>i===4&&!S.flags.hill?'':btn('job:'+i,
+    '<span class="grow">'+k.name+'<br><small>'+k.n+' crew · '+k.legs+' legs'+(t.road.solved&1<<i?' · ◆':'')+'</small></span>'+money(priceFor(k.gold))+(k.wood?' + '+k.wood+ico(18,18):k.ore?' + '+k.ore+ico(17,18):''),11,'wide trOffer')).join('')+
+    hint('◆ Road event solved. Track a fast route to meet one on the way.'))+
    Object.values(t.receipts).reverse().map(r=>card('<b>'+contracts[r.job].name+' · '+r.total+' returned</b>'+hint(r.text)+btn('repeat:'+r.job,'Inspect & repeat',-1,'wide'))).join('')
  }
- function quoteJob({job,crew}){
-  const k=contracts[job],people=crew.map(hero),short=people.some(h=>h?.job==='Ranger');
-  return {k,people,legs:k.legs-(short?1:0),short,
-    valid:crew.length===k.n&&new Set(crew).size===k.n&&people.every(h=>h&&!h.away)&&S.shells>=(k.shells||0)&&(job!==4||S.flags.hill)}
- }
  function draftView(){
-  const d=state().draft,{k,people,legs,short,valid}=quoteJob(d);
-  return card(row('<b>'+k.name+'</b>',payment(k))+hint(k.note)+
-    '<b>'+legs+' legs · '+legs*15+'s</b> · '+(short?'Ranger shortcut':'Ranger saves 15s')+
-    '<p>'+people.map(h=>h.name).join(', ')+' ('+people.length+'/'+k.n+')</p>'+
-    btn('dispatch','Send once'+(k.shells?' · 5 shells':''),11,'primary wide',!valid))+
-    row(S.heroes.filter(h=>!h.away).length+' available',btn('free',d.available?'Show all':'Free only'))+
-    '<div class="grid">'+S.heroes.filter(h=>!d.available||!h.away||d.crew.includes(h.id)).map(h=>
-    btn('crew:'+h.id,face(h.face,30)+'<span class="grow">'+h.name+'<br><small>'+(h.away||h.job)+'</small></span>',-1,d.crew.includes(h.id)?'on trOffer':'trOffer',!!h.away&&!d.crew.includes(h.id))).join('')+'</div>'+
+  const d=state().draft,{k,people,legs,short,valid,pay,seconds,need,raw,threshold,extra}=quoteJob(d);
+  const risk=d.risk,full=need<=d.pack;
+  let preview='Safe road · no hazards.';
+  if(risk)preview=d.policy===0?'Wait for your decision.':
+   d.policy===2||d.policy===1&&!full?'Detour · 20s extra, half pay.':d.policy===1?'Use '+need+' lunch'+(need===1?'':'es')+' · full pay.':
+   need?chance({raw,threshold})+'% success or lose pay.':'Skill clears the road · full pay.';
+  return card(row('<b>'+k.name+'</b>',payment(pay))+hint(k.note)+
+    '<div class="grid">'+btn('road:0','Safe',7,risk?'':'on')+btn('road:1','Fast · risk',2,risk?'on':'')+'</div>'+
+    '<b>'+legs+' legs · '+Math.ceil(legs*seconds)+'s</b> · '+(short?'Ranger shortcut':'A Ranger saves a leg')+
+    (risk?'<div class="trRoute"><b class="gold">'+roadStories[d.job][0]+' · '+raw+'/'+threshold+'</b>'+
+     hint(roadStories[d.job][2]+' +3. Each lunch +2.'+(extra?' Crossing hazard +'+extra+'.':'')+' Unused food returns.')+
+     plus('draft:pack','Pack lunches',d.pack,1,Math.min(S.lunch,5))+
+     '<div class="grid">'+policies.map((v,n)=>btn('policy:'+n,v,-1,n===d.policy?'on':'')).join('')+'</div></div>':'')+
+    hint(preview)+'<p>'+people.map(h=>h.name).join(', ')+' ('+people.length+'/'+k.n+')</p>'+
+    btn('dispatch','Send once'+(k.shells?' · 5 shells':'')+(risk&&d.pack?' · '+d.pack+' lunch'+(d.pack===1?'':'es'):''),11,'primary wide',!valid))+
+    row(S.heroes.filter(free).length+' available',btn('free',d.available?'Show all':'Free only'))+
+    '<div class="grid">'+S.heroes.filter(h=>!d.available||free(h)||d.crew.includes(h.id)).map(h=>
+    btn('crew:'+h.id,face(h.face,30)+'<span class="grow">'+h.name+'<br><small>'+(h.away||h.job)+'</small></span>',-1,d.crew.includes(h.id)?'on trOffer':'trOffer',!free(h)&&!d.crew.includes(h.id))).join('')+'</div>'+
     b('go:A:guild','Recruit more',2,'wide')
  }
  function dispatch(){
-  const t=state(),d=t.draft,{k,people,legs,valid}=quoteJob(d);
+  const t=state(),d=t.draft,{k,people,legs,valid,raw,threshold,seconds,pay,need}=quoteJob(d);
   if(!valid){toast('Check the crew and cargo.');return}
-  S.shells-=k.shells||0;
-  t.jobs.push({id:++t.serial,job:d.job,crew:d.crew.slice(),names:people.map(h=>h.name).join(', '),elapsed:0,legs});
+  const pack=d.risk?d.pack:0;
+  S.shells-=k.shells||0;S.lunch-=pack;
+  t.jobs.push({id:++t.serial,job:d.job,crew:d.crew.slice(),names:people.map(h=>h.name).join(', '),elapsed:0,legs,
+   risk:d.risk,policy:d.policy,pack,sent:pack,raw,threshold,need,seconds,pay,roll:Math.random()*100});
   people.forEach(h=>h.away='Delivery');d.crew=[];sound('tap');back()
+ }
+ const chance=j=>j.need===0?100:Math.min(90,Math.ceil(j.raw/j.threshold*82));
+ function solveRoad(j,code){
+  if(!j?.waiting||code===1&&j.need>j.pack)return;
+  j.waiting=false;
+  if(code===2){
+   j.delay=20;
+   for(const k of ['gold','wood','ore'])j.pay[k]=Math.floor(j.pay[k]/2);
+   j.outcome='Detour · +20s, half pay.'
+  }else if(code===3&&j.need&&j.roll>=chance(j)){
+   j.pay={gold:0,wood:0,ore:0};j.failed=true;
+   j.outcome='Push failed. Crew safe, no pay.'
+  }else{
+   if(code===1)j.pack-=j.need;
+   j.cleared=true;
+   j.outcome=roadStories[j.job][0]+' cleared · '+(code===3&&j.need?'pushed through':j.sent-j.pack+' lunches used')+'.'
+  }
+ }
+ function advanceJob(j,dt){
+  if(j.waiting)return false;
+  j.elapsed+=dt;
+  let changed=false;
+  if(j.risk&&!j.turn&&!j.outcome&&j.elapsed>=span(j)/2){
+   j.waiting=true;changed=true;
+   if(!j.policy){
+    j.elapsed=span(j)/2;
+    report('Decision on the road',j.names+' · '+roadStories[j.job][0]+'. The crew will wait.','T:jobs');
+    return true
+   }
+   solveRoad(j,j.policy===1&&j.need>j.pack?2:j.policy)
+  }
+  if(duration(j)>0)return changed;
+  returnJob(j);return true
  }
  function returnJob(j){
   const t=state(),k=contracts[j.job];
   j.crew.forEach(id=>{if(hero(id)?.away==='Delivery')hero(id).away=''});
   t.jobs.splice(t.jobs.indexOf(j),1);
-  let text=j.names+' · ';
-  if(j.turn){S.shells+=k.shells||0;text+='Recalled. Cargo returned.'}
+  S.lunch+=j.pack||0;
+  let text=j.names+' · '+(j.risk?policies[j.policy]+' · '+(j.outcome||'')+' ':'');
+  if(j.turn||j.failed){S.shells+=k.shells||0;if(j.turn)text+='Recalled. Cargo returned.';t.road.streak=0}
   else{
-   S.gold+=k.gold;S.wood+=k.wood||0;S.ore+=k.ore||0;
-   text+=payment(k)+'.';
+   const pay=j.pay||k;
+   S.gold+=pay.gold;S.wood+=pay.wood||0;S.ore+=pay.ore||0;
+   text+=payment(pay)+'.';
    if(!j.job&&!S.flags.bracket){S.flags.bracket=true;text+=' The ferryman fits a new brass bracket for the bell.'}
+   if(j.cleared){
+    t.road.solved|=1<<j.job;
+    earned('event',roadStories[j.job][0]);
+    if(t.road.solved===31)earned('contracts','Five roads cleared')
+   }
+   if(j.delay)t.road.streak=0;
+   else{
+    if(j.job===4)earned('mail',j.names);
+    if(++t.road.streak>=5)earned('clean',t.road.streak+' clean deliveries')
+   }
   }
-  t.receipts[j.job]={job:j.job,crew:j.crew,text,total:1+(t.receipts[j.job]?.total||0)};
-  notice(k.name+' · Home',text,'jobs')
+  if(j.sent)text+=' Returned '+j.pack+' lunches.';
+  t.receipts[j.job]={job:j.job,crew:j.crew,text,total:1+(t.receipts[j.job]?.total||0),risk:!!j.risk,pack:j.sent||0,policy:j.policy||0};
+  report(k.name+' · Home',text,'T:jobs')
  }
  function bridgeView(){
   const done=hillRoad();
@@ -262,51 +488,95 @@ const T=(()=>{
  }
  // The postmistress's racing book. Points are measured in shell lengths.
  const courses=['Post garden','Dew terrace','Tile roofs','Ribbon relay','Minnow Cup'];
- const traits=['grip','light'];
- const names=['Sage','Tulip'];
+ const traits=['grip','light','stamina'];
+ const markings=['Spiral','Stripe','Speckle','Ripple'];
+ const talents=['Climber','Surefoot','Skipper','Drifter','Darter'];
+ const powers=['+2 uphill','+2 on curves','+3 at gates','+3 in crosswinds','+2 sprinting'];
+ const seasonGround=[0,2,1,-1];
+ const climate=q=>q===3?'Brisk air · recover +1 energy':surfaces[seasonGround[q]]+' +2 this season';
+ const paces=['Rest','Cruise','Sprint'];
+ const locals=[{id:-1,name:'Sage',grip:5,light:1,stamina:4,surface:0,pattern:1,trait:1,generation:1},
+  {id:-2,name:'Tulip',grip:1,light:5,stamina:4,surface:1,pattern:2,trait:4,generation:1}];
+ // Seasonal visitors bring traits that the two regular rivals cannot pass on.
+ const visitors=[['Puddle',3,2,4,0,2],['Breeze',2,4,3,2,3],['Chestnut',4,1,4,1,2],['Flurry',3,3,5,0,3]]
+  .map(([name,grip,light,stamina,surface,trait],i)=>({name,grip,light,stamina,surface,trait,id:-3-i,generation:1,pattern:3}));
+ const partners=()=>[...locals,...state().snails,visitors[season()]];
+ const names=locals.map(s=>s.name);
  const totalWins=()=>state().wins.reduce((n,v)=>n+v,0);
  function available(i){
   const t=state();
-  return [true,t.starts>=1,t.starts>=3,t.snails.length>=3&&t.starts>=5,t.coach&&has('track')&&t.wins[3]>0][i]
+  return [true,t.starts>=1,t.starts>=3,t.snails.length>=3&&t.starts>=5,t.coach&&has('track')&&t.wins[3]>0&&t.snails.length>=3][i]
  }
  const surfaces=['Dew','Gravel','Grass'];
  const namesOf=r=>r.team.map(s=>s.name).join(' / ');
- const runner=r=>r.team[Math.floor(r.bend*r.team.length/r.steps)%r.team.length];
+ const runner=(r,z=r.bend)=>r.team[Math.min(r.team.length-1,Math.floor(z*r.team.length/r.steps))];
+ const capacity=s=>s.stamina+2;
+ const energyCost=(r,n)=>[r.season===3?-3:-2,1,3][n];
+ const gain=(type,pace)=>pace===0?-3:pace===1?0:type==='Climb'?7:type==='Gate'?2:5;
+ const camp=r=>Math.min(2,Math.floor((r.starts||0)/9));
  const lastBend=r=>r.bend===r.steps-1;
  function makeRace(i){
   const t=state(),steps=[5,6,7,9,10][i];
   const team=[...t.snails.slice(t.starter),...t.snails.slice(0,t.starter)].slice(0,i>=3?3:1).map(s=>({...s}));
   const plot=S.plots?.findIndex(p=>p?.key==='track')??-1;
   return {course:i,bend:0,steps,score:[0,0,0],color:team[0].id,team,slice:1,eat:false,
+    season:season(),pace:1,energy:capacity(team[0]),starts:t.starts,
     offset:i===4?Math.max(plot,0)+(S.plots?.[plot]?.dir||0):0,
-    sprayers:t.sprays.slice(),note:'A cucumber slice gives +5 once. Try the inside lane.'}
+    sprayers:t.sprays.slice(),note:'★ Inside lane +2. The slice adds 5 once.'}
  }
  function bendInfo(r,z=r.bend){
   const i=r.course,home=i===4,final=z===r.steps-1;
-  const inside=(z+i+(z>>1)+r.offset)%3;
+  const inside=(z+i+(z>>1)+r.offset+(r.season||0))%3;
   const type=final?'Climb':(z===2||z===5)?'Gate':(i>=2&&z%3===1)?'Crosswind':z%4===3?'Climb':'Curve';
-  const lanes=[0,1,2].map(n=>home&&r.sprayers.includes(n)?0:(n+z*2+i+r.offset*2)%3);
+  const lanes=[0,1,2].map(n=>home&&r.sprayers.includes(n)?0:(n+z*2+i+r.offset*2+(r.season||0))%3);
   const rivals=[lanes.indexOf(0),z%2?1:inside];
   if(rivals[0]<0)rivals[0]=2;
-  return {inside,lanes,type,rivals}
+  const berry=r.energy!==undefined&&z%3===1&&!final&&runner(r,z).id===runner(r,z+1).id?(inside+2)%3:-1;
+  return {inside,lanes,type,rivals,berry}
  }
  function advance(r,lane,who=0){
-  const {type,lanes,inside,rivals}=bendInfo(r),s=who?{grip:who===1?4:2,light:who===2?4:1}:runner(r);
-  const traction=lanes[lane]===0?4+s.grip*2:lanes[lane]===1?8+Math.floor(s.grip/2):9;
+  const {type,lanes,inside,rivals}=bendInfo(r);
+  const old=r.energy===undefined;
+  const s=!who?runner(r):old?{grip:who===1?4:2,light:who===2?4:1}:locals[who-1];
+  const surface=lanes[lane],traction=surface===0?4+s.grip*2:surface===1?8+Math.floor(s.grip/2):9;
   const incline=type==='Climb'?s.light*(lastBend(r)?2:1):type==='Crosswind'?3-s.light:0;
   const jam=type==='Gate'&&!who&&!r.eat&&rivals.includes(lane)?5:0;
-  return traction+incline+(lane===inside?2:0)+(who?Math.floor(r.course*0.65)-1:r.eat?5:0)-jam
+  const base=traction+incline+(lane===inside?2:0)+(who?0:r.eat?5:0)-jam;
+  // Preserve the rules for races already in flight on older saves.
+  if(old)return base+(who?Math.floor(r.course*0.65)-1:0);
+  const terrain=(s.surface===surface?2:0)+(surface===seasonGround[r.season]?2:0);
+  if(who){
+   // Sage practices wet curves, Tulip specializes in hill sprints.
+   const drills=(who===1&&type==='Curve'||who===2&&type==='Climb')?2+camp(r):0;
+   return base+terrain+drills+(who===1?[-7,-4,-2,0,0]:[-2,0,2,5,6])[r.course]
+  }
+  const talent=[type==='Climb'?2:0,type==='Curve'?2:0,type==='Gate'?3:0,type==='Crosswind'?3:0,r.pace===2?2:0][s.trait];
+  return Math.max(1,base+terrain+talent+gain(type,r.pace))
  }
  function raceTurn(lane){
   const t=state(),r=t.race;if(!r||r.bend>=r.steps||lane<0||lane>2)return;
-  const {type,lanes,rivals}=bendInfo(r),pts=advance(r,lane);
+  const {type,lanes,berry,rivals}=bendInfo(r),pts=advance(r,lane);
   r.score[0]+=pts;r.score[1]+=advance(r,rivals[0],1);r.score[2]+=advance(r,rivals[1],2);
-  r.note=runner(r).name+' · '+surfaces[lanes[lane]]+' '+type.toLowerCase()+' +'+pts+'!';
+  r.note=runner(r).name+' · '+surfaces[lanes[lane]]+' '+type.toLowerCase()+' +'+pts+'!'+(berry===lane?' Berry +2 energy.':'');
+  if(r.energy!==undefined){
+   const s=runner(r),next=runner(r,r.bend+1);
+   r.energy=s.id===next.id?Math.min(capacity(s),r.energy-energyCost(r,r.pace)+(berry===lane?2:0)):capacity(next);
+   r.pace=r.energy?1:0
+  }
   r.bend++;if(r.eat){r.eat=false;r.slice=0}
   if(r.bend<r.steps){r.color=runner(r).id;sound('tap');return}
   const place=1+r.score.filter(n=>n>r.score[0]).length,i=r.course;
   r.place=place;r.reward=[0,18,10,6][place]*(i+1);S.gold+=r.reward;t.starts++;
-  t.medals+=4-place;if(place===1)t.wins[i]++;
+  if(place===1)t.wins[i]++;
+  r.medals=4-place;
+  if(r.season!==undefined){
+   const c=t.club,q=r.season;
+   if(place===1&&!(c.titles[q]&1<<i)){
+    c.titles[q]|=1<<i;r.medals+=2;r.ribbon=true
+   }
+   c.seasonBest[q]=Math.max(c.seasonBest[q],r.score[0])
+  }
+  t.medals+=r.medals;
   t.best[i]=Math.max(t.best[i],r.score[0]);sound(place===1?'win':'coin')
  }
  function bendText(type){
@@ -315,22 +585,85 @@ const T=(()=>{
  function trackView(r){
   const done=r.place,s=runner(r);
   let html=arena(r)+'<div class="row trScore"><b>You '+r.score[0]+'</b><b>Sage '+r.score[1]+'</b><b>Tulip '+r.score[2]+'</b></div>';
-  if(done)return html+card(portrait(12,['','First place!','Silver medal','Bronze medal'][done],namesOf(r)+' earned '+fmt(r.reward)+' and '+(4-done)+' medals.')+
-    hint('Personal best · '+state().best[r.course]+' lengths')+btn('finish','To the stable',4,'primary wide'));
-  const {type,rivals,inside,lanes}=bendInfo(r);
+  if(done)return html+card(portrait(12,['','First place!','Silver medal','Bronze medal'][done],namesOf(r)+' earned '+fmt(r.reward)+' and '+(r.medals||4-done)+' medals.'+(r.ribbon?' New '+seasons[r.season]+' ribbon! +2 included.':''))+
+    hint('Personal best · '+state().best[r.course]+' lengths')+btn('finish','Race book',4,'primary wide'));
+  const {type,rivals,inside,lanes,berry}=bendInfo(r);
+  const paced=r.energy!==undefined,next=!lastBend(r)&&bendInfo(r,r.bend+1);
   return html+'<div class="trBoard">'+row('<b>'+type+' · '+(r.bend+1)+' / '+r.steps+'</b>',btn('slice',r.slice?r.eat?'Boost ready':'Slice +5':'Used',-1,r.eat?'on':'',!r.slice))+
-    hint(lastBend(r)?'Uphill finish · double the light bonus.':bendText(type))+'<div class="grid trThree">'+lanes.map((x,n)=>btn('lane:'+n,
-    '<span>'+(inside===n?'★ ':'')+surfaces[x]+'<br><b>+'+advance(r,n)+'</b><br><small>'+rivals.map((a,j)=>a===n?names[j]:'').filter(Boolean).join(' ')+'</small></span>',-1,'trLane trLane'+x)).join('')+'</div>'+
-    '<p>'+r.note+'</p>'+row('<small>'+s.name+' · grip '+s.grip+' · light '+s.light+'</small>',btn('scout','Scout'))+'</div>'
+    (paced?'<div class="trEnergy">'+row('<b>'+s.name+' · '+r.energy+'/'+capacity(s)+'</b>','<small>'+surfaces[s.surface]+' · '+talents[s.trait]+'</small>')+
+      '<div class="grid trThree">'+paces.map((p,n)=>btn('pace:'+n,p+' '+(n?'−':'+')+Math.abs(energyCost(r,n)),-1,n===r.pace?'on':'',energyCost(r,n)>r.energy)).join('')+'</div></div>':'')+
+    '<div class="grid trThree">'+lanes.map((x,n)=>btn('lane:'+n,
+    '<span>'+(inside===n?'★ ':'')+surfaces[x]+'<br><b>+'+advance(r,n)+'</b><br><small>'+(berry===n?'Berry +2':rivals.map((a,j)=>a===n?names[j]:'').filter(Boolean).join(' '))+'</small></span>',-1,'trLane trLane'+x)).join('')+'</div>'+
+    row('<small>'+(next?'Next · '+next.type+' / '+runner(r,r.bend+1).name:'Final climb · double light')+'</small>',btn('scout','Scout'))+
+    '<p>'+r.note+'</p>'+hint(berry!==-1?'Take the berry lane for 2 extra energy.':bendText(type))+'</div>'
  }
+ // Training and incubation are prepaid. Their clocks can advance together.
+ const byId=id=>state().snails.find(s=>s.id===id);
+ const coat=s=>s.id<0?['#36d6c4','#ec739a','#8cacef','#8cd27e','#ea9059','#e0f4ff'][-1-s.id]:colors[s.id%colors.length];
+ const icon=s=>'<svg width="43" height="32" viewBox="0 0 21 16" shape-rendering="crispEdges">'+snail(coat(s),s.pattern)+'</svg>';
+ const stats=s=>'Grip '+s.grip+' · Light '+s.light+' · Stamina '+s.stamina;
+ const dna=s=>surfaces[s.surface]+' · '+markings[s.pattern]+' · '+talents[s.trait];
+ const leadSnail=()=>state().snails[state().starter];
+ const drills=(id,key)=>state().club.school.filter(d=>d.id===id&&(!key||d.stat===key)).length;
+ const remaining=(key,sec)=>'<b data-tr-stable="'+key+'">'+Math.ceil(sec)+'s</b>';
  function stableView(){
-  const t=state(),s=t.snails[t.starter],left=t.snails.length<8;
-  return card('<b>Your team · '+t.medals+' medals</b>'+hint('Pick a lead. The next two in line join relays. Grip aids wet turns. Light shells climb faster but catch crosswinds.')+
-   t.snails.map((a,i)=>btn('lead:'+i,'<svg width="43" height="32" viewBox="0 0 21 16">'+snail(colors[a.id%colors.length])+'</svg> '+a.name+' · G'+a.grip+' L'+a.light,-1,'wide '+(i===t.starter?'on':''))).join(''))+
-   card('<b>Train '+s.name+'</b>'+hint('Each +1 costs two medals. Traits cap at 5.')+'<div class="grid">'+traits.map(k=>btn('train:'+k,k+' +1',-1,'',s[k]>=5||t.medals<2)).join('')+'</div>')+
-   (left?card('<b>Breed with a local · 1 medal</b>'+hint('The hatchling favors one parent. You can train the children too.')+
-    '<div class="grid">'+btn('breed:0','Sage · Grip',-1,'',!t.medals)+btn('breed:1','Tulip · Light',-1,'',!t.medals)+'</div>'):'')+
-    b('back','Race book',1,'wide')
+  const t=state(),s=leadSnail(),c=t.club;
+  return card(row(icon(s)+'<b>'+s.name+'</b>',t.medals+' medals')+hint(stats(s))+
+   hint(dna(s)+' · '+powers[s.trait])+ '<div class="grid">'+link('nursery',c.egg?'Incubating':'Nursery',4)+link('family','Family tree',11)+'</div>')+
+   card('<b>Train '+s.name+'</b>'+hint('Grip helps on dew. Light shells climb but catch crosswinds. Stamina gives more energy. Each drill costs 2 medals for +1, up to 5.')+
+   '<div class="grid trThree">'+traits.map(k=>btn('train:'+k,k[0].toUpperCase()+k.slice(1)+' +1',-1,'',s[k]+drills(s.id,k)>=5||t.medals<2||c.school.length>=4)).join('')+'</div>'+
+   (c.school.length?c.school.map(({id,stat,left},i)=>row((i+1)+'. '+byId(id).name+' · '+stat,(i?left+'s':remaining('drill',left))+btn('untrain:'+i,'Refund',-1))).join(''):hint('Queue four 20s drills. Your team can still race.')))+
+   card('<b>Your team · '+t.snails.length+'/8</b>'+hint('Choose a lead. The next two in line join relays.')+
+   t.snails.map((a,i)=>btn('lead:'+i,icon(a)+'<span class="grow"><b>'+a.name+'</b> · '+dna(a)+'<br><small>'+stats(a)+'</small></span>',-1,'wide trOffer '+(i===t.starter?'on':''))).join(''))+
+   b('back','Race book',1,'wide')
+ }
+ const mean=(s,p,k)=>Math.round((s[k]+p[k])/2);
+ function nursery(){
+  const t=state(),s=leadSnail(),c=t.club;
+  if(c.egg)return card(row(icon(c.egg.child)+'<b>Hatching</b>',remaining('egg',c.egg.left))+
+   hint(c.egg.child.parents.map(x=>x.name).join(' × ')+' · Generation '+c.egg.child.generation)+
+   hint('The new hatchling will join your team even if you close the game.')+b('back','Stable',4,'wide'));
+  const full=t.snails.length>=8;
+  return card(row(icon(s)+'<b>'+s.name+'</b>',t.medals+' medals')+hint(dna(s)+' · '+powers[s.trait])+
+   hint('Each hatchling takes the average of both parents’ stats. It inherits one surface, shell pattern and talent, each from a parent. Incubation takes 30s.'))+
+   (full?card('<b>The stable is full</b>'+hint('Pick a reserve to retire in the family tree.')+link('family','Family tree',11,'wide')):'')+
+   partners().map((p,i)=>s.id===p.id?'':card(row(icon(p)+'<b>'+p.name+(p.id< -2?' · '+seasons[season()]:'')+'</b>',btn('breed:'+i,'Pair · 1 medal',4,'',!t.medals||full))+
+    hint(dna(p)+' · '+powers[p.trait])+
+    '<small>Child · '+stats(Object.fromEntries(traits.map(k=>[k,mean(s,p,k)])))+'</small>')).join('')
+ }
+ function breed(index){
+  const t=state(),s=leadSnail(),c=t.club,p=partners()[index];
+  if(!p||p.id===s.id||t.snails.length>=8||!t.medals||c.egg)return;
+  const child=hatch(++t.bred,mean(s,p,'grip'),mean(s,p,'light'));
+  child.stamina=mean(s,p,'stamina');
+  for(const k of ['trait','surface','pattern'])child[k]=(Math.random()<.5?s:p)[k];
+  child.parents=[s,p].map(({id,name})=>({id,name}));
+  child.generation=1+Math.max(s.generation,p.generation);
+  t.medals--;c.egg={child,left:30}
+ }
+ function family(){
+  const t=state(),c=t.club;
+  return card('<b>The garden register</b>'+hint('Retired racers keep their place in the family tree. They cannot return to the active team.'))+
+   [...t.snails,...c.lineage.slice().reverse()].map(s=>card(row(icon(s)+'<b>'+s.name+' · Gen '+s.generation+'</b>',
+    !byId(s.id)?'Retired':s.id===leadSnail().id?'Lead':btn('retire:'+s.id,'Retire',-1,'',!!drills(s.id)))+
+    hint(s.parents.length?s.parents.map(p=>p.name).join(' × '):'Founder')+'<small>'+dna(s)+'</small>')).join('')
+ }
+ function progressClub(dt){
+  const t=state(),c=t.club;
+  let changed=false;
+  if(c.egg&&(c.egg.left-=dt)<=0){
+   const s=c.egg.child;
+   c.egg=null;t.snails.push(s);changed=true;
+   notice('Egg hatched',s.name+' · '+dna(s)+'. Generation '+s.generation+' joined your team.','stable')
+  }
+  while(c.school.length&&dt>0){
+   const d=c.school[0],s=byId(d.id);
+   d.left-=dt;
+   if(d.left>0)break;
+   dt=-d.left;c.school.shift();changed=true;
+   if(s){s[d.stat]=Math.min(5,s[d.stat]+1);notice('Drill complete',s.name+' · '+d.stat+' reached '+s[d.stat]+'.','stable')}
+  }
+  return changed
  }
  function league(){
   const t=state();
@@ -340,10 +673,28 @@ const T=(()=>{
    btn('reveal','Look inside the bag',11,'primary wide'));
   if(t.race)return trackView(t.race);
   return card(row('Starts '+t.starts+' · Wins '+totalWins(),link('stable','Stable · '+t.medals,4))+
+     hint(seasons[season()]+' · '+climate(season())+'. Win each course this season for a ribbon and 2 extra medals.')+
      (!t.starts?portrait(12,'Postmistress','“Meet Number Seven. Pick a lane at each bend. The little star marks the faster inside turn!”'):'')+
-     courses.map((name,i)=>btn('run:'+i,'<span class="grow">'+name+'<br><small>'+(available(i)?(i>=3?'Relay · ':'')+t.wins[i]+' wins · best '+t.best[i]:['','Race once','Race three times','Five starts & three snails','Coach + track + relay win'][i])+'</small></span>',available(i)?4:13,'wide trOffer',!available(i))).join(''))+
+     courses.map((name,i)=>btn('run:'+i,'<span class="grow">'+name+(t.club.titles[season()]&1<<i?' ◆':'')+'<br><small>'+(available(i)?(i>=3?'Relay · ':'')+t.wins[i]+' wins · best '+t.best[i]:['','Race once','Race three times','Five starts & three snails','Coach, track, relay win & three snails'][i])+'</small></span>',available(i)?4:13,'wide trOffer',!available(i))).join(''))+
+     card(row('<b>Season ribbons</b>',t.club.titles.reduce((n,m)=>n+m.toString(2).replace(/0/g,'').length,0)+' / 20')+
+      seasons.map((name,q)=>row(name+' · best '+t.club.seasonBest[q],'<b class="gold">'+courses.map((_,i)=>t.club.titles[q]&1<<i?'◆':'◇').join(' ')+'</b>')).join(''))+
      card(t.coach?has('track')?'<b>Port Minnow · Home lanes</b>'+hint('Move or rotate your track to change the bends. Equip two dew sprayers. Sage always seeks dew first.')+'<div class="grid trThree">'+[0,1,2].map(i=>btn('spray:'+i,'Lane '+(i+1),-1,t.sprays.includes(i)?'on':'')).join('')+'</div>':b('go:build','Build a home track',12,'wide'):
       btn('coach','Hire coach · 3 medals',4,'wide',t.medals<3))
+ }
+ function blueprint(){
+  const g=guild();
+  if(!g?.artifacts?.length)return -1;
+  for(let k=0;k<g.artifacts.length;k++){
+   const id=(S.day+k)%g.artifacts.length;
+   if(!g.blueprintKnown(id))return id
+  }
+  return -1
+ }
+ function openSale(){
+  const id=blueprint();
+  const e={day:S.day,tells:[0,1,2,3].map(()=>1+Math.floor(Math.random()*2)),prices:[26,18,22],bids:[6,2,6].map(base=>base+4*Math.floor(Math.random()*3))};
+  if(id!==-1){e.blueprint=id;e.prices.push(110);e.bids.push(46+Math.floor(Math.random()*10)*4)}
+  return e
  }
  const lots=[['ore','8 ore',8,17],['lunch','5 lunches',5,24],['potions','3 potions',3,15]];
  function auctionView(){
@@ -356,12 +707,16 @@ const T=(()=>{
      (!done?btn('auction','Inspect tonight’s lots',23,'wide primary'):''))
   }
   return card('<b>Lantern sale · Day '+offer.day+'</b>'+hint('Win one lot. Ask for a lower price and another bidder may take it first. No hurry, the auction waits for you.'))+
-    lots.map(([key,label,n,icon],i)=>{
-     const price=offer.prices[i],margin=price-offer.bids[i];
+    offer.prices.map((price,i)=>{
+     const plan=i===3?guild()?.artifacts?.[offer.blueprint]:null;
+     const [,label,,icon]=lots[i]||['plan',(plan?.name||'Workshop')+' plan',1,12];
+     const margin=price-offer.bids[i],step=i===3?8:4,signal=step*(offer.tells?.[i]||1);
      if(!price)return card(row(ico(icon)+' '+label,'Sold to a rival'));
+     if(plan&&guild().blueprintKnown(offer.blueprint))return card(row(label,'Already learned'));
      return card(row(ico(icon)+' <b>'+label+'</b>',money(price))+
-      hint(margin<=4?'A rival already has a hand up.':margin<=8?'A rival reaches for a coin purse.':'The crowd is quiet.')+
-      '<div class="grid">'+btn('bid:'+i,'Buy · '+fmt(price),-1,'primary',price>S.gold)+btn('wait:'+i,'Ask −4g')+'</div>')
+      (plan?hint(plan.effect):'')+
+      hint(margin<=signal?'A rival raises a hand. Are they bluffing?':margin<=signal+step?'A rival reaches for a coin purse.':'The crowd is quiet.')+
+      '<div class="grid">'+btn('bid:'+i,'Buy · '+fmt(price),-1,'primary',price>S.gold)+btn('wait:'+i,i===3?'Ask −8g':'Ask −4g')+'</div>')
     }).join('')+btn('leave','Leave without buying',-1,'wide')
  }
  function settleBid(note){
@@ -371,20 +726,22 @@ const T=(()=>{
  }
  let lastAvailability='';
  function availability(){
-  if(page==='T:draft')return S.shells+'|'+S.heroes.map(h=>h.away).join('|');
+  if(page==='T:draft')return S.lunch+'|'+S.shells+'|'+tide()+'|'+S.heroes.map(h=>h.away).join('|');
   if(page==='T:bridge')return [S.wood,S.gold,S.flags.bell].join('|');
+  if(page==='T:demand')return [S.day,S.gold,S.fish,S.rare,S.lunch].join('|');
   if(page==='T:auction')return [S.day,S.gold].join('|');
-  if(page==='T:stall'||page==='T:clerk')return String(S.gold);
+  if(page==='T:nursery'||page==='T:race'&&!state().race)return season();
+  if(page==='T:stall'||page==='T:clerk')return [S.gold,S.fish,S.day,S.weather,tide()].join('|');
   return ''
  }
  function view(){
   lastAvailability=availability();
   const t=state(),route=page.split(':')[1];
   const defs={
-   shop:['Fish market',8,shopView],split:['Divide the catch',9,splitView],
+   demand:['Caravan',11,demandView],shop:['Fish market',8,shopView],split:['Divide the catch',9,splitView],
    stall:['Market stall',8,stallView],clerk:['Standing orders',11,clerkView],
    jobs:['Job board',11,jobView],draft:['Assign crew',11,draftView],bridge:['Stone bridge',18,bridgeView],
-   auction:['Night auction',23,auctionView],stable:['Stable',4,stableView],
+   auction:['Night auction',23,auctionView],stable:['Stable',4,stableView],nursery:['Nursery',4,nursery],family:['Family tree',11,family],
    race:[!S.flags.race?'Hillpost mail':t.race?courses[t.race.course]:'Garden league',S.flags.race?4:11,league]
   };
   const [name,icon,paint]=defs[route]||defs.shop;
@@ -392,7 +749,7 @@ const T=(()=>{
  }
  function pendings(){
   const t=state();
-  return [t.race?'T:race':'',t.till||t.prep?'T:stall':'',t.offer?'T:auction':''].filter(Boolean)
+  return [t.race?'T:race':'',t.till||t.prep?'T:stall':'',t.offer?'T:auction':'',t.jobs.some(j=>j.waiting)?'T:jobs':''].filter(Boolean)
  }
  const pending=()=>pendings()[0]||'';
  function act(cmd){
@@ -400,7 +757,7 @@ const T=(()=>{
   const lead=t.snails[t.starter];
   switch(key){
    case 'adj':{
-    const counts={split:{shop:40,smoke:999,lunch:999,dock:99999},orders:{buy:60,price:9,reserve:999},till:{price:12}};
+    const counts={draft:{pack:5},split:{shop:40,smoke:999,lunch:999,dock:99999},orders:{buy:60,price:9,reserve:999},till:{price:12}};
     const cap=counts[a]?.[j];
     if(cap&&t[a])t[a][j]=Math.min(cap,Math.max(j==='price'?1:0,t[a][j]+Number(x)));
     break
@@ -419,52 +776,77 @@ const T=(()=>{
    case 'open':{
     if(s||t.clerk||!S.fish&&!t.prep&&!t.ice)break;
     const own=Math.min(S.fish,Math.max(0,20-t.prep));
-    t.till={people:groups(),stock:own+t.prep,gross:t.ice*6,price:6,i:0,window:'Nets',log:[],cost:3*t.prep};
+    const people=groups();
+    t.till={people,visits:clients(people),rate:sellerRate(),weather:S.weather,season:season(),region:region()?.name,served:0,fillets:0,stock:own+t.prep,gross:t.ice*6,price:6,i:0,window:'Nets',log:[],cost:3*t.prep};
     S.gold+=t.ice*6;S.fish-=own;t.prep=t.ice=0;break
    }
    case 'addStock':if(s){s.stock+=S.fish;S.fish=0}break;
    case 'window':if(s)s.window=a;break;
-   case 'pass':if(s?.people[s.i]){s.log.push(s.people[s.i][0]+' skipped');s.i++}break;
-   case 'deal':{
-    const buyer=s?.people[s.i];
-    if(buyer&&s.price<=buyer[2]&&orderSize(s)>0){
-     const n=orderSize(s);s.gross+=n*s.price;S.gold+=n*s.price;s.stock-=n;
-     s.log.push(buyer[0]+' '+n+' × '+fmt(s.price));s.i++;sound('coin')
-    }break
+   case 'vendor':{
+    const m=freshOffers(),[key,q,p]=m.goods,cost=Math.max(5,p-Math.floor(m.rep/4));
+    if(!m.dealt&&S.gold>=cost){S.gold-=cost;S[key]+=q;m.dealt=true;sound('coin')}
+    break
    }
+   case 'bulk':{
+    const m=freshOffers(),order=m.orders[i];
+    if(order&&!order.done&&S[order.key]>=order.q){
+     S[order.key]-=order.q;S.gold+=priceFor(order.g,sellerRate());order.done=true;m.rep++;sound('coin')
+    }
+    break
+   }
+   case 'fillet':if(s&&s.i<3&&S.gold>=4&&has('market')&&s.stock-(s.fillets||0)>=4){
+    s.fillets=(s.fillets||0)+4;s.cost+=4;S.gold-=4
+   }break;
+   case 'pass':if(s?.people[s.i]){s.log.push(s.people[s.i][0]+' skipped');advanceCustomer(s)}break;
+   case 'counter':case 'deal':deal(s,key==='counter');break;
    case 'ice':case 'rent':case 'shut':closeStore(key);break;
    case 'hire':if(!s&&!t.clerk&&has('market')&&t.orders.buy<=S.gold){
     S.gold-=t.orders.buy;
-    t.clerk={...t.orders,balance:t.orders.buy,gross:0,duration:45,i:0,log:[],elapsed:0,summary:summary(t.orders)}
+    t.clerk={...t.orders,rate:sellerRate(),balance:t.orders.buy,gross:0,duration:45,i:0,log:[],elapsed:0,summary:summary(t.orders)}
    }break;
    case 'stop':stopClerk('Stopped');break;
-   case 'job':case 'repeat':
-    d.job=i;d.crew=key==='job'?[]:t.receipts[i].crew.slice();return go('T:draft');
+   case 'job':case 'repeat':{
+    const rec=key==='repeat'&&t.receipts[i];
+    Object.assign(d,{job:i,crew:rec?rec.crew.slice():[],risk:!!rec?.risk,pack:rec?.pack||0,policy:rec?.policy||0});
+    return go('T:draft')
+   }
+   case 'road':d.risk=!!i;break;
+   case 'policy':d.policy=i;break;
+   case 'solve':solveRoad(jobById(i),+j);break;
    case 'free':d.available=!d.available;break;
    case 'crew':if(d.crew.includes(i))d.crew.splice(d.crew.indexOf(i),1);
-    else if(!hero(i).away&&d.crew.length<contracts[d.job].n)d.crew.push(i);
+    else if(free(hero(i))&&d.crew.length<contracts[d.job].n)d.crew.push(i);
     else toast('Remove an escort first.');break;
    case 'dispatch':return dispatch();
    case 'recall':{
     const current=t.jobs.find(z=>z.id===i);
-    if(current&&!current.turn){current.turn=true;current.turnAt=Math.min(current.legs,Math.floor(current.elapsed/15)+1)}break
+    if(current&&!current.turn){current.turn=true;current.waiting=false;current.turnAt=Math.min(current.legs,Math.floor(current.elapsed/(current.seconds||15))+1)}break
    }
    case 'cross':if(!hillRoad()&&S.flags.bell&&S.wood>=32&&S.gold>=90){S.wood-=32;S.gold-=90;cross('trade');return go('hill')}break;
    case 'lumber':{
     const fee=hillRoad()?20:30;if(S.gold>=fee){S.gold-=fee;S.wood+=10}break
    }
    case 'auction':if(S.flags.auction&&!t.offer&&t.auction!==S.day){
-    t.offer={day:S.day,prices:[26,18,22],bids:[6,2,6].map(base=>base+4*Math.floor(Math.random()*3))}
+    t.offer=openSale()
    }break;
    case 'wait':if(t.offer?.prices[i]){
-    t.offer.prices[i]-=4;
+    t.offer.prices[i]-=i===3?8:4;
     if(t.offer.prices[i]<=t.offer.bids[i]){
      t.offer.prices[i]=0;toast('A rival got there first.');
      if(!t.offer.prices.some(Boolean))settleBid('All lots went to other bidders.')
     }
    }break;
    case 'bid':if(t.offer?.prices[i]&&S.gold>=t.offer.prices[i]){
-    const [key,label,q]=lots[i],price=t.offer.prices[i];S.gold-=price;S[key]+=q;
+    const price=t.offer.prices[i],id=t.offer.blueprint;
+    let label;
+    if(i===3){
+     if(!guild()?.artifacts?.[id]||guild().blueprintKnown(id))break;
+     guild().blueprint(id);label=guild().artifacts[id].name+' plan'
+    }else{
+     const [k,title,q]=lots[i];label=title;S[k]+=q
+    }
+    S.gold-=price;
+    if(price-t.offer.bids[i]<=(i===3?8:4))earned('auction',label+' · '+fmt(price));
     settleBid('Won '+label+' for '+fmt(price)+'.');sound('coin')
    }break;
    case 'leave':if(t.offer)settleBid('No bids made.');break;
@@ -473,21 +855,31 @@ const T=(()=>{
    }break;
    case 'run':if(S.flags.race&&available(i)&&!r)t.race=makeRace(i);break;
    case 'lane':raceTurn(i);break;
+   case 'pace':if(r&&!r.place&&i>=0&&i<=2&&r.energy>=energyCost(r,i))r.pace=i;break;
    case 'slice':if(r?.slice)r.eat=!r.eat;break;
    case 'finish':if(r?.place)t.race=null;break;
    case 'lead':if(t.snails[i])t.starter=i;break;
-   case 'train':if(t.medals>=2&&traits.includes(a)&&lead[a]<5){lead[a]++;t.medals-=2}break;
-   case 'breed':if(t.snails.length<8&&t.medals>0){
-    t.medals--;t.snails.push(hatch(++t.bred,Math.round((lead.grip+(i?1:5))/2),Math.round((lead.light+(i?5:1))/2)));
-    sound('win')
+   case 'train':if(t.medals>=2&&traits.includes(a)&&lead[a]+drills(lead.id,a)<5&&t.club.school.length<4){
+    t.medals-=2;t.club.school.push({id:lead.id,stat:a,left:20})
+   }break;
+   case 'untrain':if(t.club.school[i]){t.club.school.splice(i,1);t.medals+=2}break;
+   case 'breed':breed(i);break;
+   case 'retire':if(byId(i)&&!drills(i)&&i!==lead.id)return pop('Retire '+byId(i).name+'?',
+    hint('Your snail will retire permanently to the family tree.')+btn('archive:'+i,'Retire permanently',-1,'wide bad'));break;
+   case 'archive':if(byId(i)&&!drills(i)&&i!==lead.id){
+    t.club.lineage.push(byId(i));t.snails=t.snails.filter(s=>s.id!==i);t.starter=t.snails.indexOf(lead);closePop()
    }break;
    case 'coach':if(t.medals>=3&&!t.coach){t.medals-=3;t.coach=true;S.flags.coach=true}break;
    case 'spray':if(t.sprays.includes(i))t.sprays.splice(t.sprays.indexOf(i),1);
     else if(t.sprays.length<2)t.sprays.push(i);else toast('Move an existing sprayer first.');break;
    case 'scout':if(r)return pop('Scout the course',
     portrait(12,'Postmistress','“Sage seeks the first dewy lane. Tulip loves the inside turn and the middle lane on alternate bends.”')+
-    hint('★ means +2. A cucumber counters traffic at a gate. Ties share a medal.')+
-    Array.from({length:r.steps},(_,z)=>{const q=bendInfo(r,z);return z>=r.bend?card('<b>'+(z+1)+' · '+q.type+'</b>'+hint(q.lanes.map((l,n)=>(n===q.inside?'★':'')+surfaces[l]).join(' / '))):''}).join(''));break
+    hint('★ means +2. A berry restores 2 energy, a slice skips gate traffic. Ties share a medal.')+
+    (r.energy!==undefined?card('<b>'+seasons[r.season]+' · '+climate(r.season)+'</b>'+
+      hint('A favorite surface adds 2 lengths. Sage trains curves and Tulip trains climbs. Their specialty bonus is +'+(2+camp(r))+'.')+
+      hint('Rest costs 3 lengths. Sprint adds 7 uphill, 2 at a gate and 5 elsewhere. Each new relay runner starts fresh.')+
+      r.team.map(s=>hint(s.name+' · '+surfaces[s.surface]+' · '+powers[s.trait])).join('')):'')+
+    Array.from({length:r.steps},(_,z)=>{const q=bendInfo(r,z);return z>=r.bend?card('<b>'+(z+1)+' · '+q.type+' · '+runner(r,z).name+'</b>'+hint(q.lanes.map((l,n)=>(n===q.inside?'★':'')+surfaces[l]+(n===q.berry?' +berry':'')).join(' / '))):''}).join(''));break
   }
   render();
   if(['run','open','finish','reveal','shut','ice','rent'].includes(key))$('#view .scroll').scrollTop=0
@@ -498,11 +890,11 @@ const T=(()=>{
   if(page.startsWith('T:')&&lastAvailability!==availability())render();
   if(t.stock<S.fish&&t.standing&&canSplit(t.saved))sell(t.saved,true);
   t.stock=S.fish;
-  let change=false,active=t.jobs.length||t.clerk;
+  let active=t.jobs.length||t.clerk||t.club.school.length||t.club.egg;
   if(!active)return;
+  let change=progressClub(dt);
   for(const j of [...t.jobs]){
-   j.elapsed+=dt;
-   if(duration(j)<=0){returnJob(j);change=true}
+   if(advanceJob(j,dt))change=true;
   }
   const c=t.clerk;
   if(c){
@@ -515,11 +907,16 @@ const T=(()=>{
    slice=0;save();
    if(change){
     chrome();
-    if(['T:clerk','T:shop','T:jobs','T:draft','T:split'].includes(page))render()
+    if(['T:clerk','T:shop','T:jobs','T:draft','T:split','T:stable','T:nursery','T:family'].includes(page))render()
+   }else if(page==='T:stable'||page==='T:nursery'){
+    for(const [key,item] of [['egg',t.club.egg],['drill',t.club.school[0]]]){
+     const node=$('[data-tr-stable="'+key+'"]');
+     if(node&&item)node.textContent=Math.ceil(item.left)+'s'
+    }
    }else if(page==='T:clerk'||page==='T:jobs'){
     for(const entry of t.jobs.concat(c?[c]:[])){
      const node=$('[data-tr-clock="'+(entry.id||'clerk')+'"]');if(!node)continue;
-     const cap=entry.id?(entry.turn?entry.turnAt*2:entry.legs)*15:c.duration;
+     const cap=entry.id?span(entry):c.duration;
      node.textContent=Math.ceil(cap-entry.elapsed)+'s';
      const barNode=node.closest('.card').querySelector('.meter i');
      if(barNode)barNode.style.width=(entry.elapsed*100/cap)+'%'
@@ -527,5 +924,10 @@ const T=(()=>{
    }
   }
  }
- return {init,view,act,pending,pendings,tick}
+ function offline(seconds){
+  if(!Number.isFinite(seconds)||seconds<=0)return;
+  for(const j of [...state().jobs])advanceJob(j,seconds);
+  progressClub(seconds);
+ }
+ return {init,migrate,view,act,pending,pendings,tick,offline}
 })();

@@ -28,3 +28,29 @@
  .trBoard{font-size:12px}
  .trBoard p{margin:4px 0}
 }
+.trRoute{background:#092036;padding:7px 6px;border-radius:4px}
+.trRoute .row,.trRoute .grid{margin-top:5px}
+.trChips{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.trChips small{background:#133755;color:#f7dfa1;padding:3px 7px;border-radius:8px}
+.trEnergy{margin:2px 0 7px;background:#122942;border-radius:4px}
+.trEnergy .row{padding:2px 4px 5px;color:#b8f9d4}
+.trEnergy button{min-height:40px}
+.trBoard>.row{gap:3px}
+.trBoard>.grid{margin-bottom:4px}
+.trPane svg{vertical-align:middle}
+.trPane svg:not(.trArena){margin-right:2px}
+.trRoute button{padding:5px}
+.trBoard .row button{padding:4px 9px}
+@media(max-height:685px) and (orientation:portrait){
+ .trPane:has(.trBoard) .trArena{width:min(100%,198px);margin:auto}
+ .trBoard>.row button,.trEnergy button{min-height:36px;font-size:12px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ .trPane:has(.trBoard){grid-template-columns:44% minmax(0,1fr);gap:4px}
+ .trBoard .trThree{gap:3px}
+ .trBoard .trThree button{font-size:11px}
+ .trBoard .trThree button b{font-size:14px}
+ .trBoard .row button{font-size:11px;min-height:32px}
+ .trBoard .trEnergy button{min-height:34px}
+ .trBoard .trLane{min-height:58px}
+}

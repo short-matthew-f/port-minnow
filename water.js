@@ -53,13 +53,131 @@ const W=(()=>{
   sprite(shapes[shape],x,y,{o:'#071c34',1:body,2:shadow,3:fins,0:'#101333'},s,flip);
   if(![4,6].includes(shape)&&Math.sin(t*10+id)>.15)rect(x+u*s*(shapes[shape][0].length/2-1)-(flip?s:0),y-s,2*s,2*s,shadow)
  }
- const w=()=>S.w,pier=()=>S.built.includes('pier'),tower=()=>S.built.includes('tower');
+ const campaign=()=>typeof G!=='undefined'?G:null;
+ const tide=()=>campaign()?.tide?.()||[];
+ const island=()=>{const i=campaign()?.island?.();if(!i)return null;return {id:i.id,level:i.level,trait:i.trait,fish:i.fish,name:i.name}};
+ const prize=n=>Math.round(n*(campaign()?.bonus?.('gold')||1));
+ const legendName=i=>campaign()?.islands?.[i]?.fish||w().names[i]||'Legend '+(i+1);
+ const weatherName=a=>a.includes('sky')?'Storm':a.includes('drowned')?'Low tide':a.includes('hedge')?'Flood tide':a.includes('ferry')?'High tide':'';
+ const captain=()=>S.heroes.some(h=>h.retired&&h.away==='Captain');
+ function w(){
+  const s=S.w;
+  // Existing casts keep their original settings through landing.
+  s.survival??=[0,0,0,0];s.legends??=[0,0,0,0,0,0];s.names??=[];s.bait??=0;s.reel??=0;
+  s.haulBest??=0;s.caches??=0;s.pearls??=0;s.favorites??=[];
+  return s
+ }
+ const pier=()=>S.built.includes('pier'),tower=()=>S.built.includes('tower');
  const levels=[0,330,660,990,1320];
  function init(){
   S.w={depth:0,from:0,weather:'',up:[0,0,0,0],casts:0,counts:Array(fishData.length).fill(0),best:0,
    ribbons:[],medals:[0,0,0,0],expert:[0,0,0,0],wins:0,markers:0}
  }
- const storm=()=>w().weather||S.weather;
+ function migrate(){
+  const s=w();
+  // Preserve an in-flight trip exactly. Rig and island changes apply at the next launch.
+  for(const slot of ['bait','reel'])if(!Number.isInteger(s[slot])||s[slot]<0||s[slot]>3)s[slot]=0;
+  if(!Array.isArray(s.favorites))s.favorites=[];
+  s.favorites=s.favorites.filter(n=>Number.isInteger(n)&&n>=0&&n<fishData.length+6).slice(0,4);
+  if(s.cast&&!s.cast.initial)s.cast.initial=s.cast.spool;
+ }
+ const storm=()=>w().weather||(tide().includes('sky')?'Storm':S.weather);
+ const baits=[
+  ['Bread','Everyday bait. No drag penalty.'],
+  ['Glow roe','Wider spark chains. Veils stay visible. Smaller catch radius.'],
+  ['Salt prawn','Rare fish and legends bite twice as fast. Ordinary bites take longer.'],
+  ['Pearl chum','Reveals two more treasure chests. Fewer sparkfins.']
+ ];
+ const reels=[
+  ['Twin spool','Use all your upgrades. A purchased drift hook stays active.'],
+  ['Silk spool','One hook. Swimming into currents costs less. +25% deep line.'],
+  ['Brass reel','Single weighted hook. +14 radius. +25% movement cost.'],
+  ['Storm winch','Single hook. Each sparkfin pays out 30 line. Smaller deep reserve.']
+ ];
+ const deepZones=['The Undertow','Pearl cave','Midnight rift'];
+ const fishRare=id=>[3,6,9,11,13,17].includes(id);
+ function briefing(c){
+  let s=c.stage||0;
+  if(s){
+   if(c.special)return 'Legend hooked! Reel in to keep it';
+   if(c.legend)return 'Stay with the crowned fish';
+   return c.zone?'Light the beacon · '+c.charge+'/3':'Deep treasure · Follow the arrows'
+  }
+  if(c.y>=1500&&c.n+c.r)return 'Dive ready · Bank and go deeper';
+  if(c.y>1320)return 'Descend to 150 m to unlock Dive';
+  return c.tides?.length?weatherName(c.tides)||'Rare schools · Night tide':'Drag to fish · Hold near a school'
+ }
+ function haul(c){
+  return {n:c.n,r:c.r,loot:c.loot||0,gold:c.gold||0,special:!!c.special,fresh:[...c.fresh]}
+ }
+ function planCurrent(c,x,y){
+  // Rock channels run in opposite directions. In the depths the return lane alternates.
+  if(c.stage){
+   if(x>117&&x<183)return 0;
+   return (x<=117?1:-1)*(c.stage%2?1:-1)
+  }
+  if(c.tides?.includes('drowned'))return -1;
+  if(c.tides?.includes('ferry')||c.tides?.includes('hedge'))return 1;
+  return 0
+ }
+ function treasure(c,rng){
+  const many=c.bait===3?2:0;
+  c.boxes=[];
+  const count=(c.stage?2:c.max>330?3:1)+many;
+  for(let j=0;j<count;j++){
+   const y=c.stage?40+(j+.45)*230/count:clamp(c.y+(j+.45)*(c.max-c.y)/count,52,c.max-20);
+   c.boxes.push({x:((j+w().casts)%2?27:212)+rng()*46,y,m:0})
+  }
+ }
+ function diveReady(c){
+  return !!(c.deepRod&&c.stage<3&&c.n+c.r>0&&
+    (c.stage?c.n+c.r>(c.stageStart??(c.safe.n+c.safe.r)):c.y>=1500))
+ }
+ function offer(c){
+  if(!diveReady(c)&&c.stage)return pop('Press on','<p>Catch a deep fish before pushing deeper. Reel in now to keep your haul.</p>'+b('close','Understood',-1,'wide'));
+  if(!diveReady(c))return pop('Dive to the Undertow','<p>Use your own pier, catch a fish and drag down to 150 m, below the bell. Then press Dive. You can launch from the bell marker.</p>'+b('close','Understood',-1,'wide'));
+  const risk=c.stage?c.n+c.r-c.safe.n-c.safe.r:0;
+  const line=deepLine(c,c.stage+1);
+  pop(deepZones[c.stage],'<p>'+(c.stage?'Your original haul is safe. You’ll risk the '+risk+' extra fish and any bonus loot.':'Seal all '+(c.n+c.r)+' fish and treasure in a float. They stay yours even if the line snaps.')+'</p>'+
+   '<p class="gold">Fresh line · '+line+' · '+(c.stage+2)+'× treasure</p><p>Running out here loses all unsecured catches, including legends. Reel in for safety.</p>'+
+   (c.special?'<p class="w-danger">Your '+c.zone.fish+' will be lost if the line snaps.</p>':'')+
+   (c.zone&&!c.special?'<p>'+c.zone.fish+' swims here. Catch three fish in the blue beacon, then track the crown.</p>':'')+
+   '<div class="stack">'+button('deeper','Take the plunge',9,'primary')+button('land','Reel in now')+b('close','Back to fishing')+'</div>')
+ }
+ function deepLine(c,stage){
+  return Math.round((390+(c.spool-470)*.26-65*(stage-1))*(c.reel===1?1.25:c.reel===3?.85:1))
+ }
+ function dive(c){
+  if(!diveReady(c))return;
+  if(!c.stage)c.safe=haul(c);
+  c.stageStart=c.n+c.r;c.stage++;
+  c.warned=false;c.warning=false;c.paused=false;c.charge=0;c.legend=null;c.top=0;c.rings=[];
+  c.line=deepLine(c,c.stage);c.initial=c.line;c.max=322;c.x=c.X=150;c.y=c.Y=43;
+  const rng=seed(483*w().casts+c.stage);
+  c.school=Array.from({length:17},(_,k)=>{
+   const y=82+Math.sin(k*2.3)*50+Math.floor(k/8)*70;
+   const roll=[12,13,10,8,7,9,11,c.bait===3?8:1,2,10,12,7,6,2,c.sky==='Storm'?3:4,13,1];
+   return {id:roll[k],x:40+rng()*220,y,base:y,dx:(rng()-.5)*45,ph:rng()*6,m:0}
+  });
+  treasure(c,rng);notice(c,'Currents · Swim with the arrows',2);sound('win')
+ }
+ function deepTick(c,dt){
+  if(c.stage&&c.legend){
+   const f=c.legend,level=c.zone.level;
+   f.phase+=dt*(.68+.06*level);
+   f.x=150+90*Math.sin(f.phase);f.y=165+78*Math.sin(f.phase*1.61+.4);
+   if(near(f,c)<c.hook)f.m+=dt*(c.bait===2?2:1)/(2.2+.26*level);
+   if(f.m>=1){c.special=true;c.legend=null;sound('win');notice(c,'Reel in · '+c.zone.fish,3)}
+  }
+  for(const q of c.boxes||[])if(q.m<1&&near(q,c)<c.hook*.8){
+   q.m+=dt*(c.bait===3?1.7:1)/1.3;
+   if(q.m>=1){
+    c.loot++;const gold=(c.stage+1)*(c.stage?14:7);
+    c.gold+=gold;notice(c,'Chest · +'+gold+'g & a pearl',2);sound('coin')
+   }
+  }
+ }
+
  const tools=[['Line spool',18,5,'+225 line per cast'],['Wide lure',20,4,'+6 catch radius'],['Drift hook',54,1,'A second hook in the side current'],['Sounder',36,1,'Chart the three river rocks below the kelp']];
  function cast(){
   if(w().cast)return;
@@ -67,7 +185,10 @@ const W=(()=>{
   const y=z===5?0:levels[z],spool=470+225*w().up[0],sky=storm();
   let c=w().cast={x:150,y:y+40,X:150,Y:y+40,top:y,river:z===5,
    max:z===5||!pier()?322:1620,time:0,line:spool,spool,hook:33+6*w().up[1],double:!!w().up[2],sonar:!!w().up[3],lights:0,
-   school:[],rings:[],msg:'Drag to fish · Hold near a school',until:4,sky,pulses:0,depth:z,n:0,r:0,best:0,fresh:[],marks:0};
+   school:[],rings:[],msg:'Drag to fish · Hold near a school',until:4,sky,pulses:0,depth:z,n:0,r:0,best:0,fresh:[],marks:0,
+   stage:0,deepRod:pier()&&z!==5,tides:tide(),zone:island(),gold:0,loot:0,initial:spool,bait:w().bait,reel:w().reel};
+  if(c.reel)c.double=false;
+  c.hook+=(c.reel===2?14:0)-(c.bait===1?6:0);
   let rng=seed(++w().casts*367),add=(id,x,y)=>c.school.push({id,x,y,base:y,dx:(rng()<.5?1:-1)*(7+18*rng()),ph:rng()*6,m:0});
   const families=[[0,0,2,0,2],[4,5,6,2,4],[7,8,9,7,8],[10,11,12,13,11],[13,9,12,11,10]];
   for(let j=0;j<(c.max===322?1:5);j++){
@@ -76,34 +197,47 @@ const W=(()=>{
     for(let i=0;i<5;i++){
      let type=c.river?[15,16,17][i%3]:families[j][(i+k)%5];
      if((j===0&&sky==='Storm'&&i===0))type=3;
-     if(i===2&&j<4)type=1;
+     if(i===2&&j<4&&!(c.bait===3&&k%2))type=1;
+     if(i===1&&c.tides.includes('hedge')&&j===0)type=5;
+     if(i===4&&c.tides.includes('deep'))type=[6,9,13,17][k];
      add(type,clamp(x+35*(i-2)+rng()*10,18,282),yy+rng()*35)
     }
    }
   }
   if(c.max>330)for(let j=0;j<8;j++)add(1,45+j*30,1460+Math.sin(j)*30)
-  render()
+  treasure(c,rng);render()
  }
  const rocks=[{x:55,y:521},{x:243,y:727},{x:104,y:920}];
  const notice=(c,m,t=2)=>{c.msg=m;c.until=c.time+t};
  function caught(c,f,chain=false){
   if(f.done)return;f.done=true;
   const id=f.id;
-  if(++w().counts[id]===1){c.fresh.push(id);notice(c,'New! '+fishData[id][0])}
+  if(c.stage){
+   if(!w().counts[id]&&!c.fresh.includes(id))c.fresh.push(id);
+   c.pending??=Array(fishData.length).fill(0);c.pending[id]++;
+   if(c.zone&&!c.special&&c.charge<3&&near(f,{x:150,y:157})<=92){
+    c.charge++;
+    if(c.charge===3){
+     c.legend={x:150,y:157,m:0,phase:0};notice(c,'Follow the crown!',2)
+    }
+   }
+  }
+  else if(++w().counts[id]===1){c.fresh.push(id);notice(c,'New! '+fishData[id][0])}
   if(id===14)return;
   if(id===3)c.glass=(c.glass||0)+1;
   if([3,6,9,11,13,17].includes(id))c.r++;else c.n++;
   if(id===10){c.lights=8;notice(c,'Shrimp light! Veils visible',2)}
   if(id!==1){if(!chain)sound('coin');return}
   c.pulses++;
+  if(c.reel===3)c.line=min(c.initial,c.line+30);
   c.rings.push({x:f.x,y:f.y,t:.52});
-  for(const a of c.school)if(!a.done&&near(f,a)<100&&(a.id!==11||c.lights>0)){
+  for(const a of c.school)if(!a.done&&near(f,a)<(c.bait===1?137:100)&&(a.id!==11||c.lights>0||c.bait===1)){
    a.m+=a.id===1?1:.83;if(a.m>=1)caught(c,a,true)
   }
   if(!chain){
    c.best=max(c.pulses,c.best);w().best=max(c.best,w().best);
    notice(c,'Spark chain ×'+c.pulses+'  ·  '+(c.n+c.r)+' caught');
-   if(c.pulses>=5&&f.y>=1320&&!w().counts[14]){
+   if(!c.stage&&c.pulses>=5&&f.y>=1320&&!w().counts[14]){
     caught(c,{id:14});notice(c,'The Bell keeper awakens!',5);
     S.gold+=145;report('The deeper bell','The keeper is as big as the ferry! 145 gold for your discovery.','W:guide')
    }
@@ -114,7 +248,7 @@ const W=(()=>{
  const ribbons=[
   ['Pier regular','Land fish on 5 different casts',c=>w().trips>=5],
   ['High tide','Reel in 18 fish at once',c=>c.n+c.r>=18],
-  ['Storm chaser','Catch 3 glass eels in one storm',c=>c.glass>=3],
+  ['Storm chaser','Land 3 glass eels in storm weather',c=>w().counts[3]>=3],
   ['Treasure diver','Bring back 6 rare fish together',c=>c.r>=6],
   ['Long line','Reach the chamber from the pier in a single cast',c=>c.depth===0&&c.farthest>=1320],
   ['Beacon','Light a chain of 8 sparkfins',c=>c.best>=8],
@@ -130,11 +264,26 @@ const W=(()=>{
   if(fresh.length)report('Anglers’ club · '+fresh.length+' stamps',fresh.join(', ')+' · +'+28*fresh.length+' gold','W:guide');
   return fresh
  }
- function land(){
+ function land(snapped=false){
   const c=w().cast;if(!c)return;
-  S.fish+=c.n;S.rare+=c.r;w().last={n:c.n,r:c.r,fresh:c.fresh,best:c.best,badges:badge(c)};
-  report('Pier · '+(c.n+c.r)+' caught',c.n+' ordinary, '+c.r+' rare. '+(c.fresh.length?c.fresh.length+' new species. ':'')+'Best chain ×'+c.best+'.','W:pier');
-  delete w().cast;render();save();chrome();sound('win')
+  if(modal.open)closePop();
+  const lost=snapped&&c.safe?c.n+c.r-c.safe.n-c.safe.r:0;
+  const lostGift=snapped&&c.safe?(c.gold||0)-c.safe.gold:0,lostLegend=snapped&&c.special;
+  if(snapped&&c.safe){
+   Object.assign(c,c.safe);c.special=false
+  }else if(c.pending)c.pending.forEach((n,i)=>w().counts[i]+=n);
+  if(c.special&&c.zone){
+   const i=c.zone.id;w().legends[i]++;w().names[i]=c.zone.fish;
+   campaign()?.catchFish(i);report(c.zone.fish,'Your island legend is safe in the aquarium.','W:guide')
+  }
+  const gold=prize(c.gold||0);
+  S.gold+=gold;w().caches+=c.loot||0;w().pearls+=c.loot||0;
+  const note=(snapped?'Line snapped · lost '+lost+' unsecured fish'+(lostLegend?', '+c.zone.fish:'')+(lostGift?' and '+lostGift+'g':'')+'. ':'')+
+   (c.special?c.zone.fish+' landed! ':'')+(c.loot?c.loot+' chests · +'+gold+'g and '+c.loot+' pearls.':'');
+  w().haulBest=max(w().haulBest,c.n+c.r);
+  S.fish+=c.n;S.rare+=c.r;w().last={n:c.n,r:c.r,note,fresh:c.fresh,best:c.best,badges:badge(c)};
+  report('Pier · '+(c.n+c.r)+' caught',c.n+' ordinary, '+c.r+' rare. '+(c.fresh.length?c.fresh.length+' new species. ':'')+'Best chain ×'+c.best+'. '+note,'W:pier');
+  delete w().cast;render();save();chrome();sound(snapped?'bad':'win')
  }
  function steer(c,x,y){c.X=clamp(x,10,290);c.Y=clamp(y,10,c.max)}
  const slip=(c)=>({x:c.x+Math.sin(c.time*.8)*57,y:c.y-25});
@@ -148,16 +297,19 @@ const W=(()=>{
     if(c.x>95&&c.x<205){step*=.35;drag=1.65}
     else drag=.48
    }
+   const flow=planCurrent(c,c.x,c.y);
+   if(flow&&Math.abs(dy)>d*.5)drag*=flow*dy>0?.57:c.reel===1?1.05:1.65;
+   if(c.reel===2)drag*=1.25;
    c.y+=dy*step;c.x+=(c.X-c.x)*step;c.line-=d*step*drag;
    if(c.y>357&&c.y<417&&!c.kelp){c.kelp=true;notice(c,'Side currents save line · Avoid kelp',3)}
    if(c.y>973&&c.y<1053&&!c.deep){c.deep=true;notice(c,'Catch torch shrimp to see veils',4)}
    if(c.y>1300&&!c.bell){c.bell=true;notice(c,'Chain 5 sparkfins to wake the keeper',4)}
   }
   c.farthest=max(c.farthest||0,c.y);
-  c.line-=dt*2;
+  c.line-=dt*(c.stage?6+c.stage*3:2);
   c.top=clamp(c.y-164,0,c.max-322);
   if(c.y>=levels[w().depth+1]){w().depth++;notice(c,'Marker · '+surfaces[w().depth],3);save()}
-  if(c.sonar&&!c.river)rocks.forEach((r,i)=>{
+  if(c.sonar&&!c.river&&!c.stage)rocks.forEach((r,i)=>{
    if((w().markers&1<<i)||near(c,r)>28)return;
    w().markers|=1<<i;notice(c,'River rock '+w().markers.toString(2).replaceAll('0','').length+' / 3');
    if(w().markers===7&&S.flags.bell&&!S.crossings.includes('fishing')){
@@ -171,13 +323,18 @@ const W=(()=>{
     f.x+=dt*f.dx;if(f.x<=13||f.x>=287)f.dx=f.x<=13?Math.abs(f.dx):-Math.abs(f.dx);
     f.y=f.base+7*Math.sin(f.ph+c.time)
    }
-   if(f.id===11&&c.lights<=0)continue;
+   if(f.id===11&&c.lights<=0&&c.bait!==1)continue;
    if(near(c,f)<c.hook||(c.double&&near(other,f)<c.hook*.8)){
-    f.m+=dt/fishData[f.id][2];if(f.m>=1)caught(c,f)
+    f.m+=dt/fishData[f.id][2]*(c.bait===2?(fishRare(f.id)?2:.74):1);if(f.m>=1)caught(c,f)
    }
   }
   c.rings=c.rings.filter(r=>(r.t-=dt)>0);
-  if(c.line<=0||!c.school.some(f=>!f.done))land()
+  deepTick(c,dt);
+  if(c.stage&&!c.warned&&c.line<90){
+   c.warned=true;c.warning=true;c.paused=true;c.X=c.x;c.Y=c.y;
+   sound('bad');render()
+  }else if(c.line<=0)land(!!c.stage);
+  else if(!c.stage&&!c.school.some(f=>!f.done)&&!diveReady(c))land()
  }
  function garden(y,time){
   const dep=y/330;
@@ -234,6 +391,71 @@ const W=(()=>{
    for(let j=0;j<4;j++)rect(89+j*32,1516-y,18,3,'#fff295')
   }
  }
+ const legends=[
+  [5,'#ffc46e','#db436d','#fff9a4'],
+  [2,'#e6a575','#783438','#fbe653'],
+  [3,'#c484ff','#754bc6','#98eafa'],
+  [0,'#f36c6a','#8b365c','#ffc676'],
+  [1,'#b0f6ff','#4572d0','#ffffff'],
+  [7,'#68f6c3','#474995','#eaadff']
+ ];
+ const calf=['...........33.....','....ooooo.3333....','..oo11133o.22.....','.o11133111o....13.','o1111111111o..1313','o10111111111oo12..','o111112221111122..','o33311122111122...','.o33333332222o....','..ooooooooooo.....'];
+ function trophy(id,x,y,s=3,t=0){
+  const [shape,body,shade,fin]=legends[id];
+  disc(x,y,10*s,shade+'44');disc(x,y,8*s,fin+'22');disc(x,y,7*s,fin,1);
+  sprite(shape===7?calf:shapes[shape],x,y,{o:'#161132',1:body,2:shade,3:fin,0:'#0d0e35'},s,Math.cos(t)>0);
+  if(s>=3){
+   sprite(['...2...','2.212.2','1121211','.11111.','.33333.'],x,y-6*s,{1:'#ffd33d',2:'#fff8c6',3:'#bd681f'},2);
+   for(let j=0;j<4;j++){
+    const a=t+j*1.56;rect(x+Math.sin(a)*s*8,y+Math.cos(a)*s*8,3,3,fin)
+   }
+  }
+ }
+ function deepScene(c){
+  const {stage:s,time:t}=c;
+  const g=pen.createLinearGradient(0,0,0,322);
+  g.addColorStop(0,['','#145079','#563d8c','#79405a'][s]);g.addColorStop(1,'#060c24');
+  rect(0,0,300,322,g);
+  const rng=seed(19+s*37);
+  for(let j=0;j<48;j++){
+   const x=rng()*300,h=rng()**2*103+15;
+   for(let k=0;k<h;k+=4)rect(x-k/6,322-h+k,k/3+1,4,k===0?'#95fded':'#070c27');
+   disc(x,322-h,7,'#85ffff11');disc(x,322-h,1.5,'#9efffc')
+  }
+  for(let j=0;j<61;j++){
+   const y=(10000+rng()*330-t*9)%330;rect(rng()*300,y,2,2,'#ade4ff7a')
+  }
+  if(c.zone&&!c.special&&!c.legend){
+   disc(150,157,92,'#30c7ff17');disc(150,157,92,'#74d5ff',1.5);
+   for(let i=0;i<3;i++){
+    disc(130+i*20,65,7,'#031937');disc(130+i*20,65,5,i<c.charge?'#b4fcff':'#27477e')
+   }
+  }
+ }
+ function tackleArt(c){
+  for(const x of [16,284]){
+   const flow=planCurrent(c,x,c.y);
+   if(!flow)continue;
+   for(let j=0;j<6;j++){
+    const yy=(10000+j*54+c.time*flow*22)%324;
+    line(x-5,yy-5*flow,x,yy,'#85f9d0',2);line(x,yy,x+5,yy-5*flow,'#85f9d0',2)
+   }
+  }
+  for(const q of c.boxes||[]){
+   const v=q.y-c.top;
+   if(q.m>=1||v< -20||v>340)continue;
+   const x=q.x,r=16+Math.sin(c.time*2)*2;
+   disc(x,v,r,'#fbc63c33');disc(x,v,r,'#ffdb9a',1);
+   sprite(['.000000000.','01331113310','01311111310','03333333330','00001110000','01331013310','01331113310','01222222210','00000000000'],x,v,{0:'#132033',1:'#bd6a32',2:'#732e23',3:'#ffd759'});
+   if(q.m>0){rect(x-13,v-14,26,4,'#060f23');rect(x-12,v-13,q.m*24,2,'#ffd351')}
+  }
+  if(c.legend){
+   const f=c.legend;
+   disc(f.x,f.y,31,'#100f39d9');disc(f.x,f.y,30+Math.sin(f.phase*7)*2,'#ffdb64',2);
+   trophy(c.zone.id,f.x,f.y,3,f.phase);
+   rect(f.x-19,f.y+21,38,5,'#050922');rect(f.x-18,f.y+22,36*f.m,3,'#ffd052')
+  }
+ }
  const leviathan=[
   '..............ooo....o..................',
   '...........ooo333o..o3o.................',
@@ -269,7 +491,7 @@ const W=(()=>{
   }
  }
  function sea(c){
-  garden(c.top,c.time);
+  if(c.stage)deepScene(c);else garden(c.top,c.time);
   const y=c.y-c.top;
   for(let j=1;j<5;j++){
    let v=levels[j]-c.top;
@@ -277,27 +499,44 @@ const W=(()=>{
    for(let i=0;i<12;i++)rect(i*25,v,9,1,'#beefed83');
    rect(95,v-8,110,15,'#092c4aac');text(surfaces[j],150,v+3,'#aff2f7',10)
   }
-  if(c.sonar&&!c.river)rocks.forEach((r,i)=>{
+  if(c.sonar&&!c.river&&!c.stage)rocks.forEach((r,i)=>{
    const h=r.y-c.top;
    disc(r.x,h,17,'#142342');disc(r.x,h,17,w().markers&1<<i?'#9fff94':'#ffe23d',2);
    text(w().markers&1<<i?'OK':'!',r.x,h+5)
   });
   if(w().counts[14]&&c.top>1050&&!c.river)keeper(c);
   for(let f of c.school)if(!f.done&&f.y-c.top> -12&&f.y-c.top<341){
-   if(f.id===11&&c.lights<=0){disc(f.x,f.y-c.top,6,'#badde733',1);continue}
+   if(f.id===11&&c.lights<=0&&c.bait!==1){disc(f.x,f.y-c.top,6,'#badde733',1);continue}
    fishSprite(f.id,f.x,f.y-c.top,2,f.dx>0,c.time);
    if(f.m>0){rect(f.x-12,f.y-c.top-14,24,4,'#041427');rect(f.x-11,f.y-c.top-13,22*f.m,2,'#bcfb60')}
   }
-  for(const r of c.rings)disc(r.x,r.y-c.top,100-190*r.t,'#ffe868',2);
+  tackleArt(c);
+  for(const r of c.rings){
+   const radius=c.bait===1?137:100;
+   disc(r.x,r.y-c.top,radius*(1-r.t/.53),'#ffe868',2)
+  }
   function lure(x,y,r){
    disc(x,y,r,'#ffffff1a');disc(x,y,r,'#fff9ae',1.4);disc(x,y,5,'#102842');disc(x,y,3,'#ffa448');line(x,y,x,y+8,'white',2);line(x,y+8,x-4,y+5,'white',2)
   }
   line(150,-5,c.x,y,'#cef6fd',1);
   if(c.double){const b=slip(c);line(c.x,y,b.x,b.y-c.top,'#b0dfff');lure(b.x,b.y-c.top,c.hook*.8)}
   lure(c.x,y,c.hook);
-  if(c.paused){rect(0,0,300,322,'#07152870');text('Paused',150,160,'#fff4c8',18)}
-  else if(c.until>c.time){
+  if(c.loot){
+   const x=c.x<72?248:7;
+   rect(x,27,46,16,'#0a1e36ce');
+   sprite(['.11.','1221','1331','.11.'],x+10,35,{1:'#48a5cf',2:'#fffbbe',3:'#acf5ff'});
+   text('×'+c.loot,x+29,39,'#ffde81',11)
+  }
+  if(c.paused){
+   rect(0,0,300,322,'#071528b0');
+   text(c.warning?'Line nearly gone!':'Paused',150,142,'#fff4c8',17);
+   if(c.warning){text('Reel in now to keep your catch.',150,169);text('Resume to risk the extras.',150,189,'#ffbbac')}
+  }
+  else if(c.until>c.time&&!c.legend&&!c.special&&(!c.stage||c.line>=90)){
    const h=y>265?4:296;rect(10,h,280,23,'#0d223bd9');text(c.msg,150,h+16,'#fff5be',11)
+  }else if(c.stage||c.deepRod&&c.y>=1320||c.tides?.length){
+   rect(4,2,292,21,c.stage&&c.line<90?'#831722e5':'#07172ad1');
+   text(c.stage&&c.line<90?'Reel in before the line snaps!':briefing(c),150,17,'#adf8f0',11)
   }
  }
  // Both lanes are precharted in grid units. A tide gate reverses walkers without retargeting towers.
@@ -322,17 +561,41 @@ const W=(()=>{
   return [...new Set([...m[3].filter(k=>legal.includes(k)),...legal.sort((a,b)=>near(cell(a),{x:150,y:160})-near(cell(b),{x:150,y:160}))])].slice(0,9)
  });
  const designs=[
-  ['Dart',35,89,.58,5,20,'Rapid shots. Shells block frontal hits.'],
-  ['Net',40,76,1.07,3,9,'Snare the pack in a small area.'],
-  ['Cannon',60,101,1.62,10,17,'Blast through shells. Splash damage.'],
-  ['Beacon',50,86,.91,7,23,'Piercing beams hit three enemies.'],
-  ['Ballista',75,125,1.28,20,22,'Double damage to bosses.'],
+  ['Dart',35,89,.58,5,20,'Rapid fire. Weak against shells until cracked.'],
+  ['Net',40,76,1.07,3,9,'Snare a pack. Expose ghosts and diggers.'],
+  ['Cannon',60,101,1.62,10,17,'Crack armor. Blast swarms and diggers.'],
+  ['Beacon',50,86,.91,7,23,'Expose ghosts and zap three targets.'],
+  ['Ballista',75,125,1.28,20,22,'Double boss damage. Misses swarms and ghosts without support.'],
   ['Lookout',0,75,.78,6,7,'Blocks and strikes at the crossing.']
  ];
  const unlocked=i=>i<=2||i===3&&w().medals[0]||i===4&&w().medals[1];
- function patrol(map,hard=false){
-  if(w().watch||!available(map)||hard&&!w().medals[map])return;
-  w().watch={map,hard,budget:maps[map][5]-(hard?30:0),posts:{},wave:1,hp:3,enemy:[],shots:[],placed:false,mode:'ready',speed:1,
+ const branches=[
+  [['Needler','Two darts per volley.'],['Venom','Poison for 4s. Halts healing.']],
+  [['Ice mesh','Stronger, longer slows.'],['Barbed net','Exposed targets take 40% more damage.']],
+  [['Mortar','Wider blast. Stuns burrowers.'],['Geyser','Double damage to snared enemies.']],
+  [['Bonfire','Scorch exposed foes. Blocks healing.'],['Echo','Five beams and extended range.']],
+  [['Harpoon','Finish wounded bosses.'],['Fork','Two bolts. Extra damage on cracked armor.']],
+  [['Standard','Nearby posts fire 28% faster.'],['Bulwark','Long snare and extra jam protection.']]
+ ];
+ const skills={
+  Knight:['Brace','Freeze the entire lane for 4s.'],
+  Ranger:['Volley','Shoot every enemy for 22 + 2 per hero level.'],
+  Mage:['Flare','Reveal ghosts and burn all enemies for 5s.'],
+  Cook:['Feast','Fire twice as fast for 7s.'],
+  Medic:['Rescue','Restore a life, or freeze foes for 3s at full health.'],
+  Apprentice:['Haste','Fire twice as fast for 4s.']
+ };
+ const traits={swarm:'Hatchlings rush every wave.',armor:'More armored guards.',drain:'Healers every wave.',rage:'Wounded foes accelerate.',frost:'Ice slows tower fire by 15%.',storm:'Storm ghosts join the attack.'};
+ const has=(d,key)=>d.tides?.includes(key);
+ const flood=d=>has(d,'drowned')?6:has(d,'ferry')?1:has(d,'hedge')?2:4;
+ const highTide=d=>d.wave>=flood(d)&&(!d.endless||Math.floor((d.wave-flood(d))/3)%2===0);
+ const bossWave=d=>d.endless?d.wave%5===0:d.wave===length(d);
+ const monster=d=>bossWave(d)&&(d.map===2||d.zone||d.endless||has(d,'deep'));
+ const order=d=>skills[heroById(d.crew)?.job]||skills.Apprentice;
+ const warChest=(i,hard)=>maps[i][5]-(hard?30:0)+(captain()?20:0);
+ function patrol(map,hard=false,endless=false){
+  if(w().watch||!available(map)||(hard||endless)&&!w().medals[map])return;
+  w().watch={map,hard,endless,tides:tide(),zone:island(),budget:warChest(map,hard),posts:{},wave:1,hp:3,enemy:[],shots:[],placed:false,mode:'ready',speed:1,
    gate:0,spent:false,crew:null,turn:0,preview:false};
   render()
  }
@@ -342,7 +605,7 @@ const W=(()=>{
   const d=w().watch;
   if(!d||d.placed)return;
   const h=heroById(id);
-  if(h&&h.away)return;
+  if(h&&(h.away||h.retired))return;
   if(d.crew!==null){
    heroById(d.crew).away='';
    for(const k of pads[d.map])if(d.posts[k]?.type===5){
@@ -351,15 +614,16 @@ const W=(()=>{
   }
   d.crew=h?h.id:null;
   if(h)h.away='Defense';
-  closePop();render();if(h)toast('Tap a pad to place '+h.name)
+  closePop();render()
  }
  function end(d,reason){
-  const win=reason==='Held',m=d.map,benefit=win?45+18*m+(d.hard?35:0)+(d.hp===3?24:0):0;
+  const win=reason==='Held',m=d.map,benefit=win?prize(45+18*m+(d.hard?35:0)+(d.hp===3?24:0)):0;
   if(d.crew!==null)heroById(d.crew).away='';
   let note=win?'Earned '+benefit+' gold.':'Only this attempt was lost. Try another formation.';
   if(win){
    S.gold+=benefit;
-   if(!w().medals[m])note+=[' Beacon unlocked.',' Ballista unlocked.',' Ferry sails again.',' Watch post built.'][m];
+   if(d.zone)campaign()?.watch(d.zone.id);
+   if(!w().medals[m])note+=[' Beacon unlocked.',' Ballista unlocked.',' Ferry rescued.',' Watch post built.'][m];
    w().medals[m]=max(w().medals[m],d.hp);w().wins++;
    if(d.hard)w().expert[m]=max(w().expert[m],d.hp);
    if(m===3&&!S.crossings.includes('defense')&&S.flags.bell)cross('defense');
@@ -367,17 +631,19 @@ const W=(()=>{
     S.flags.auction=true;note+=' Night auction open!'
    }
   }
+  if(d.endless)note='Endless · '+(d.wave-1)+' cleared. Record '+w().survival[m]+'. Earned '+(d.prize||0)+' gold.';
   note=reason+' · '+d.hp+'/3 safe · wave '+d.wave+'. '+note;
   w().verdict=maps[m][0]+' · '+note;report(maps[m][0],note,'W:defense');
   delete w().watch;closePop();save();chrome();render();sound(win?'win':'bad')
  }
- function post(k,type){
+ function post(k,type,branch=0){
   const d=w().watch;if(!d||!pads[d.map].includes(k))return;
   const existing=d.posts[k];
   if(type<0){
    if(!existing)return;
    if(type===-1){
     if(existing.lvl>=3||d.budget<cost(existing))return;
+    if(existing.lvl===1)existing.branch=branch;
     d.budget-=cost(existing);existing.paid+=cost(existing);existing.lvl++
    }else{
     if(existing.type===5&&d.placed)return;
@@ -397,63 +663,146 @@ const W=(()=>{
  const cost=p=>20*p.lvl+(p.type===2?10:0);
  const sell=(d,p)=>Math.floor((d.placed ? .8 : 1)*p.paid);
  const length=d=>maps[d.map][4];
- const lane=d=>lanes[d.map][d.wave>=4?1:0];
+ const lane=d=>lanes[d.map][+highTide(d)];
  function wave(d){
   if(d.mode!=='ready'||!Object.keys(d.posts).length||d.crew!==null&&!onDuty(d))return;
-  d.mode='active';d.placed=true;d.turn=0;d.left=(3+d.wave+(d.map===2?1:0));d.next=.15;
-  d.gate=0;d.spent=false;d.preview=false;render()
+  d.mode='active';d.placed=true;d.turn=0;d.left=3+min(d.wave,23)+(d.map===2?1:0);d.next=.15;
+  d.gate=0;d.spent=false;d.preview=false;d.skill=false;d.burst=0;d.freeze=0;render()
  }
+ function skill(d){
+  if(d.mode!=='active'||d.skill||d.crew===null||!onDuty(d))return;
+  const h=heroById(d.crew);
+  d.skill=true;sound('win');
+  switch(h.job){
+   case 'Knight':d.freeze=4;break;
+   case 'Medic':if(d.hp>=3)d.freeze=3;else d.hp++;break;
+   case 'Ranger':for(const e of d.enemy)e.hp-=22+2*h.lv;break;
+   case 'Mage':for(const e of d.enemy){e.burn=5;e.heat=10+h.lv;e.lit=5}break;
+   default:d.burst=h.job==='Cook'?7:4
+  }
+ }
+ const focus=d=>{
+  const w=d.wave;
+  if(w===1)return 'crab';
+  if(w===2)return 'swarm';
+  if(w===3)return 'armor';
+  return ['ghost','digger','healer','swarm','armor'][(w-4)%5]
+ };
+ const hints={
+  crab:'Tap + to build · Follow the arrows',
+  swarm:'Swarms dodge bolts · Nets or cannon',
+  armor:'Armor · Crack it with cannon fire',
+  ghost:'Ghosts · Nets or beacons reveal them',
+  digger:'Diggers · Use cannon or nets',
+  healer:'Healers · Poison stops healing'
+ };
  function spawn(d){
-  const a=d.wave,m=d.map,danger=[1,1.38,1.82,1.5][m]*(d.hard?1.28:1);
-  let boss=a===length(d)&&d.left===Math.ceil((3+a)/2),shell=boss||a>1&&d.left%3===0,fast=!shell&&a>=4;
-  let hp=Math.ceil((7+a*2.85)*(boss?4.7:shell?1.37:1)*danger);
-  d.enemy.push({p:0,...lane(d)[0],boss,fast,shell,hp,max:hp,slow:0,speed:(boss ? .6 : fast ? 1.2 : .84)+a*.047});
-  d.left--;d.next=1.61-.095*a
+  const a=d.wave,m=d.map,trait=d.zone?.trait,j=d.left;
+  const danger=[1,1.38,1.82,1.5][m]*(d.hard?1.32:1)*(1+(d.zone?.level||0)*.057)*(d.endless?1+.035*a:1);
+  let kind='crab';
+  if(bossWave(d)&&j===Math.ceil((3+min(a,23))/2))kind=monster(d)?'leviathan':'hermit';
+  else if(j===2&&trait==='drain')kind='healer';
+  else if(j===1&&(has(d,'sky')||trait==='storm'))kind='ghost';
+  else if(j===3&&trait==='armor')kind='armor';
+  else if(j===1&&trait==='swarm')kind='swarm';
+  else if(j%3===0||j===1&&a>=3)kind=focus(d);
+  else if(a>3&&j%4===0)kind='armor';
+  else if(a>=5&&j%4===1)kind='swarm';
+  else if(a>6&&j%4===3)kind='ghost';
+  const boss=['leviathan','hermit'].includes(kind),shell=boss||kind==='armor',fast=!shell&&a>=4,swarm=kind==='swarm';
+  const hp=Math.ceil((7+a*2.85)*({leviathan:6.3,hermit:4.7,armor:1.43,ghost:.76,healer:1.28,swarm:.43}[kind]||1)*danger);
+  const count=swarm?(a>4||trait==='swarm'?4:3):1;
+  for(let i=0;i<count;i++)d.enemy.push({p:0,wait:i*.21,...lane(d)[0],kind,boss,fast,shell,hp,max:hp,slow:0,heal:1.1,roar:2.7,
+    speed:(boss?.6:swarm?1.31:fast?1.14:.84)+a*.047});
+  d.left--;d.next=max(.63,1.61-.095*a)
  }
+ const hidden=(e,d)=>e.kind==='digger'&&!e.lit&&!d.gate&&e.p%4>1.1;
+ const perk=t=>t.lvl===1?-1:t.branch||0;
+ const reach=(p,h)=>designs[p.type][2]+6*(p.lvl-1)+(h?.job==='Ranger'?33:0)+(p.type===3&&perk(p)===1?20:0);
  function shoot(d,k,t){
-  const p=cell(+k),[,,range,,power]=designs[t.type],guard=t.type===5&&heroById(d.crew);
-  const radius=range+6*(t.lvl-1)+(guard?.job==='Ranger'?33:0);
-  const targets=d.enemy.filter(e=>e.hp>0&&near(p,e)<radius).sort((a,b)=>b.p-a.p);
+  const p=cell(+k),type=t.type,guard=type===5&&heroById(d.crew),path=perk(t);
+  const radius=reach(t,guard);
+  const targets=d.enemy.filter(e=>{
+   if(e.hp<=0||e.wait>0||near(p,e)>=radius)return false;
+   if(![1,2].includes(type)&&hidden(e,d))return false;
+   if(!e.lit&&!d.gate){
+    if(e.kind==='ghost'&&[0,4].includes(type))return false;
+    if(e.kind==='swarm'&&type===4)return false
+   }
+   return true
+  });
   if(!targets.length)return false;
-  const first=targets[0];
-  for(let e of t.type===3?targets.slice(0,3):[first]){
-   d.shots.push({p,q:{x:e.x,y:e.y},type:t.type,s:.19});
-   let hit=power*(.15+.85*t.lvl)+(guard?min(18,guard.lv)*.45:0);
-   if(t.type===0&&e.shell&&!d.gate)hit*=.27;
-   if(t.type===4&&e.boss)hit*=2;
-   if(guard)e.slow=guard.job==='Knight'?1.05:.62;
-   e.hp-=hit;
-   if(t.type===1||t.type===2)for(const a of d.enemy)if(near(a,e)<(t.type===1?37:44)){
-    if(a!==e)a.hp-=hit*.62;
-    if(t.type===1)a.slow=1.62
+  const rank=e=>e.p+(e.boss&&type===4?60:e.kind==='healer'?20:0);
+  targets.sort((a,b)=>rank(b)-rank(a));
+  const power=designs[type][4]*(.15+.85*t.lvl)+(guard?min(18,guard.lv)*.45:0);
+  const count=type===3?(path===1?5:3):type===0&&path===0||type===4&&path===1?2:1;
+  for(const e of targets.slice(0,count)){
+   d.shots.push({p,q:{x:e.x,y:e.y},type,s:.19});
+   const radius=type===1?44:type===2?(path===0?77:52):0;
+   for(const a of radius?d.enemy.filter(f=>f.wait<=0&&near(f,e)<radius):[e]){
+    let hit=power*(a===e?1:.65);
+    if(a.mark>0)hit*=1.4;
+    if(type===1||type===3)a.lit=2.8;
+    if(a.kind==='ghost'&&!a.lit&&!d.gate)hit*=.4;
+    if(a.shell&&!a.crack&&!d.gate){
+     if(type===0)hit*=.27;
+     if(type===4&&!a.boss)hit*=.36
+    }
+    if(type===0&&path===1){a.burn=4;a.heat=power*.54}
+    if(type===1){
+     a.slow=path===0?2.6:1.62;a.frost=path===0;
+     if(path===1)a.mark=2.8
+    }
+    if(type===2){
+     a.crack=4;
+     if(path===0&&a.kind==='digger'){a.lit=2;a.stop=1}
+     if(path===1&&a.slow>0)hit*=2
+    }
+    if(type===3&&path===0){a.burn=2.1;a.heat=power*.39}
+    if(type===4){
+     if(a.boss)hit*=path===0&&a.hp<a.max*.48?3.5:2;
+     if(path===1&&a.crack)hit*=1.6
+    }
+    if(guard)a.slow=path===1?2.3:guard.job==='Knight'?1.05:.62;
+    a.hp-=hit
    }
   }
   return true
  }
  function march(d,dt){
-  d.turn+=dt;d.gate=max(0,d.gate-dt);
+  d.turn+=dt;
+  for(const k of ['gate','burst','freeze'])if(d[k]>0)d[k]=max(0,d[k]-dt);
   if(d.left&&(d.next-=dt)<=0)spawn(d);
   const path=lane(d);
   d.shots=d.shots.filter(x=>(x.s-=dt)>0);
+  const guard=Object.keys(d.posts).find(k=>d.posts[k].type===5),aura=guard&&perk(d.posts[guard]);
   for(const [k,t] of Object.entries(d.posts)){
-   if(t.jam>0)t.jam-=dt;
-   if((t.cd-=dt)<=0&&shoot(d,k,t))t.cd=designs[t.type][3]/(1+.12*(t.lvl-1))
+   if(t.jam>0){t.jam-=dt;continue}
+   const haste=(d.burst?2:1)*(aura===0&&near(cell(+k),cell(+guard))<93?1.28:1)*(d.zone?.trait==='frost'?.85:1);
+   if((t.cd-=dt*haste)<=0&&shoot(d,k,t))t.cd=designs[t.type][3]/(1+.12*(t.lvl-1))
   }
   for(const e of d.enemy){
-   if(e.hp<=0){d.budget+=e.boss?15:3;continue}
-   e.p=max(0,e.p+e.speed*(e.slow>0?.45:1)*(d.gate?-.8:1)*dt);
+   if(e.burn>0)e.hp-=dt*e.heat;
+   if(e.hp<=0){d.budget+=e.boss?15:e.kind==='swarm'?1:3;continue}
+   if(e.wait>0){e.wait-=dt;continue}
+   for(const k of ['slow','burn','lit','mark','stop','glow','crack'])if(e[k]>0)e[k]=max(0,e[k]-dt);
+   if(d.freeze||e.stop)continue;
+   if(e.kind==='healer'&&(e.heal-=dt)<=0){
+    e.heal=1.35;e.glow=.4;
+    for(const f of d.enemy)if(f!==e&&f.hp>0&&!f.burn&&near(e,f)<78)f.hp=min(f.max,f.hp+.17*f.max)
+   }
+   if(e.kind==='leviathan'&&(e.roar-=dt)<=0){
+    e.roar=3.4;e.glow=.55;
+    for(const f of d.enemy)if(near(f,e)<101){f.slow=0;f.crack=0}
+   }
+   const rage=d.zone?.trait==='rage'&&e.hp<e.max?.42:0;
+   e.p=max(0,e.p+(e.speed+rage)*(e.slow>0?(e.frost?.24:.45):1)*(d.gate?-.8:1)*dt);
    if(e.shell&&!e.hammered&&e.p>=Math.floor(path.length*.48)&&!d.gate){
     e.hammered=true;
-    // A shellback can jam a nearby gun. A captain physically protects the pads around them.
-    const guard=Object.keys(d.posts).find(k=>d.posts[k].type===5);
-    const jam=Object.keys(d.posts).filter(k=>near(e,cell(+k))<74&&(!guard||near(cell(+k),cell(+guard))>80));
-    if(jam.length){
-     const turret=d.posts[jam[0]];
-     turret.jam=1.2;turret.cd=max(turret.cd,turret.jam)
-    }
+    const jam=Object.keys(d.posts).filter(k=>near(e,cell(+k))<74&&(!guard||near(cell(+k),cell(+guard))>(aura===1?140:80)));
+    if(jam.length)d.posts[jam[0]].jam=1.2
    }
    if(e.p>=path.length-1){e.hp=0;d.hp=max(0,d.hp-(e.boss?2:1));sound('bad');continue}
-   e.slow-=dt;
    const i=Math.floor(e.p),f=e.p-i;
    e.x=path[i].x*(1-f)+path[i+1].x*f;
    e.y=path[i].y*(1-f)+path[i+1].y*f
@@ -461,19 +810,32 @@ const W=(()=>{
   d.enemy=d.enemy.filter(e=>e.hp>0);
   if(!d.hp)return end(d,'Overrun');
   if(!d.enemy.length&&!d.left){
-   if(d.wave===length(d))return end(d,'Held');
+   if(d.endless){
+    w().survival[d.map]=max(w().survival[d.map],d.wave);
+    const gold=prize(bossWave(d)?25:4);S.gold+=gold;d.prize=(d.prize||0)+gold;chrome()
+   }else if(bossWave(d))return end(d,'Held');
+   const last=highTide(d);
    d.mode='ready';d.wave++;d.shots=[];d.budget+=15;d.gate=0;render();save();sound('win');
-   if(d.wave===4)toast('High tide! Swimmers take the canal.')
+   if(highTide(d)!==last)toast(highTide(d)?'High tide! Swimmers take the canal.':'Tide out! Watch the sand lane.')
   }
  }
  const crab=['.11.....11.','121.....121','111.0.0.111','.211111112.','..1444441..','.1o11111o1.','1.1ooooo1.1','..1.....1..'];
  const hermit=['....333....','...34443...','..3445343..','..3455443..','.134334431.','11222222211','1.1044401.1','..1111111..','.1.1...1.1.'];
  const beachPalm=['......222.......','....221112.222..','...211211221112.','..21111231321112','..21221344332122','.21211343433212.','21.213114221131.','..2121.3.121211.','..11..43.1.2121.','..1...34....21..','.....344.....1..','.....343........','.....434........','....4334........'];
  const canoe=['....oo.......','....o1o......','....o11o.....','....o111o....','....o2222o...','....o11111o..','....o111111o.','....o........','..ooooooooooo','..o33333333o.','...o444444o..','....oooooo...'];
- const guardTower=['...55....','...5111..','...511...','111111111','151151151','533333335','.4445444.','.4144414.','.4144414.','.4444444.','444555444'];
+ // Each tower has a silhouette that stays legible at phone size.
+ const turrets=[
+  ['....6....','...666...','...656...','.1.65.1..','.516115..','..5155...'],
+  ['..55555..','.5121215.','512121215','521212125','.5121215.','..15551..'],
+  ['.....555.','....53515','..553515.','.533515..','.53115...','..5355...'],
+  ['...55....','..5165...','.511665..','.521115..','..5225...','...55....'],
+  ['....6....','1...6...1','51..6..15','.5116115.','..55655..','...515...'],
+  ['...1111..','..15661..','..15661..','..15551..','..51615..','.5511155.']
+ ];
+ const guardTower=['111111111','151151151','533333335','.4445444.','.4144414.','.4144414.','.4444444.','444555444'];
  function chart(d){
   let rng=seed(381+d.map);
-  const high=d.wave>=4,route=lanes[d.map][+high];
+  const high=highTide(d),route=lanes[d.map][+high];
 
   const sea=pen.createLinearGradient(0,0,0,322);
   sea.addColorStop(0,high?'#147eb0':['#159fca','#56bba2','#7b678f','#50baaf'][d.map]);
@@ -542,18 +904,43 @@ const W=(()=>{
    if(!p){disc(x,y,12,'#193d5f');text('+',x,y+6,'#fff3b7',19)}
    else{
     const c=['#e6a744','#35e1e0','#ef6656','#a261e4','#fdfba0','#85ec45'][p.type];
-    sprite(guardTower,x,y-4,{1:c,5:'#182534',3:'#a0caec',4:'#6c87a6'},3);
+    const palette={1:c,2:'#767dc1',5:'#182534',3:'#b6d6ec',4:'#6082a3',6:'#fff9bf'};
+    sprite(guardTower,x,y+2,palette,3);
+    sprite(turrets[p.type],x,y-17,palette,3);
+    if(p.lvl>1){
+     rect(x-18,y-4,8,9,'#14213a');
+     rect(x-16,y-2,4,5,perk(p)===1?'#ff9ef0':'#6deeff')
+    }
     if(p.jam>0){disc(x,y-8,14,'#9e342a');text('!',x,y-3)}
     rect(x-14,y+6,28,12,'#0d243e');text(['D','N','C','L','B','H'][p.type]+'·'+p.lvl,x,y+16,c,11)
    }
   }
   for(const e of d.enemy){
-   sprite(e.shell?hermit:crab,e.x,e.y+Math.sin(d.turn*15)*1.8,{0:'#17152f',1:e.fast?'#ea70f0':'#fa603d',2:'#a42d4b',3:'#783e3a',4:e.boss?'#ffec56':'#ffb953',5:'#b47b49'},e.boss?4:2,!!d.gate);
+   if(e.wait>0)continue;
+   const col={healer:'#41eea0',ghost:'#afe5ff',digger:'#f89c39',swarm:'#fffb59',armor:'#dbebff'}[e.kind];
+   let y0=e.y+Math.sin(d.turn*15)*1.8;
+   if(e.glow>0)disc(e.x,y0,(e.boss?101:78)*(1-e.glow),e.boss?'#ffb74a':'#44ff94',2);
+   if(e.kind==='leviathan'){
+    sprite(leviathan,e.x,y0,{o:'#171036',1:'#9d43aa',2:'#5d337a',3:'#f9af3d',4:'#ffcfa4',5:'#aa6574',0:'#fffccf'},2,!!d.gate);
+    if(e.roar<.7)text('!',e.x,y0,'#ff5',22)
+   }else if(hidden(e,d)){
+    for(let j=0;j<6;j++)rect(e.x-12+j*4,y0+Math.cos(d.turn*6+j)*2,4,4,j%2?'#70402e':'#cf8745')
+   }else if(e.kind==='ghost'){
+    if(!e.lit&&!d.gate)disc(e.x,y0,13,'#bcdeff60');
+    sprite(['..11111..','.1333331.','133333331','133030331','133333331','133303331','133333331','132333231','1.21.12.1'],e.x,y0,{0:'#0a103c',1:'#468def',2:'#afffff',3:e.lit?'#ffcb80':'#fff'})
+   }else{
+    sprite(e.shell?hermit:crab,e.x,y0,{0:'#17152f',1:col||(e.fast?'#ea70f0':'#fa603d'),2:'#a42d4b',3:'#533743',4:e.boss?'#ffec56':'#8594b4',5:'#dae3e6',o:'#521f51'},e.boss?4:e.kind==='swarm'?1.5:2,!!d.gate);
+    if(e.kind==='healer')text('+',e.x,y0+4,'#fff',20)
+   }
+   if(e.mark||e.burn||e.crack)disc(e.x,y0,13,e.mark?'#fe61de':e.burn?'#ff9836':'#ffff75',1.6);
    const y=e.y-(e.boss?25:16);
    rect(e.x-14,y,28,5,'#121a29');rect(e.x-13,y+1,max(0,e.hp/e.max*26),3,e.slow>0?'#7ffaff':'#98fa65')
   }
   for(const s of d.shots)line(s.p.x,s.p.y-7,s.q.x,s.q.y,['#ffee98','#53ffef','#ff9442','#d5a3ff','#fff','#99ff83'][s.type],s.type===2?5:2);
-  if(d.gate>0){rect(0,2,300,18,'#163d51df');text('Reversing · '+d.gate.toFixed(1)+'s',150,16)}
+  if(d.gate||d.freeze||d.burst){
+   rect(0,2,300,18,'#163d51df');
+   text([d.freeze&&'Frozen '+d.freeze.toFixed(1),d.burst&&'Haste '+d.burst.toFixed(1),d.gate&&'Reverse '+d.gate.toFixed(1)].filter(Boolean).join(' · '),150,16)
+  }
  }
  // Menus
  const button=(a,t,i=-1,c='',off=false)=>b('W:'+a,t,i,c,off);
@@ -563,17 +950,20 @@ const W=(()=>{
  const stocked=()=>w().counts.filter(Boolean).length;
  function fishing(){
   let c=w().cast,la=w().last;
-  if(c)return '<section class="panel w-game w-fishing">'+head(c.river?'Hillpost narrows':'Below the pier',9)+
+  if(c)return '<section class="panel w-game w-fishing">'+head(c.stage?deepZones[c.stage-1]:c.river?'Hillpost narrows':'Below the pier',9)+
    '<div class="w-main"><div class="w-graph"><canvas aria-label="Move the lure with touch, a pointer or arrow keys" tabindex="0" id="w-lure" width="300" height="322"></canvas></div>'+
    '<div class="w-controls"><div class="w-data"><span id="w-depth"></span><span id="w-line"></span><span id="w-n"></span></div>'+
-   '<div class="meter"><i id="w-bar" style="background:#ffdb71"></i></div><div class="row">'+button('tips','Guide',13,'mini')+button('pause',c.paused?'Resume':'Pause',-1,c.paused?'mini good':'mini')+button('land','Reel in',9,'primary mini grow')+'</div></div></div></section>';
+   '<div class="meter"><i id="w-bar" style="background:#ffdb71"></i></div><div class="row">'+button('tips','Guide',-1,'mini')+
+   (c.deepRod&&c.stage<3?button('dive',c.stage?'Push':'Dive',-1,'mini w-dive'):'')+button('pause',c.paused?'Resume':'Pause',-1,c.paused?'mini good':'mini')+button('land','Reel in',-1,'primary mini grow')+'</div></div></div></section>';
   let unlock=ping();
   return panel('Fishing pier','<div class="stack"><div class="w-tank"><canvas id="w-aquarium" width="300" height="94"></canvas><strong>'+surfaces[w().from]+' · '+storm()+'</strong></div>'+
    button('cast','Cast · '+(470+w().up[0]*225)+' line',9,'primary wide')+
-   (la?'<div class="card">Last haul · '+la.n+' ordinary · '+la.r+' rare<br><small class="gold">'+(la.fresh.length?'New · '+la.fresh.map(i=>fishData[i][0]).join(', '):'Best spark chain ×'+la.best)+'</small>'+(la.badges?.length?'<p>Stamp earned · '+la.badges.join(', ')+' · +'+la.badges.length*28+'g</p>':'')+'</div>':'<p>Drag the golden hook or tap a school. Let fish linger inside the ring. Yellow sparkfins sweep up the whole school.</p>')+
+   '<div class="row">'+button('kit','Rig · '+baits[w().bait][0],20,'grow mini')+button('launch','Markers',1,'mini')+button('weather','Sky',11,'mini')+'</div>'+
+   (w().depth===4?'<div class="card"><b class="gold">'+(island()?'Legend · '+island().fish:'The Undertow')+'</b><p>Start at the bell, catch one fish, reach 150 m and tap Dive.'+(island()?' Fill the blue beacon with three catches.':' Stow your fish and press on for sunken treasure.')+'</p>'+button('from:4','Start at bell',1,'wide mini',w().from===4)+'</div>':'')+
+   (la?'<div class="card">'+(la.note?'<p class="gold">'+la.note+'</p>':'')+'Last haul · '+la.n+' ordinary · '+la.r+' rare<br><small class="gold">'+(la.fresh.length?'New · '+la.fresh.map(i=>fishData[i][0]).join(', '):'Best spark chain ×'+la.best)+'</small>'+(la.badges?.length?'<p>Stamp earned · '+la.badges.join(', ')+' · +'+la.badges.length*28+'g</p>':'')+'</div>':'<p>Drag the golden hook or tap a school. Let fish linger inside the ring. Yellow sparkfins sweep up the whole school.</p>')+
    fishNav()+'<div class="card"><div class="row"><strong class="grow">Dock · '+S.fish+' fish</strong>'+ico(23,17)+' '+S.rare+' rare</div><div class="grid">'+
    button('sell:5','Sell 5 · 10g',-1,'',S.fish<5)+button('sell:0','All · '+num(S.fish*2)+'g',-1,'',!S.fish)+'</div><small class="muted">Ordinary fish only. Aquarium entries stay forever.</small></div>'+
-   '<div class="row">'+button('launch','Markers',1,'grow')+button('weather','Weather log',11,'grow')+'</div>'+
+
    '<div class="card"><h3>'+unlock[0]+'</h3><p>'+unlock[1]+'</p>'+(!pier()?jump('build','Build a pier',12):'')+'</div></div>',9)
  }
  function ping(){
@@ -584,16 +974,41 @@ const W=(()=>{
   return ['Master angler',stocked()+' / '+fishData.length+' species recorded. Biggest chain ×'+w().best+'.']
  }
  function tackle(){
-  return panel('Tackle shed','<p>Upgrades apply from your next cast.</p>'+tools.map(([name,n,maxLv,hint],i)=>{
+  return panel('Tackle shed',button('kit','Select bait & reel',20,'wide primary')+'<p>Upgrades apply from your next cast.</p>'+tools.map(([name,n,maxLv,hint],i)=>{
    const lv=w().up[i],price=n*(lv+1),locked=i===3&&(!pier()||!S.flags.bell);
    return '<div class="card"><div class="row"><h3 class="grow">'+name+' · '+lv+'/'+maxLv+'</h3>'+button('buy:'+i,locked?'Locked':lv===maxLv?'Max':withGold(price),-1,'good',locked||lv>=maxLv||S.gold<price)+'</div><p class="muted">'+hint+(locked?' · Return the brass bell and build a pier.':'')+'</p></div>'
   }).join('')+jump('W:pier','Back to the pier',9,'wide'),12)
  }
+ function outfit(){
+  const s=w();
+  pop('Bait & reel · '+s.pearls+' pearls',['Bait','Reel'].map((title,j)=>
+   '<h3>'+title+'</h3><div class="stack">'+[baits,reels][j].map(([name,desc],i)=>{
+    const slot=j?'reel':'bait',active=s[slot]===i,owned=!i||s.unlocked?.includes(slot+i);
+    return button('equip:'+i+':'+slot,'<span><strong>'+name+(active?' · Equipped':owned?'':' · '+i+' pearl'+(i>1?'s':''))+'</strong><br><small>'+desc+'</small></span>',j?20:9,'w-left'+(active?' on':''),!owned&&s.pearls<i)
+   }).join('')+'</div>').join('')+'<p>Hold your hook on a chest to recover a pearl. Each purchase unlocks a permanent option.</p>'+b('close','Done',-1,'primary wide'))
+ }
+ function equip(i,slot){
+  const s=w(),key=slot+i;s.unlocked??=[];
+  if(i&&!s.unlocked.includes(key)){
+   if(s.pearls<i)return;
+   s.pearls-=i;s.unlocked.push(key);sound('coin')
+  }
+  s[slot]=i;render();outfit()
+ }
+ function collection(){
+  const s=w();
+  return '<details class="card w-club"'+(s.legends.some(Boolean)?' open':'')+'><summary>Island legends · '+s.legends.filter(Boolean).length+'/6</summary><p>Set sail for an island, then fish to 150 m and take the plunge. Light the blue beacon and follow the crown. Reel in before the line snaps.</p>'+
+   s.legends.map((n,i)=>'<div class="row"><canvas width="40" height="36" data-legend="'+i+'"></canvas><div class="grow"><b>'+legendName(i)+'</b><br><small>'+ (campaign()?.islands?.[i]?.name||'Island '+(i+1))+' · '+n+' landed</small></div>'+(n?button('feature:'+(fishData.length+i),w().favorites.includes(fishData.length+i)?'Remove':'Feature',-1,'mini'):'')+'</div>').join('')+'</details>'
+ }
+ function feature(id){
+  const fav=w().favorites,pos=fav.indexOf(id);
+  if(pos>=0)fav.splice(pos,1);else if(fav.length<4)fav.push(id);else return toast('Remove a favorite to free a slot.')
+ }
  function guide(){
   const hints=['Pier','All depths','Pier','Pier · Storm','Kelp','Kelp','Kelp','Reef','Reef','Reef','Trench','Shrimp light','Trench','Trench','5 sparks · Bell','Narrows','Narrows','Narrows'];
   const achievements=ribbons.map(([title,hint])=>'<p><b class="gold">'+(w().ribbons?.includes(title)?'◆ ':'◇ ')+title+'</b><br>'+hint+'</p>').join('');
-  return panel('Aquarium · '+stocked()+'/'+fishData.length,'<div class="w-tank"><canvas id="w-aquarium" width="300" height="94"></canvas><strong>Best chain ×'+w().best+' · '+w().casts+' casts</strong></div><p>One specimen stays on display for every discovery. All tradeable catch goes to your bag.</p><details class="card w-club"><summary>Anglers’ club · '+(w().ribbons?.length||0)+' / '+ribbons.length+' stamps</summary><small>Each new stamp pays 28 gold on landing.</small>'+achievements+'</details><div class="grid">'+
-   fishData.map(([name],i)=>'<div class="card"><div class="row"><canvas width="36" height="30" data-wfish="'+i+'"></canvas><b>'+ (w().counts[i]?name:'???')+'</b></div><small class="muted">'+hints[i]+' · '+w().counts[i]+'</small></div>').join('')+'</div>'+jump('W:pier','Pier',9,'wide'),13)
+  return panel('Aquarium · '+stocked()+'/'+fishData.length,'<div class="w-tank"><canvas id="w-aquarium" width="300" height="94"></canvas><strong>Chain ×'+w().best+' · Best haul '+w().haulBest+' · '+w().caches+' chests</strong></div><p>Tap a discovery to feature up to four favorites in the tank. Every entry stays safe.</p>'+collection()+'<details class="card w-club"><summary>Anglers’ club · '+(w().ribbons?.length||0)+' / '+ribbons.length+' stamps</summary><small>Each new stamp pays 28 gold on landing.</small>'+achievements+'</details><div class="grid">'+
+   fishData.map(([name],i)=>button('feature:'+i,'<span><canvas width="36" height="30" data-wfish="'+i+'"></canvas> '+ (w().counts[i]?name:'???')+'<br><small>'+hints[i]+' · '+w().counts[i]+'</small></span>',-1,(w().favorites.includes(i)?'on ':'')+'w-exhibit',!w().counts[i])).join('')+'</div>'+jump('W:pier','Pier',9,'wide'),13)
  }
  function pickLayer(){
   pop('Launch marker','<div class="stack">'+surfaces.map((s,i)=>{
@@ -605,10 +1020,10 @@ const W=(()=>{
   pop('Weather log','<p>Relive any weather you’ve seen. Storms draw glass eels up to the pier.</p><div class="stack">'+['',...S.weathers].map(s=>button('sky:'+s,s||'Today · '+S.weather,11,w().weather===s?'on':'')).join('')+'</div>')
  }
  function chooseHero(d){
-  const list=S.heroes.filter(h=>!h.away);
+  const list=S.heroes.filter(h=>!h.away&&!h.retired);
   pop('Watch captain','<p>Assign a free hero, then place them on a pad. They guard neighboring towers against shellback jams. Knights slow enemies longer. Rangers see farther. You can win with towers alone.</p><div class="stack">'+
     (d.crew!==null?button('crew:-1','Release '+heroById(d.crew).name,7,'bad'):'')+
-    (list.length?list.map(h=>button('crew:'+h.id,face(h.face,30)+h.name+' · '+h.job+' '+h.lv)).join(''):'<p>No other free heroes.</p>')+'</div>')
+    (list.length?list.map(h=>button('crew:'+h.id,face(h.face,30)+h.name+' · '+h.job+' '+h.lv+'<br><small>'+(skills[h.job]||skills.Apprentice).join(' · ')+'</small>')).join(''):'<p>No other free heroes.</p>')+'</div>')
  }
  function inspect(d,k){
   const p=d.posts[k],stats=p?designs[p.type]:null;
@@ -616,8 +1031,11 @@ const W=(()=>{
   if(p){
    const fee=cost(p);
    pop((p.type===5?who.name:stats[0])+' · Rank '+p.lvl,
-    '<p>'+stats[5]+'</p><p>Damage '+ +(stats[4]*(.15+.85*p.lvl)+(p.type===5?min(18,who.lv)*.45:0)).toFixed(1)+' · Range '+(stats[2]+6*(p.lvl-1)+(p.type===5&&who.job==='Ranger'?33:0))+' · '+d.budget+' brass on hand</p><div class="stack">'+
-    button('post:'+k+':-1',p.lvl===3?'Max rank':'Upgrade · '+fee+' brass',12,'good',p.lvl>=3||fee>d.budget)+
+    '<p>'+stats[6]+'</p>'+(p.type===5?'<p class="gold">'+order(d).join(' · ')+' Once per wave.</p>':'')+'<p>Damage '+ +(stats[4]*(.15+.85*p.lvl)+(p.type===5?min(18,who.lv)*.45:0)).toFixed(1)+' · Range '+reach(p,p.type===5&&who)+' · '+d.budget+' brass on hand</p><div class="stack">'+
+    branches[p.type].map(([name,desc],i)=>{
+     if(perk(p)>=0&&perk(p)!==i)return '';
+     return button(i?'branch:'+k:'post:'+k+':-1','<span><b>'+name+' · '+(p.lvl===3?'Max rank':fee+' brass')+'</b><br><small>'+desc+'</small></span>',12,'w-left good',p.lvl>=3||fee>d.budget)
+    }).join('')+
     button('post:'+k+':-2',p.type===5?'Move captain':'Sell · '+sell(d,p)+' brass',-1,'bad',d.placed&&p.type===5)+'</div>');return
   }
   pop('Build · '+d.budget+' brass','<div class="stack">'+designs.map(([name,n,r,,power,i,desc],type)=>{
@@ -626,28 +1044,50 @@ const W=(()=>{
    return button('post:'+k+':'+type,'<span><b>'+(cap?who.name:name)+' · '+n+' brass</b><br><small>'+desc+'</small><br><small>'+ +(power+(cap?min(18,who.lv)*.45:0)).toFixed(1)+' damage · '+(r+(cap&&who.job==='Ranger'?33:0))+' range</small></span>',i,'w-left'+(cap?' primary':''),d.budget<n)
   }).join('')+'</div><p class="muted">Damage rises with upgrades. Tap a tower to improve it or sell for '+(d.placed?'80%':'full price')+'.</p>')
  }
+ function forecast(d){
+  const w=flood(d),h=highTide(d),forecast=d.wave<w?'Swim lane opens on wave '+w:h?'High tide · Swim lane':'Low tide · Sand lane';
+  return forecast+(d.endless?' · Lanes alternate every 3 waves from wave '+w:'')
+ }
+ function watchNote(d,h){
+  if(!d.placed&&h&&!onDuty(d))return 'Tap + to place '+h.name;
+  if(d.mode==='paused')return 'Paused · Towers can be adjusted';
+  if(bossWave(d))return monster(d)?'Leviathan · Roars break slows':'Hermit · Save the gate for the boss';
+  if(!d.placed)return d.zone?traits[d.zone.trait]:'Tap + to build · '+forecast(d).split(' · ')[0];
+  return d.wave===1?'Gate turns enemies back for 3s':hints[focus(d)]
+ }
  function instructions(d){
-  pop('Tide chart',button('pads','Open pad list',10,'wide')+'<p>Tap an empty pad to build. Use brass from kills to improve towers. Any unspent brass carries through all waves of this defense.</p><div class="card"><b class="gold">1–3 · Sand lane</b><p>Crabs slip toward the '+(d.map===3?'anchors':'shop')+'. The dashed line previews the other route.</p><b class="gold">4–'+length(d)+' · Swim lane</b><p>Water covers the sand. Watch the white arrows on the new route. '+(d.map===3?'Keep the three anchor teams safe.':'Protect all three fishmongers.')+'</p></div><p>Shellbacks block darts and briefly jam a tower halfway along their route. Open the tide gate once per wave to turn the pack for 3 seconds. The final hermit costs two lives if it gets through.</p>'+
+  pop('Tide chart',button('pads','Open pad list',10,'wide')+
+   '<p>'+forecast(d)+'. Follow the arrows. The dashed line marks the other route.</p>'+
+   (d.zone?'<p class="gold">'+d.zone.name+' · '+traits[d.zone.trait]+'</p>':'')+
+   (d.crew===null?'':'<p class="gold">'+order(d).join(' · ')+' Once per wave.</p>')+
+   '<p>Tap a + to build. Tap a tower to choose one of two upgrades. Use the gate once per wave to reverse the pack and expose it for 3s.</p>'+
+   '<div class="card"><b>Counter guide</b><p>Yellow swarms dodge ballistas. Net the pack, then hit with Geyser cannons for double damage.</p><p>Armor blocks darts and bolts and jams a nearby gun halfway. Crack armor with cannons for 4s, then fire forked bolts.</p><p>Ghosts slip past bolts and darts. Expose them with nets or beacons. Nets and cannons hit diggers underground.</p><p>Green healers mend allies. Poison or scorch their patients. Bosses cost two lives. A leviathan’s roar removes slows and repairs shells nearby.</p></div>'+
+   (d.endless?'<p>Each wave earns 4 gold. Every fifth brings a leviathan and 25 gold. Record · '+w().survival[d.map]+' waves.</p>':'')+
    '<div class="stack">'+(d.placed?button('preview',d.preview?'Hide alternate lane':'Mark alternate lane',1):'')+button('quit','End attempt',-1,'bad')+'</div>')
  }
  function watch(){
   const d=w().watch;
   if(!d)return panel('Harbor watch',(w().verdict?'<div class="card gold">'+w().verdict+'</div>':'')+
-   '<p>Crabs at the auction! Build towers, slow the pack and turn shellbacks with the tide gate. You can play even if everyone is away.</p>'+
-   maps.map(([title,,,,waves,fee],m)=>{
+   '<p>Build towers and turn back the pack with the tide gate. Choose a new specialty on the first upgrade. Any captain can use one skill per wave.</p>'+
+   (captain()?'<p class="gold">Retired captain · +20 starting brass</p>':'')+
+   (island()?'<p class="gold">'+island().name+' · '+traits[island().trait]+' Clear any regular or expert watch for island credit.</p>':'')+
+   (tide().length?'<p>Active bells · '+forecast({wave:1,tides:tide()})+(tide().includes('sky')?' · Storm ghosts':'')+(tide().includes('deep')?' · Leviathan':'')+'</p>':'')+
+   maps.map(([title,,,,waves],m)=>{
+    const fee=warChest(m,false);
     let locked=!available(m);
-    const goal=locked?(!tower()?'Build the watchtower':m===3?'Return the brass bell':'Clear '+maps[m-1][0]):['Save all three to open the night auction. Unlock Beacon.','Protect both banks to earn the Ballista.','Hold the ferry against the king crab.','Guard three anchor teams to reach Hillpost.'][m];
-    return '<div class="card"><div class="row"><h3 class="grow">'+title+'</h3><span class="gold">'+(w().medals[m]?'★'.repeat(w().medals[m]):'')+'</span></div><p>'+goal+'</p><small class="muted">'+waves+' waves · '+fee+' brass'+(w().expert[m]?' · Expert '+w().expert[m]+'/3':'')+'</small><div class="row">'+button('map:'+m,'Plan defense',10,'primary grow',locked)+(w().medals[m]?button('map:'+m+':1','Expert · '+(fee-30)):'')+'</div></div>'
+    const goal=locked?(!tower()?'Build the watchtower':m===3?'Return the brass bell':'Clear '+maps[m-1][0]):['Save all three to open the night auction. Unlock Beacon.','Protect both banks to earn the Ballista.','Hold the ferry against the leviathan.','Guard three anchor teams to reach Hillpost.'][m];
+    return '<div class="card"><div class="row"><h3 class="grow">'+title+'</h3><span class="gold">'+(w().medals[m]?'★'.repeat(w().medals[m]):'')+'</span></div><p>'+goal+'</p><small class="muted">'+waves+' waves · '+fee+' brass'+(w().expert[m]?' · Expert '+w().expert[m]+'/3':'')+'</small><div class="row">'+button('map:'+m,'Plan defense',10,'primary grow',locked)+(w().medals[m]?button('map:'+m+':1','Expert · '+(fee-30)):'')+'</div>'+(w().medals[m]?button('map:'+m+':2','Endless · Best '+w().survival[m]+' waves',-1,'wide mini w-endless'):'')+'</div>'
    }).join('')+(tower()?'':jump('build','Build a watchtower',12,'wide')),10);
   let ready=d.mode==='ready',run=d.mode==='active',h=d.crew!==null&&heroById(d.crew);
-  return '<section class="panel w-game w-defense">'+head(maps[d.map][0]+(d.hard?' · Expert':''),10)+'<div class="w-main"><div class="w-graph w-coast">'+
+  return '<section class="panel w-game w-defense">'+head(maps[d.map][0]+(d.hard?' · Expert':d.endless?' · ∞':''),10)+'<div class="w-main"><div class="w-graph w-coast">'+
    '<canvas id="w-chart" width="300" height="322"></canvas>'+
    pads[d.map].map((k,i)=>{let c=cell(k),name=d.posts[k]?designs[d.posts[k].type][0]:'Build';return '<button class="w-pad" data-do="W:pad:'+k+'" style="left:'+c.x/3+'%;top:'+c.y/3.22+'%" aria-label="'+name+' on pad '+(i+1)+'"></button>'}).join('')+'</div>'+
-   '<div class="w-controls"><div class="w-data"><span>Wave '+d.wave+'/'+length(d)+'</span><span class="gold" id="w-cash"></span><span id="w-hp"></span><span>'+ (d.wave<4?'Low tide':'High tide')+'</span></div>'+
-   '<div class="w-note">'+(!d.placed?h&&!onDuty(d)?'Tap a + to place '+h.name:'Build on + · Dotted lane floods in wave 4':ready?d.wave===length(d)?'Boss! Save the gate for the hermit.':d.wave===4?'High tide! Swimmers change lanes.':'Upgrade or rebuild for the next wave.':run?'Gate turns shellbacks for 3 seconds':'Paused · Towers can be adjusted')+'</div>'+
+   '<div class="w-controls"><div class="w-data"><span>Wave '+d.wave+'/'+(d.endless?'∞':length(d))+'</span><span class="gold" id="w-cash"></span><span id="w-hp"></span><span>'+ (highTide(d)?'High tide':'Low tide')+'</span></div>'+
+   '<div class="w-note">'+watchNote(d,h)+'</div>'+
    '<div class="row">'+button('rules','Chart',-1,'mini')+
    (!d.placed?button('staff',h?h.name:'Crew',7,'mini'):button('speed',d.speed+'×',-1,'mini'))+
    (!ready?button('gate',d.spent?'Used':'Gate',-1,'mini good',d.spent||!run):'')+
+   (!ready&&h?button('skill',d.skill?'Used':order(d)[0],-1,'mini w-skill',d.skill||!run):'')+
    button('wave',ready?'Start wave':run?'Pause':'Resume',-1,'primary grow mini',ready&&(!Object.keys(d.posts).length||!!h&&!onDuty(d)))+'</div></div></div></section>'
  }
  function view(){
@@ -656,15 +1096,19 @@ const W=(()=>{
   if(page==='W:defense')return watch();
   return fishing()
  }
- let aquariumTime=0,dockSnapshot;
+ let aquariumTime=0,dockSnapshot,heldEdge=0;
  function aquarium(canvas){
   pen=canvas.getContext('2d');garden(180,aquariumTime);
   let all=w().counts.flatMap((n,i)=>n?[i]:[]);
+  w().legends.forEach((n,i)=>{if(n)all.push(fishData.length+i)});
+  if(w().favorites.length)all=w().favorites;
   if(!all.length)all=[2,1,0,4,1,0,0];
   all.forEach((id,i)=>{
    let dir=i%2?-1:1;
    const x=(165+aquariumTime*(13+3*(i%5))+i*129)%356-28;
-   fishSprite(id,dir===1?x:300-x,13+(i*17)%51+4*Math.sin(aquariumTime+i),id===14?3:2,dir===1,aquariumTime)
+   const px=dir===1?x:300-x,py=13+(i*17)%51+4*Math.sin(aquariumTime+i);
+   if(id>=fishData.length)trophy(id-fishData.length,px,py,2,dir===1?0:PI);
+   else fishSprite(id,px,py,id===14?3:2,dir===1,aquariumTime)
   })
  }
  function redraw(){
@@ -672,9 +1116,13 @@ const W=(()=>{
   if(f&&c){
    pen=f.getContext('2d');sea(c);
    $('#w-line').textContent='Line '+Math.ceil(c.line);
-   $('#w-depth').textContent=Math.floor(c.y/10)+' m';
-   $('#w-n').textContent='Catch '+(c.n+c.r);
-   $('#w-bar').style.width=clamp(c.line/c.spool*100,0,100)+'%'
+   $('#w-depth').textContent=Math.floor((c.stage?c.stage*330+1320:0)/10+c.y/10)+' m';
+   const diveBtn=$('.w-dive');
+   if(diveBtn){diveBtn.classList.toggle('good',diveReady(c));diveBtn.disabled=!!c.paused}
+   $('#w-line').classList.toggle('w-danger',c.line<90);
+   $('#w-n').textContent=c.stage?'Safe '+(c.safe.n+c.safe.r)+' · +'+(c.n+c.r-c.safe.n-c.safe.r)+(c.special?'★':''):'Catch '+(c.n+c.r);
+   $('#w-bar').style.background=c.line<90?'#ff715c':'#ffdb71';
+   $('#w-bar').style.width=clamp(c.line/(c.initial||c.spool)*100,0,100)+'%'
   }
   if(watch&&d){
    pen=watch.getContext('2d');chart(d);
@@ -689,13 +1137,19 @@ const W=(()=>{
   for(const el of document.querySelectorAll('canvas[data-wfish]')){
    pen=el.getContext('2d');let id=Number(el.dataset.wfish);if(w().counts[id])fishSprite(id,18,15);else text('?',18,20)
   }
+  for(const el of document.querySelectorAll('canvas[data-legend]')){
+   pen=el.getContext('2d');const i=+el.dataset.legend;
+   if(w().legends[i])trophy(i,20,18,2);else text('?',20,23)
+  }
+  heldEdge=0;
   const el=$('#w-lure'),c=w().cast;
   if(!el||!c)return;
   function point(e){
    const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*300,y=(e.clientY-r.top)/r.height*322;
-    if(!c.paused)steer(c,x,c.top+y)
+   if(!c.paused){heldEdge=y>288?1:y<34?-1:0;steer(c,x,c.top+y)}
   }
   el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);point(e)};
+  el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>{heldEdge=0};
   el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))point(e)};
   el.onkeydown=e=>{
    let dx=+(e.key==='ArrowRight')-+(e.key==='ArrowLeft'),dy=+(e.key==='ArrowDown')-+(e.key==='ArrowUp');
@@ -706,7 +1160,11 @@ const W=(()=>{
   if(modal.open||!page.startsWith('W:'))return;
   let d=w().watch;
   if(page==='W:pier'&&!w().cast&&dockSnapshot!==[S.fish,S.rare,storm(),S.flags.bell].join()){render();return}
-  if(page==='W:pier'&&w().cast&&!w().cast.paused){swim(w().cast,dt);save()}
+  if(page==='W:pier'&&w().cast&&!w().cast.paused){
+   const c=w().cast;
+   if(heldEdge&&c.max>322)steer(c,c.X,c.top+(heldEdge>0?322:10));
+   swim(c,dt);save()
+  }
   else if(page==='W:defense'&&d&&d.mode==='active'){march(d,dt*d.speed);save()}
   else if($('#w-aquarium'))aquariumTime+=dt;else return;
   redraw()
@@ -715,9 +1173,14 @@ const W=(()=>{
   const [,key,v,u]=cmd.split(':'),n=Number(v),d=w().watch;
   switch(key){
    case 'cast':cast();return;
+   case 'dive':offer(w().cast);return;
+   case 'deeper':dive(w().cast);break;
+   case 'kit':outfit();return;
+   case 'equip':equip(n,u);return;
+   case 'feature':feature(n);break;
    case 'land':land();return;
-   case 'pause':if(w().cast)w().cast.paused=!w().cast.paused;break;
-   case 'tips':pop('Hook and line','<p>Tap or drag toward fish and keep them in the ring. A yellow sparkfin sends a wave of light through the school.</p><p>The line pays out as you move and drifts a little while you wait. Reel in early or let it wind itself back. Tap near the bottom repeatedly to dive.</p><p>Hide in a side current beside the kelp to save line. Torch shrimp light up hidden moon veils for eight seconds.</p><p>'+ping()[1]+'</p>'+b('close','Back to the cast',9,'wide primary'));return;
+   case 'pause':if(w().cast){w().cast.paused=!w().cast.paused;w().cast.warning=false}break;
+   case 'tips':pop('Hook and line','<p>Tap or drag toward fish and keep them in the ring. A yellow sparkfin sends a wave of light through the school.</p><p>The line pays out as you move and drifts a little while you wait. Hold over treasure chests to collect pearls. Hold near the bottom to descend, or the top to rise. Ordinary casts reel in automatically at zero line.</p><p>At 150 m, tap Dive to seal your whole haul and enter the Undertow. Swim with the green arrows to save line. Push deeper for more treasure or reel in at any time. The game pauses at 90 line. Going to zero after resuming loses all unsecured catches.</p><p>Hide in a side current beside the kelp to save line. Torch shrimp light up hidden moon veils for eight seconds.</p><p>'+ping()[1]+'</p>'+b('close','Back to the cast',9,'wide primary'));return;
    case 'launch':pickLayer();return;
    case 'weather':weather();return;
    case 'sky':w().weather=v;break;
@@ -731,7 +1194,9 @@ const W=(()=>{
     if(lv>=tools[n][2]||S.gold<price||n===3&&(!pier()||!S.flags.bell))return;
     w().up[n]++;S.gold-=price;sound('win');break
    }
-   case 'map':patrol(n,!!u);return;
+   case 'map':patrol(n,u==='1',u==='2');return;
+   case 'branch':post(n,-1,1);return;
+   case 'skill':skill(d);break;
    case 'staff':chooseHero(d);return;
    case 'crew':assign(n);return;
    case 'pad':inspect(d,n);return;
@@ -756,5 +1221,5 @@ const W=(()=>{
  }
  const pendings=()=>[w().cast&&'W:pier',w().watch&&'W:defense'].filter(Boolean);
  const pending=()=>pendings()[0]||'';
- return {init,view,mounted,act,tick,pending,pendings}
+ return {init,migrate,view,mounted,act,tick,pending,pendings}
 })();

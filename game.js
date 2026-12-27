@@ -1,10 +1,12 @@
 const shortcuts=[
  ['W:pier','Pier',9],['T:shop','Market',8],['A:guild','Guild',2],['T:jobs','Jobs',11],['A:smith','Smithy',6],['A:yard','Yard',7],
+ ['G:home','Charter',13],['G:bells','Bells',10],['G:shelf','Shelf',23],['G:workshop','Works',6],['G:training','Study',7],['G:sea','Sea',1],
  ['W:defense','Watch',10],['build','Build',12],['W:guide','Fish log',13],['inn','Inn',5],['almanac','Calendar',4],['reports','Reports',11],['T:race','League',23]
 ];
 const label=s=>S.labels?'<span>'+s+'</span>':'';
 const shortNumber=v=>v>=100000?Math.floor(v/1000)+'k':num(v);
 function chrome(){
+ G.sync();
  const set=(id,html)=>{const el=$(id);if(el.contentKey!==html){el.innerHTML=html;el.contentKey=html}};
  root.classList.toggle('big',S.large);root.classList.toggle('labels',S.labels);
  root.classList.toggle('opening',!S.flags.started);
@@ -38,7 +40,7 @@ function action(cmd){
   }
   return
  }
- const mod=({A,W,T})[cmd.split(':')[0]]||World;mod.act(cmd)
+ const mod=({A,W,T,G:Chronicle})[cmd.split(':')[0]]||World;mod.act(cmd)
 }
 let held=null,blockClick=false;
 document.addEventListener('pointerdown',e=>{
@@ -54,12 +56,17 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&page!=='town'&&S.flags.started)back()});
 function paused(){return [ ...W.pendings?.()||[W.pending()], ...T.pendings?.()||[T.pending()] ].filter(Boolean)}
+function upgrade(){
+ for(const mod of [A,W,T,G])mod.migrate?.();
+}
 function boot(){
  let data;
  try{data=JSON.parse(localStorage.getItem(key))}catch{}
  if(!data?.S){fresh();page='intro'}
  else{
   S=data.S;page=data.page;trail=data.trail;
+  upgrade();
+  if(data.stamp)G.offline((Date.now()-data.stamp)/1000);
   if(S.flags.started){
    const manual=[0,1].find(i=>A.status(i).manual&&A.status(i).busy);
    const queue=paused();if(manual!=null)queue.push("A:fight:"+manual);
@@ -69,7 +76,7 @@ function boot(){
    else if(!resume&&auto!=null&&S.start!=='last'){page=S.start==='town'?'town':'A:fight:'+auto;trail=page==='town'?[]:['town']}
   }
  }
- render();flush()
+ render();flush();Chronicle.welcome()
 }
 let since=0,accum=0,last=0;
 function frame(t){
@@ -77,15 +84,27 @@ function frame(t){
  const delta=last?Math.min(.2,(t-last)/1000):0;last=t;
  if(S.flags.started){
   accum+=delta;since+=delta;
-  while(accum>=1/30){for(const mod of [A,W,T,World])mod.tick?.(1/30);accum-=1/30}
-  if(since>=.5){since=0;chrome();flush();score()}
+  while(accum>=1/30){for(const mod of [A,W,T,World,G])mod.tick?.(1/30);accum-=1/30}
+  if(since>=.5){since=0;chrome();Chronicle.timers();flush();score()}
  }else if(pendingSave)flush();
  frameID=requestAnimationFrame(frame)
 }
 let frameID;
-function resume(){last=0;cancelAnimationFrame(frameID);if(!document.hidden)frameID=requestAnimationFrame(frame)}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){flush();ctx?.suspend();score()}else{ctx?.resume();score();resume()}});
-addEventListener('pagehide',flush);addEventListener('pageshow',resume);
+function suspend(){
+ hiddenSince||=Date.now();flush();cancelAnimationFrame(frameID);last=0;ctx?.suspend();track?.pause();track=null
+}
+function resume(){
+ if(document.hidden)return;
+ last=0;cancelAnimationFrame(frameID);
+ if(hiddenSince&&S){
+  const seconds=(Date.now()-hiddenSince)/1000;hiddenSince=0;
+  G.offline(seconds);
+  if(seconds>=1){render();flush();Chronicle.welcome()}
+ }
+ ctx?.resume();score();frameID=requestAnimationFrame(frame)
+}
+document.addEventListener('visibilitychange',()=>document.hidden?suspend():resume());
+addEventListener('pagehide',suspend);addEventListener('pageshow',resume);
 let audioStarted=false,track;
 function score(){
  const fight=/^A:fight:/.test(page)&&A.status(+page.slice(-1)).busy;
@@ -142,7 +161,7 @@ function validateSave(raw){
    Array.isArray(h.learned)&&Array.isArray(h.bag)&&h.rules.every(r=>ints(r,3))&&
    ['Apprentice','Knight','Medic','Ranger','Cook','Mage'].includes(h.job)));
  check(d.a.plans.every(p=>p&&Array.isArray(p.ids)&&p.ids.every(id=>ids.has(id))&&d.a.stats[p.route]));
- check(d.a.list.every(p=>!p||p.units.length>0&&p.units.every(u=>ids.has(u.id))&&Array.isArray(p.foes)&&Array.isArray(p.log)));
+ check(d.a.list.every(p=>!p||p.units.length>0&&p.units.every(u=>ids.has(u.id))&&(Array.isArray(p.foes)||p.pause==='camp')&&Array.isArray(p.log)));
  check(ints(d.w.up,4)&&ints(d.w.counts,18)&&ints(d.w.medals,4)&&ints(d.w.expert,4));
  check(!d.w.cast||Array.isArray(d.w.cast.school)&&Array.isArray(d.w.cast.rings));
  check(!d.w.watch||Array.isArray(d.w.watch.enemy)&&d.w.watch.posts&&Array.isArray(d.w.watch.shots));
@@ -150,12 +169,23 @@ function validateSave(raw){
  check(d.plots.length<=9&&d.plots.every(l=>!l||d.built.includes(l.key))&&d.built.includes('guild'));
  const original=S;
  try{
-  S=d;
+  S=d;upgrade();validateExpansion(d);
   for(const i of [0,1])A.status(i);
   paused();
   for(let i=0;i<6;i++)A.open(i);
  }finally{S=original}
  return d
+}
+function validateExpansion(d){
+ const g=d.g;
+ function check(ok){if(!ok)throw Error('Incompatible guild data')}
+ check(Array.isArray(g.bells)&&g.bells.every(k=>G.bells.some(b=>b[0]===k))&&Array.isArray(g.ring)&&g.ring.every(k=>g.bells.includes(k)));
+ check(Array.isArray(g.ports)&&g.ports.length===6&&g.ports.every(p=>Number.isInteger(p.wins)&&p.wins>=0)&&g.picks.length===2);
+ check(g.gear.every(n=>G.artifacts[n])&&g.artifacts.every(n=>G.artifacts[n]));
+ check(g.study.every(t=>G.heroes(t.id)&&t.left>0)&&g.works.every(t=>G.recipe(t.i)&&t.left>0));
+ check(!g.freight||g.freight.ids.every(n=>G.islands[n]));
+ check(g.shelf&&Object.keys(g.shelf).every(k=>G.treasures.some(t=>t.key===k)));
+ check(!g.morning||Array.isArray(g.morning.events)&&g.morning.events.every(x=>!x.link||/^[a-zA-Z0-9:]+$/.test(x.link)));
 }
 function recover(){
  try{
