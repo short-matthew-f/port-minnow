@@ -1,0 +1,30 @@
+.trPane{overflow-wrap:anywhere}
+.trPane .card>*+*,.trPane>.wide+.wide{margin-top:6px}
+.trOffer{justify-content:flex-start;text-align:left}
+.trPane .trThree{grid-template-columns:repeat(3,minmax(0,1fr))}
+.trThree button{padding:5px 2px;font-size:13px}
+.trNum{font:600 15px Mono,monospace;min-width:3ch;text-align:center}
+.trStand{display:flex;align-items:end;justify-content:space-between;min-height:clamp(65px,14dvh,115px);background:var(--shore) center 52%/126% auto;border-radius:4px;margin-bottom:7px;padding:6px}
+.trStand>div{display:flex;align-items:center;gap:6px;padding:3px 9px;background:#11243cf2;box-shadow:0 0 0 1px #ffe6ad;border-radius:4px}
+.trArena{display:block;width:100%;height:auto;border-radius:3px}
+.trScore{justify-content:space-between;padding:5px 6px;margin-bottom:4px;background:#0b1e30;color:#ffcd70}
+.trScore b+b{color:#59ebdd}
+.trScore b+b+b{color:#ffabc2}
+.trLane{min-height:68px}
+.trLane b{font-size:20px;display:inline-block;margin:2px 0}
+.trLane0{background:#166c85}
+.trLane1{background:#714739}
+.trLane2{background:#22634f}
+@media(prefers-reduced-motion:no-preference){.trSnail{animation:trCrawl .85s ease infinite alternate}.trSnail:nth-of-type(2){animation-delay:-.25s}.trSnail:nth-of-type(3){animation-delay:-.55s}@keyframes trCrawl{to{translate:2px -1px}}}
+@media(max-height:650px) and (orientation:portrait){.trArena{max-height:134px}.trPane:has(.trArena){font-size:12px}.trLane{min-height:58px}}
+@media(orientation:landscape) and (max-height:600px){.trPane:has(.trArena){display:grid;grid-template-columns:1fr 1fr;gap:6px}.trArena{grid-column:1}.trBoard,.trScore+.card{grid-column:2;grid-row:1/3}.trScore{grid-column:1;font-size:11px;align-self:start}}
+.trAwning{height:20px;background:repeating-linear-gradient(90deg,#fa5548 0 20px,#fff3d5 20px 40px);box-shadow:inset 0 -5px #70263955,inset 0 3px #ffe39066,0 4px #0b192c;border-radius:2px 2px 8px 8px;margin-bottom:10px}
+.trArena{overflow:hidden}
+@media(max-height:650px) and (orientation:portrait){.trArena{width:min(100%,226px);margin:auto}.trScore{font-size:12px}}
+@media(orientation:landscape) and (max-height:600px){
+ .trPane:has(.trArena){grid-template-rows:auto minmax(0,1fr);align-items:start}
+ .trArena{max-height:calc(var(--h) - 175px)}
+ .trScore{padding:4px 2px;gap:1px}
+ .trBoard{font-size:12px}
+ .trBoard p{margin:4px 0}
+}

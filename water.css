@@ -1,0 +1,39 @@
+.w-game .w-main{display:flex;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#122e46;container-type:size}
+.w-graph{width:min(100%,91cqh - 79px);aspect-ratio:300/322;position:relative;flex:none}
+.w-coast{width:min(100%,91cqh - 90px)}
+.w-graph canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+.w-graph #w-lure{cursor:crosshair}
+.w-tank{border:2px solid #0c1b2d;position:relative;margin-bottom:4px;border-radius:5px;overflow:hidden}
+.w-tank canvas{display:block;width:100%;image-rendering:pixelated}
+.w-tank strong{position:absolute;bottom:0;left:0;right:0;text-align:center;color:#ffdd84;padding:4px;background:#081933da}
+.w-controls{width:100%;padding:0 5px 4px}
+.w-controls .row{gap:4px;margin-top:4px}
+.w-data{padding:3px 2px;display:flex;justify-content:space-around;color:#a2eae2;font-size:13px}
+.w-note{text-align:center;font-size:12px;font-weight:650;color:#ffe4ab}
+.w-left{justify-content:flex-start;gap:14px;text-align:left;line-height:1.4}
+button.w-pad{transform:translate(-50%,-50%);min-height:0;min-width:0;width:16%;height:15%;background:transparent;border:none;box-shadow:none;padding:0;position:absolute}
+button.w-pad:active{background:#bae9ff42}
+@media (orientation:landscape) and (max-height:620px){
+ .w-game .w-main{flex-direction:row}
+ .w-graph,.w-coast{width:min(56%,91cqh)}
+ .w-controls{width:44%}
+ .w-controls .row,.w-data{flex-wrap:wrap;justify-content:center;gap:5px}
+}
+.w-game .w-main{background:var(--shore) center/cover;isolation:isolate;position:relative;gap:0}
+.w-main::before{content:"";position:absolute;inset:0;background:#08183564;z-index:-1}
+.w-main .w-graph{outline:2px solid #e7cd82}
+.w-controls{background:#102841;border-top:2px solid #d8be7c}
+.w-fishing .w-main{justify-content:end}
+.w-fishing .w-main::before{background:none}
+.w-fishing .w-main{background-position:50% 40%}
+.w-fishing .w-main .w-graph{outline-color:#b1e9f2}
+.w-defense .w-main{background-position:50% 55%}
+@media (orientation:landscape) and (max-height:620px){
+ .w-game .w-main{justify-content:center;gap:3px}
+ .w-controls .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .w-fishing .w-controls .row button:last-child{grid-column:1/-1}
+ .w-controls{border:0;padding:4px;font-size:12px;height:100%;display:flex;flex-direction:column;justify-content:center}
+ .w-data{font-size:12px}
+}
+.w-club summary{color:var(--sun);font-weight:800;cursor:pointer;min-height:44px;padding-top:10px}
+.w-pad:focus-visible{outline:2px solid white;outline-offset:-3px}

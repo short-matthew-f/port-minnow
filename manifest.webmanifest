@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Port Minnow",
+  "short_name": "Port Minnow",
+  "description": "Raise a guild, recover a missing bell and fish the waters of Port Minnow.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#152d46",
+  "theme_color": "#152d46",
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

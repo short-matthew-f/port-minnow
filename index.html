@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#152d46">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Port Minnow">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="description" content="Raise a guild, recover a missing bell and fish the waters of Port Minnow.">
+<title>Port Minnow</title>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="adventure.css">
+<link rel="stylesheet" href="water.css">
+<link rel="stylesheet" href="trade.css">
+</head>
+<body>
+<main id="app">
+ <header id="hud"></header>
+ <div id="view"></div>
+ <aside id="teams"></aside>
+ <nav id="tabs"></nav>
+ <div role="status" id="toast"></div>
+</main>
+<dialog id="modal" aria-labelledby="heading"></dialog>
+<audio id="harborSong" loop preload="none" src="harbor.mp3"></audio>
+<audio id="battleSong" loop preload="none" src="battle.mp3"></audio>
+<script src="core.js"></script>
+<script src="villages.js"></script>
+<script src="world.js"></script>
+<script src="adventure.js"></script>
+<script src="water.js"></script>
+<script src="trade.js"></script>
+<script src="game.js"></script>
+<script src="updates.js"></script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+const shortcuts=[
+ ['W:pier','Pier',9],['T:shop','Market',8],['A:guild','Guild',2],['T:jobs','Jobs',11],['A:smith','Smithy',6],['A:yard','Yard',7],
+ ['W:defense','Watch',10],['build','Build',12],['W:guide','Fish log',13],['inn','Inn',5],['almanac','Calendar',4],['reports','Reports',11],['T:race','League',23]
+];
+const label=s=>S.labels?'<span>'+s+'</span>':'';
+const shortNumber=v=>v>=100000?Math.floor(v/1000)+'k':num(v);
+function chrome(){
+ const set=(id,html)=>{const el=$(id);if(el.contentKey!==html){el.innerHTML=html;el.contentKey=html}};
+ root.classList.toggle('big',S.large);root.classList.toggle('labels',S.labels);
+ root.classList.toggle('opening',!S.flags.started);
+ set('#hud',b('go:help',face(0),-1,'clear',false,'Founder and quest')+
+ ['gold','wood','ore'].map((k,i)=>b('go:bag',shortNumber(S[k]),19-i,'amount clear',false,num(S[k])+' '+k)).join('')+
+ b('go:settings','',14,'clear',false,'Settings'));
+ const teams=[0,1].map(i=>{
+  const s=A.status(i),name=s.label||'Party '+(i+1),looking=page==='A:fight:'+i;
+  return b('party:'+i,face(s.face??0)+'<div class="grow"><div class="line"><span>'+esc(name)+'</span><span class="gold">'+(s.waiting?'! ':s.busy&&!s.manual?'▶ ':'')+(s.busy?s.wave+'/'+s.total:'+')+'</span></div>'+bar(s.hp,s.max,s.hp*3<s.max?'#ff9369':'#60e9b5')+'</div>',-1,'party'+(looking||s.waiting?' on':''),false,(looking?'Return from ':'Open ')+name+' · party '+(i+1))
+ }).join('');
+ set('#teams',teams+S.favorites.map((p,i)=>{
+  const [dest,text,icon]=shortcuts.find(s=>s[0]===p)||shortcuts[i];
+  return b('go:'+dest,label(text),icon,'favorite clear',false,text)
+ }).join(''));
+ set('#tabs',[['town','Town'],['map','Map'],['A:heroes','Heroes'],['bag','Bag'],['more','More']].map(([p,t],i)=>b('go:'+p,label(t)+(i===4&&S.unread?'<i class="badge">'+Math.min(99,S.unread)+'</i>':''),i,'clear'+(page===p?' chosen':''),false,t)).join(''))
+}
+function action(cmd){
+ if(cmd==='back'){back();return}
+ if(cmd==='close'){closePop();return}
+ if(cmd==='home'){go('town');return}
+ if(cmd.startsWith('go:')){go(cmd.slice(3));return}
+ if(cmd.startsWith('party:')){
+  const dest='A:fight:'+cmd.slice(-1);
+  if(page===dest)back();
+  else {
+   // A portrait is a peek. Even if the fight is the previous stack entry,
+   // the next tap must land on the exact activity the player just left.
+   closePop();
+   if(!page.startsWith('A:fight:'))trail=[...trail.slice(-24),page];
+   page=dest;render();save()
+  }
+  return
+ }
+ const mod=({A,W,T})[cmd.split(':')[0]]||World;mod.act(cmd)
+}
+let held=null,blockClick=false;
+document.addEventListener('pointerdown',e=>{
+ clearTimeout(held);blockClick=false;
+ const el=e.target.closest('button[title]');if(!el)return;
+ held=setTimeout(()=>{blockClick=true;toast(el.title)},470)
+});
+for(const e of ['pointerup','pointercancel','pointermove'])document.addEventListener(e,ev=>{if(e!=='pointermove'||Math.abs(ev.movementX)+Math.abs(ev.movementY)>4)clearTimeout(held)},{passive:true});
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-do]');if(!el||el.disabled||e.defaultPrevented)return;
+ if(blockClick&&e.detail!==0){blockClick=false;return}
+ sound('tap');action(el.dataset.do);chrome();save();audioStarted=true;score()
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&page!=='town'&&S.flags.started)back()});
+function paused(){return [ ...W.pendings?.()||[W.pending()], ...T.pendings?.()||[T.pending()] ].filter(Boolean)}
+function boot(){
+ let data;
+ try{data=JSON.parse(localStorage.getItem(key))}catch{}
+ if(!data?.S){fresh();page='intro'}
+ else{
+  S=data.S;page=data.page;trail=data.trail;
+  if(S.flags.started){
+   const manual=[0,1].find(i=>A.status(i).manual&&A.status(i).busy);
+   const queue=paused();if(manual!=null)queue.push("A:fight:"+manual);
+   const resume=[page,...trail.slice().reverse()].find(p=>queue.includes(p))||queue[0];
+   const auto=[0,1].find(i=>A.status(i).busy);
+   if(resume&&page==='town'){trail=['town'];page=resume}
+   else if(!resume&&auto!=null&&S.start!=='last'){page=S.start==='town'?'town':'A:fight:'+auto;trail=page==='town'?[]:['town']}
+  }
+ }
+ render();flush()
+}
+let since=0,accum=0,last=0;
+function frame(t){
+ if(document.hidden){last=0;return}
+ const delta=last?Math.min(.2,(t-last)/1000):0;last=t;
+ if(S.flags.started){
+  accum+=delta;since+=delta;
+  while(accum>=1/30){for(const mod of [A,W,T,World])mod.tick?.(1/30);accum-=1/30}
+  if(since>=.5){since=0;chrome();flush();score()}
+ }else if(pendingSave)flush();
+ frameID=requestAnimationFrame(frame)
+}
+let frameID;
+function resume(){last=0;cancelAnimationFrame(frameID);if(!document.hidden)frameID=requestAnimationFrame(frame)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){flush();ctx?.suspend();score()}else{ctx?.resume();score();resume()}});
+addEventListener('pagehide',flush);addEventListener('pageshow',resume);
+let audioStarted=false,track;
+function score(){
+ const fight=/^A:fight:/.test(page)&&A.status(+page.slice(-1)).busy;
+ const next=(!document.hidden&&audioStarted&&S.music)?$(fight||page==='W:defense'&&S.w.watch?'#battleSong':'#harborSong'):null;
+ if(track===next)return;
+ track?.pause();track=next;
+ if(track)track.play().catch(()=>{if(next===track)track=null})
+}
+function backup(which){
+ if(which==='export'){
+  flush();
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({type:key,data:S})],{type:'application/json'}));
+  a.download='Port-Minnow-day-'+S.day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return
+ }
+ pop('Restore progress','<p>Choose a Port Minnow save you exported. Importing replaces the guild on this device.</p><input style="width:100%" id="loadfile" type="file" accept=".json,application/json"><div id="restoreResult"></div>');
+ $('#loadfile').onchange=async e=>{
+  try{
+   const file=e.target.files[0];if(!file||file.size>2000000)throw Error();
+   const data=validateSave(await file.text());
+   const dest=$('#restoreResult');if(!dest)return;
+   dest.innerHTML='<p>Day '+data.day+' · '+data.heroes.length+' heroes · '+num(data.gold)+' gold</p><button id="confirmRestore" class="primary wide">Replace current save</button>';
+   $('#confirmRestore').onclick=()=>{
+    try{
+     localStorage.setItem(key+'.previous',JSON.stringify({S,page,trail}));
+     localStorage.setItem(key,JSON.stringify({S:data,page:'town',trail:[]}));
+     S=data;page='town';trail=[];location.reload()
+    }catch{dest.textContent='Unable to write save. Your current guild is intact.'}
+   }
+  }catch{if($('#restoreResult'))$('#restoreResult').textContent='This file is not a compatible Port Minnow save.'}
+ }
+}
+function validateSave(raw){
+ const {type,data:d}=JSON.parse(raw,(k,v)=>{
+  if(['__proto__','constructor','prototype'].includes(k)||!/^[-a-zA-Z0-9_ :]*$/.test(k)||
+   typeof v==='string'&&(/[<>"`]/.test(v)||v.length>2500)||typeof v==='number'&&(!isFinite(v)||Math.abs(v)>1e12))throw Error();
+  return v
+ });
+ if(type!==key||!d.flags.started||!Array.isArray(d.heroes)||!d.heroes.length||d.heroes.length>50||
+    !d.heroes.every(h=>Number.isInteger(h.id)&&h.lv>=1&&h.lv<=99&&Array.isArray(h.rules))||
+    !['fish','rare','gold','ore','wood','lunch','shells','potions','day'].every(k=>Number.isSafeInteger(d[k])&&d[k]>=0)||
+    !['log','plots','built','weathers','crossings'].every(k=>Array.isArray(d[k]))||
+    d.favorites.length!==2||!d.favorites.every(k=>shortcuts.some(v=>v[0]===k))||
+    !Array.isArray(d.t.jobs)||!Array.isArray(d.w.counts)||d.a.list.length!==2||d.a.plans.length!==2||
+    !d.log.every(x=>!x.link||/^[a-zA-Z0-9:]+$/.test(x.link)))throw Error();
+ const ints=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isInteger(v)&&v>=0);
+ const ids=new Set(d.heroes.map(h=>h.id));
+ const check=ok=>{if(!ok)throw Error('Invalid save')};
+ check(ids.has(0)&&ids.size===d.heroes.length&&d.heroes.length<=45);
+ check(Number.isFinite(d.clock)&&d.clock>=0&&d.clock<360&&d.day>0);
+ check(Array.isArray(d.a.history)&&Array.isArray(d.a.list)&&Array.isArray(d.a.plans));
+ check(d.a.stats.length===6&&d.a.stats.every(s=>s&&Number.isInteger(s.win)&&s.win>=0));
+ check(d.heroes.every(h=>h.id>=0&&h.id<45&&h.name&&typeof h.name==='string'&&
+   Array.isArray(h.learned)&&Array.isArray(h.bag)&&h.rules.every(r=>ints(r,3))&&
+   ['Apprentice','Knight','Medic','Ranger','Cook','Mage'].includes(h.job)));
+ check(d.a.plans.every(p=>p&&Array.isArray(p.ids)&&p.ids.every(id=>ids.has(id))&&d.a.stats[p.route]));
+ check(d.a.list.every(p=>!p||p.units.length>0&&p.units.every(u=>ids.has(u.id))&&Array.isArray(p.foes)&&Array.isArray(p.log)));
+ check(ints(d.w.up,4)&&ints(d.w.counts,18)&&ints(d.w.medals,4)&&ints(d.w.expert,4));
+ check(!d.w.cast||Array.isArray(d.w.cast.school)&&Array.isArray(d.w.cast.rings));
+ check(!d.w.watch||Array.isArray(d.w.watch.enemy)&&d.w.watch.posts&&Array.isArray(d.w.watch.shots));
+ check(d.t.snails[d.t.starter]&&Array.isArray(d.t.snails)&&ints(d.t.wins,5)&&d.t.jobs.every(j=>j.crew.every(id=>ids.has(id))));
+ check(d.plots.length<=9&&d.plots.every(l=>!l||d.built.includes(l.key))&&d.built.includes('guild'));
+ const original=S;
+ try{
+  S=d;
+  for(const i of [0,1])A.status(i);
+  paused();
+  for(let i=0;i<6;i++)A.open(i);
+ }finally{S=original}
+ return d
+}
+function recover(){
+ try{
+  const previous=JSON.parse(localStorage.getItem(key+'.previous')||'null');
+  if(!previous?.S)return false;
+  validateSave(JSON.stringify({type:key,data:previous.S}));
+  localStorage.setItem(key,JSON.stringify(previous));location.reload();return true
+ }catch{return false}
+}
+try{boot();resume()}catch(error){
+ console.error(error);
+ if(!recover()){
+  root.innerHTML='<section class="panel"><div class="scroll">The save could not load. Your progress has been kept on this device.</div></section>';
+  S=null
+ }
+}
