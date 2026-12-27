@@ -240,3 +240,43 @@ let cancelIndex=-1;
 G.cancel=i=>{cancelIndex=i};
 tap('route:0:5','route:0:0');
 assert.equal(cancelIndex,0,'Changing off Reef clears the selected voyage');
+
+// The same trained party can leave one set of orders overnight. No call to
+// path or bossfight is made on its behalf by the test.
+{
+ const plan=g.plans[0];
+ delete plan.campOrder;
+ api.migrate();
+ assert.equal(plan.campOrder,0);
+ pip.lv=85;pip.rules=[[8,0,0]];plan.mode=2;plan.checkpoint=false;
+ const night=8*3600;
+ tap('launch:0');api.offline(night);
+ assert.equal(party().pause,'camp');
+ assert.equal(party().w,6);
+ tap('path:0:1');
+ const manual=structuredClone(party().units);
+ tap('recall:0');
+ plan.campOrder=2;
+ tap('launch:0');
+ for(let j=0;j<100&&party().w<6;j++)api.tick(2);
+ assert.equal(party().path,'cliff');
+ assert.deepEqual(party().units,manual,'Auto must give exactly the same refill');
+ api.offline(night);
+ assert.equal(party().done,'Victory');
+ for(const checkpoint of [false,true])for(const campOrder of [1,2]){
+  Object.assign(plan,{checkpoint,campOrder});
+  tap('launch:0');const serial=party().serial;
+  api.offline(night);api.offline(night);
+  assert.equal(party().serial,serial);
+  assert.equal(party().path,campOrder===1?'sand':'cliff');
+  assert.equal(party().done,'Victory')
+ }
+ plan.mode=1;tap('launch:0');assert.equal(party().pause,'camp');tap('recall:0');
+ Object.assign(plan,{mode:2,checkpoint:false,goal:6,campOrder:1});
+ assert.match(game.view('plan:0'),/requires the long path/);
+ plan.stop=1;tap('launch:0');api.offline(night);
+ assert.equal(party().done,'Returned at camp');
+ plan.stop=0;tap('route:0:1','launch:0');api.offline(night);
+ assert.equal(party().pause,'boss');
+ console.log('Eight-hour camp orders, refill, checkpoint, manual and new boss stops passed.')
+}

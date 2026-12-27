@@ -12,6 +12,10 @@ The tide is late and your first recruit has borrowed your shield. Teach Pip to f
 - The founder’s portrait opens your quest. The star opens activities and lets you change the two favorites beside the parties. Check Reports for waiting decisions and receipts.
 - The first bell brings back the ferry. The next crossing can be made four ways. Each one has its own rewards. You only need one.
 
+### Camp orders
+
+Set **Camp** in a party’s orders before departure. **Ask me** waits at the fork, including on existing saves. On Auto, **Short path** skips wave 7 and **Long path** takes all waves. Both automatically restore the party, even if you leave from the checkpoint or close the game. Use the long path to rescue Tansy or recover a relic. Whole route also requires a wave 1 start. An explicit return order still brings everyone home. First-time bosses wait for you. Only the current outing runs while you are away.
+
 ## The tide bells
 
 Open **Charter** in town after the first outing. More also links to the charter, the shelf and the Uncharted Sea.
@@ -35,7 +39,7 @@ Open **Charter** in town after the first outing. More also links to the charter,
 
 The game stores progress in local storage for the current browser. In Settings, export a backup before changing devices or adding the game to your Home Screen. Import it from Settings in the new installation. There is no account or cloud save.
 
-The Pages version installs for offline play after the first successful online load. To play full screen on iPhone, use Safari’s **Share → Add to Home Screen**. When you return, the game catches up on Auto expeditions, deliveries, drills, hatching, workshop orders and trade voyages that you started. No new activities start. Crews wait at camps, new bosses and unresolved decisions. The world clock, active minigames, market clerk and standing sales wait. You can pause all away work in Settings. Casts and battles at the watch also pause when you switch activities. The service worker stages new releases and refreshes in town.
+The Pages version installs for offline play after the first successful online load. To play full screen on iPhone, use Safari’s **Share → Add to Home Screen**. When you return, the game catches up on Auto expeditions, deliveries, drills, hatching, workshop orders and trade voyages that you started. No new activities start. Crews wait at new bosses and unresolved decisions. The world clock, active minigames, market clerk and standing sales wait. You can pause all away work in Settings. Casts and battles at the watch also pause when you switch activities. The service worker stages new releases and refreshes in town.
 
 ## Project
 
