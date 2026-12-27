@@ -464,7 +464,7 @@ function preview(id,rank,idle){
  card(title(t.name)+'<p>'+t.scene+'</p>'+
  grid(names.map((n,q)=>home('trail:'+id+':'+q,n+(won(id,q)?' ✓':''),-1,q===rank?'on':'',!open(id,q))).join(''))+
  '<p>'+note(rank===3?'Night watch · Three dangers.':rank>0?'Dangers · '+risks(id,rank,false).join(', '):'Clear each tier to unlock the next.')+'</p>'+
- grid([0,1].map(i=>action('chart:'+i+':'+id+':'+rank,i?'Gulls':'Port',2,'primary',!idle(i))).join(''))+
+ grid([0,1].map(i=>action('chart:'+i+':'+id+':'+rank,A.crews[i],2,'primary',!idle(i))).join(''))+
  note('Choose a free party. '+(stats?'Best wave '+stats.far+' · '+stats.win+' wins.':'No visits yet.')))+
  card(title(t.leader)+'<p>'+habit[0]+' · '+habit[1]+(t.boss?' '+styles[Math.floor(t.region/4)]:'')+'</p>'+note('Also here · '+ch.foes.map(x=>x.name).join(', ')))+
  card(title((data().secrets[id]?'★ ':'')+'Secret')+'<p>'+riddles[t.secret][0]+'</p>'+note('First discovery · '+(10+t.region*5)+' shells'))+

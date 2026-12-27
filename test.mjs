@@ -1,3 +1,4 @@
+import './interface-test.mjs';
 import './district-test.mjs';
 import './kit-test.mjs';
 import './atlas-test.mjs';

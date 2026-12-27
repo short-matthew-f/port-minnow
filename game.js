@@ -3,7 +3,7 @@ const shortcuts=[
  ['G:home','Charter',13],['G:bells','Bells',10],['G:shelf','Shelf',23],['G:workshop','Works',6],['G:training','Study',7],['G:sea','Sea',1],
  ['G:orders','Tide challenges',11],['G:tales','Letters',11],['G:crew','Legacy',13],['G:invest','Improve town',12],['G:morning','Last report',5],
  ['W:defense','Watch',10],['build','Build',12],['W:guide','Fish log',13],['inn','Inn',5],['almanac','Calendar',4],['reports','Reports',11],['T:race','League',23],
- ['A:atlas','Atlas',1],['P:home','Professions',7],['K:home','Armory',22],['D:home','East quay',12]
+ ['A:atlas','Atlas',1],['P:home','Professions',7],['K:home','Equipment',22],['D:home','East quay',12]
 ];
 const canPin=p=>(S.flags.outing||!['A:atlas','P:home','K:home','D:home'].includes(p))&&G.visible(p)&&(p!=='T:race'||S.flags.race);
 const label=s=>S.labels?'<span>'+s+'</span>':'';
@@ -55,12 +55,22 @@ for(const e of ['pointerup','pointercancel','pointermove'])document.addEventList
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-do]');if(!el||el.disabled||e.defaultPrevented)return;
  if(blockClick&&e.detail!==0){blockClick=false;return}
+ if(el.closest('#toast'))hush();
  Juice.tap(el);sound('tap');action(el.dataset.do);chrome();save();audioStarted=true;score()
 });
+// Tapping the dimmed area closes a dialog, the same as its ×. The press has to
+// start out there too, so a drag that slips off the dialog does not close it.
+let outside=false;
+const beyond=e=>{const r=modal.getBoundingClientRect();return e.target===modal&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
+modal.addEventListener?.('pointerdown',e=>{outside=beyond(e)});
+modal.addEventListener?.('click',e=>{if(outside&&beyond(e))closePop();outside=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&page!=='town'&&S.flags.started)back()});
 function paused(){return [ ...W.pendings?.()||[W.pending()], ...T.pendings?.()||[T.pending()] ].filter(Boolean)}
 function upgrade(){
  for(const mod of [A,W,T,G,Kit,P,District])mod.migrate?.();
+ // Names under icons are now on by default. Turn them on once for older saves,
+ // which never recorded a choice, then leave the switch alone.
+ if(!S.labelsSet){S.labelsSet=true;S.labels=true}
 }
 function boot(){
  let data;

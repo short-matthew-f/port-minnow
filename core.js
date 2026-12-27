@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s),modal=$('#modal'),root=$('#app'),view=$('#view');
 const key='minnow.guild.v1',num=n=>Math.floor(n).toLocaleString('en-US');
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
-let S,page='town',trail=[],lastPage='',pendingSave=false,saveFailed=false,tipTimer,ctx;
+let S,page='town',trail=[],lastPage='',spots={},returning=false,pendingSave=false,saveFailed=false,tipTimer,ctx;
 function ico(n,size=24){return '<i aria-hidden="true" class="pic" style="--size:'+size+'px;background-position:'+((n%5)*25)+'% '+(Math.floor(n/5)*25)+'%"></i>'}
 function face(n,size=32){return '<i aria-hidden="true" class="face" style="--size:'+size+'px;background-position:'+((n%4)*100/3)+'% '+(Math.floor(n/4)*100/3)+'%"></i>'}
 function b(action,text='',icon=-1,cssClasses='',disabled=false,title=''){
@@ -10,7 +10,8 @@ function b(action,text='',icon=-1,cssClasses='',disabled=false,title=''){
  return '<button type="button" data-do="'+esc(action)+'" class="'+cssClasses+'"'+(disabled?' disabled':'')+(title?' title="'+esc(title)+'" aria-label="'+esc(title)+'"':'')+'>'+(icon>=0?ico(icon):'')+text+'</button>'
 }
 function bar(v,max,color='#4cd9a0'){return '<div class="meter"><i style="width:'+Math.min(100,Math.max(0,100*v/(max||1)))+'%;background:'+color+'"></i></div>'}
-function head(title,icon=-1){return '<div class="bar">'+(icon>=0?ico(icon):'')+'<strong class="grow">'+title+'</strong>'+b('back','×',-1,'clear x',false,'Back')+'</div>'}
+// Pages go back with an arrow on the left. A × only ever closes or removes.
+function head(title,icon=-1){return '<div class="bar top">'+b('back','<i class="chevron"></i>',-1,'clear',false,'Back')+(icon>=0?ico(icon):'')+'<strong class="grow">'+title+'</strong></div>'}
 function panel(title,bodyHTML,icon=-1){return '<section class="panel">'+head(title,icon)+'<div class="scroll">'+bodyHTML+'</div></section>'}
 function pop(title,html){
  const y=modal.open?modal.querySelector('.scroll')?.scrollTop:0;
@@ -19,11 +20,16 @@ function pop(title,html){
  modal.querySelector('.scroll').scrollTop=y||0
 }
 function closePop(){if(modal.open)modal.close()}
-function toast(text){
+// Pass an action to offer a button, such as Undo. It stays long enough to read
+// and reach, and only that kind of note accepts taps.
+function toast(text,act='',name=''){
  if(G.away)return;
- let el=$('#toast');el.textContent=text;el.classList.add('visible');
- clearTimeout(tipTimer);tipTimer=setTimeout(()=>el.classList.remove('visible'),2400)
+ let el=$('#toast');
+ if(act)el.innerHTML='<span>'+esc(text)+'</span>'+b(act,name,-1,'mini primary');else el.textContent=text;
+ el.classList.toggle('offer',!!act);el.classList.add('visible');
+ clearTimeout(tipTimer);tipTimer=setTimeout(hush,act?8000:2400)
 }
+function hush(){const el=$('#toast');el.classList.remove('visible','offer');el.querySelector('button')?.remove()}
 function report(title,text,link=''){
  S.log.unshift({title,text,link,day:S.day});if(S.log.length>150)S.log.length=150;
  S.unread=Math.min(150,S.unread+1)
@@ -40,7 +46,7 @@ function sound(type='tap'){
  }catch{}
 }
 function fresh(){
- S={gold:15,wood:16,ore:8,fish:0,rare:0,shells:0,lunch:0,potions:2,heroes:[],built:['guild'],flags:{},weather:'Clear',weathers:['Clear'],day:1,clock:0,labels:false,large:false,log:[],unread:0,crossings:[],smokeLocation:'',favorites:['W:pier','T:shop'],start:'last',sound:true,music:true,plots:[],festival:0,seen:{},week:1};
+ S={gold:15,wood:16,ore:8,fish:0,rare:0,shells:0,lunch:0,potions:2,heroes:[],built:['guild'],flags:{},weather:'Clear',weathers:['Clear'],day:1,clock:0,labels:true,labelsSet:true,large:false,log:[],unread:0,crossings:[],smokeLocation:'',favorites:['W:pier','T:shop'],start:'last',sound:true,music:true,plots:[],festival:0,seen:{},week:1};
  for(const mod of [A,W,T])mod.init();
  G.migrate();Kit.init();P.init();District.migrate()
 }
@@ -67,13 +73,17 @@ function busy(){return page!=='town'||modal.open||!S.flags.started}
 function moduleFor(){return ({A,W,T,G:Chronicle,P,K:Kit,D:District})[page.split(':')[0]]||World}
 function go(next){
  if(!next)return;closePop();
- if(next!==page){if(next==='town')trail=[];else if(trail.at(-1)===next)trail.pop();else trail=[...trail.slice(-24),page];page=next}
+ if(next!==page){if(next==='town')trail=[];else if(trail.at(-1)===next){trail.pop();returning=true}else trail=[...trail.slice(-24),page];page=next}
  render();save()
 }
-function back(){closePop();page=trail.pop()||'town';render();save()}
+function back(){closePop();page=trail.pop()||'town';returning=true;render();save()}
 function render(){
  Juice.before();
- const same=lastPage===page,y=same?view.querySelector('.scroll')?.scrollTop:0;
+ // Redraws keep their place. Going back returns to where you left that page.
+ const old=view.querySelector('.scroll')?.scrollTop||0;
+ if(lastPage)spots[lastPage]=old;
+ const y=lastPage===page?old:returning?spots[page]:0;
+ returning=false;
  const mod=moduleFor();
  view.innerHTML=mod.view();
  lastPage=page;

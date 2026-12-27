@@ -1,4 +1,23 @@
-# Port Minnow · The school atlas
+# Port Minnow · Touch and layout
+
+A pass over every screen for reading, reaching and undoing. No income, damage, drop or difficulty numbers changed.
+
+- **Names under icons** are on by default. Existing guilds get them once. Aa in town and Settings still switch them off.
+- **Notes** moved from the bottom of the screen to the title bar, where they cover no combat or watch buttons.
+- **Party setup** fits who goes, where and Depart on the first screen. Tap a seat to add or swap a hero.
+- **Undo** follows removing a rule, copying Pip’s program, teaching the party and loading a saved program.
+- **Back** is an arrow on the left and returns to the spot you left. × now only closes or removes. Tapping outside a dialog closes it.
+- **Combat** shows each foe’s next attack with its name and health, letters for twins and health numbers for the whole party.
+- **Fishing** raises the hook above your fingertip while you drag.
+- **Names** no longer overlap: Smithy gear, Equipment and Armory are three different things, and the Port party is now the Terns.
+- **Smaller fixes:** guild log entries open with one tap anywhere, race buttons are at least 44 px high, stacked buttons have gaps, and hero health is a whole number.
+- **iPhone Home Screen** sizing no longer relies on `100dvh`, dropdowns no longer trigger zoom, and Settings has a Screen line for checking sizes.
+
+`interface-test.mjs` covers back, labels, undo, party seats, combat labels and the hook. No existing test changed. About 165 screens per test save were scanned in Chromium at 390 × 844 and 320 × 568, with fights, casts, watches and races in landscape too, and saves from the previous version opened intact. Safari and a physical iPhone were not available.
+
+Rejected: a confirmation before every rule change, attack labels floating over sprites, and a full roster below the party orders. The README explains why.
+
+## Earlier · The school atlas
 
 [Play the update](https://short-matthew-f.github.io/port-minnow/) · [Guide](README.md) · [Background artwork and sound](ART.md)
 

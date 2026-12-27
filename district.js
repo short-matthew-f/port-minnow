@@ -57,7 +57,7 @@ const District=(()=>{
  function banner(){
   const a=Atlas.progress();
   return '<div class="d-links">'+nav('A:atlas','<span class="grow">School atlas · '+a.cleared+'/'+a.total+'<br>'+muted('Next · '+a.name)+'</span>',1,'wide')+
-   '<div class="d-picks">'+nav('K:home','Armory',22,'vertical')+nav('P:home','Professions',7,'vertical')+nav('D:home','East quay',12,'vertical')+'</div></div>'
+   '<div class="d-picks">'+nav('K:home','Equipment',22,'vertical')+nav('P:home','Professions',7,'vertical')+nav('D:home','East quay',12,'vertical')+'</div></div>'
  }
  const total=()=>state().levels.reduce((n,v)=>n+v,0);
  const skyline=()=>'<div class="d-sky"><canvas id="quay" width="200" height="83" aria-label="East quay buildings"></canvas><b>East quay · '+total()+'/35</b></div>';
@@ -65,13 +65,13 @@ const District=(()=>{
   const s=state(),a=Atlas.progress();
   return panel('Beyond the ferry',skyline()+
    grid(nav('D:build','Build',12,'primary')+nav('D:study','Apprentices · '+s.lessons.length,7))+
-   '<h3>Guild work</h3>'+card(grid([0,1].map((i)=>nav('D:orders:'+i,(i?'Gulls':'Port')+(s.orders[i]?' · '+s.orders[i].left:' orders'),11)).join(''))+
+   '<h3>Guild work</h3>'+card(grid([0,1].map((i)=>nav('D:orders:'+i,A.crews[i]+(s.orders[i]?' · '+s.orders[i].left:' orders'),11)).join(''))+
    '<p>'+muted('Dispatch a trained party while you play. Reserve a bunk for longer lessons while you’re away.')+'</p>')+
    card('<h3 class="gold">The missing pages</h3>'+bar(learned(),12)+
     '<p>'+(a.cleared>=9?'Revisit cleared chapters with a different party or a harder crossing.':'Finish Breadwind Bay in the school atlas to find the first page.')+'</p>'+
     grid(nav('A:atlas','Atlas · '+a.stars+'/432',1)+nav('D:pages','Pages · '+learned()+'/12',13)))+
    (G.known('sky')?nav('D:houses','Teaching families · Gen '+S.g.generation,2,'wide'):'')+
-   '<h3>Local services</h3>'+grid(nav('K:home','Armory',22)+nav('P:home','Professions',7)+nav('build','Town works',12)+nav('G:invest','Improve town',12)),12)
+   '<h3>Local services</h3>'+grid(nav('K:home','Equipment',22)+nav('P:home','Professions',7)+nav('build','Town works',12)+nav('G:invest','Improve town',12)),12)
  }
  function price(i){
   const n=lv(i),factor=[1,3,9,24,60][n];
@@ -206,7 +206,7 @@ const District=(()=>{
  }
  function orders(i){
   const o=state().orders[i],q=S.a.plans[i],note=ready(i),name=Atlas.trails[q.chart]?.name||A.routes[q.route];
-  return panel((i?'Gulls':'Port')+' · Dispatch',card('<h3 class="gold">'+esc(name)+'</h3>'+
+  return panel(A.crews[i]+' · Dispatch',card('<h3 class="gold">'+esc(name)+'</h3>'+
     '<p>Repeat a cleared route while the game is open. Stop on a loss, an order change or leaving the app. Only the current trip can finish while away.</p>'+
     (o?'<b>'+goals[o.goal]+' · '+o.left+' trips left</b><p>Food budget remaining · '+o.food+'</p>'+b('D:stop:'+i,'Stop after this trip',-1,'wide bad'):
      '<p>'+muted(state().logs[i]||'Launch a full set or stop early at a goal.')+'</p>'+
@@ -219,7 +219,7 @@ const District=(()=>{
  function stop(i,reason='Order cancelled'){
   const s=S?.d;if(!s?.orders[i])return;
   const o=s.orders[i];s.logs[i]=reason+' · '+o.wins+' repeat wins.';
-  s.orders[i]=live[i]=null;report('Dispatch · '+(i?'Gulls':'Port'),s.logs[i],'D:orders:'+i)
+  s.orders[i]=live[i]=null;report('Dispatch · '+A.crews[i],s.logs[i],'D:orders:'+i)
  }
  function suspend(){for(const i of [0,1])stop(i,'Dispatch ended on leaving the app')}
  function run(i,o){
