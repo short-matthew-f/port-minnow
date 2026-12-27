@@ -201,7 +201,7 @@ const objectiveDetail=['','Win without drinking a potion.','Block three pounces 
 const prizeFor=(r,goal)=>(28+r*30)*(goal>=6?2:1);
 const objectiveMet=p=>[false,p.pots===0,p.blocks>=3,!p.fallen,!p.usedAuto,!p.skipped&&p.path==='cliff',p.relic,p.units.length===2,p.linkFinish][p.goal||0];
 const traits={
- swarm:'Extra foes in small packs. Open with Arc.',
+ swarm:'Small packs gain a half-health flier. Open with Arc.',
  armor:'Thick armor. Flare or Breaker can pierce it.',
  drain:'Heavy hits steal 3 MP. Guard the windup.',
  rage:'Each pounce makes the next hit stronger.',
@@ -302,7 +302,8 @@ function spawn(p){
  const forms=['slime','ram','wing','crab','dragon','slime'];
  let keys=fin?[body[p.voyage?.id]||forms[r]]:["crab"];
  if(!elite)keys=[['slime'],['slime'],['slime','slime'],['crab','slime'],[],['wing','wing'],cliff?['wing','crab']:['slime','slime','slime'],cliff?['slime','wing']:['slime','slime','slime'],['crab','wing','slime']][w-1];
- if(!elite&&habit(p,'swarm')&&keys.length<3)keys.push('wing');
+ const extraWing=!elite&&habit(p,'swarm')&&keys.length<3;
+ if(extraWing)keys.push('wing');
  if(p.voyage&&!elite)keys[0]=body[p.voyage.id];
  const relic=p.goal===6&&cliff&&w===8;
  if(relic)keys[0]='ram';
@@ -312,6 +313,7 @@ function spawn(p){
   ({slime:['Slime','Pebble','Dewdrop','Foam','Meteor','Pearl'],wing:['Gull','Finch','Hornet','Ray','Kite','Harpy'],crab:['Crab','Claw','Weevil','Guard','Husk','Lobster']})[key][r];
   let max=(r===5?p.depth%3*(fin?12:2):0)+(fin?42:mid?21:w<=2?8:w===3?5:key==='crab'?9:key==='wing'?7:8)+(fin?18:mid?10:2)*v+Math.round((fin?5.7:mid?1.8:.36)*v*v);
   max=Math.round(max*(1+Math.min(3,r)*0.25)*(relic&&!j?2:1));
+  if(extraWing&&j===keys.length-1)max=Math.ceil(max/2);
   return {key,name,hp:max,max,arm:(key==='crab'&&w!==5?1:0)+(habit(p,'armor')?3:0),dmg:(elite?5:w===1?2:w<=3?3:key==='crab'?5:w===8&&!cliff?5:4)+v+Math.floor(v*0.9)+r,
    clock:w===2||fin?1:j,heavy:false}
  });

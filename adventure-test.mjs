@@ -283,14 +283,16 @@ assert.equal(cancelIndex,0,'Changing off Reef clears the selected voyage');
 
 // Replay the same full outings twice, spending only the opening purse and what
 // the party actually earns. No camp shortcuts, minigames, supplies or boosts.
-function routeCheck(taught){
+const islandList=Function(readFileSync(new URL('guild.js',import.meta.url),'utf8')+';return G.islands')();
+function routeCheck(taught,sail=false){
+ let destination=null;
  const s={heroes:[],flags:{},crossings:[],gold:15,ore:8,wood:16,built:['guild'],lunch:0,potions:2,shells:0};
- const api=Function('S',`
+ const api=Function('S','G',`
   const no=()=>{},modal={open:false},toast=no,report=no,sound=no,go=no,closePop=no,render=no,save=no,chrome=no;
   const cross=x=>{S.crossings.push(x);S.flags.hill=true},page='town';
   ${src}
   return A
- `)(s);
+ `)(s,{voyage:()=>destination});
  const input=(...buttons)=>buttons.forEach(x=>api.act('A:'+x));
  api.init();api.start();
  const a=s.a,plan=a.plans[0],counts=[];
@@ -329,6 +331,14 @@ function routeCheck(taught){
    assert.deepEqual(s.heroes.map(h=>h.job),['Knight','Medic','Mage']);
    for(const h of s.heroes)h.rules=structuredClone(tactics[h.id])
   }
+  if(r===5&&sail){
+   const attempts=[];
+   for(const island of islandList){
+    destination=island;
+    attempts.push(clear(5,island.id===0?10:6))
+   }
+   return attempts
+  }
   counts.push(clear(r,taught?6:12))
  }
  return counts
@@ -336,3 +346,7 @@ function routeCheck(taught){
 const coached=routeCheck(true),starting=routeCheck(false);
 for(const r of [3,4])assert.ok(starting[r]>=2*coached[r],A.routes[r]+' should reward better tactics');
 console.log('Attempts by route · taught '+coached.join('/')+' · defaults '+starting.join('/'));
+
+const islands=routeCheck(true,true);
+assert.equal(islands.length,6);
+console.log('Fresh from Peak · island attempts '+islands.join('/'));

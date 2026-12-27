@@ -57,3 +57,5 @@ Town, battle scenery, portrait and icon assets come from the supplied Port Minno
 ### Route balance
 
 Sunken Keep sets the difficulty baseline. Starfall Peak and the Reef now follow it by one strength step each, so leveling through a sudden jump is no longer the main route to victory. The route test compares starting tactics with a Knight, Medic and Mage taught to guard heavy hits first, using only expedition purchases. The older checkpoint run remains a separate check.
+
+The swarm tide adds a half-health flier to small packs. Only the extra flier is weaker. This gives a crew arriving straight from the Peak a fair chance at Marigold Cay without rearranging the islands in saved games.
