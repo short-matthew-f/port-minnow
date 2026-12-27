@@ -57,3 +57,16 @@ button.a-fallen{filter:grayscale(1);opacity:.6}
 .a-branches small{display:block;margin-bottom:6px}
 .a-line{display:block;margin-top:6px}
 .a-console>.wide{height:36px;min-height:36px}
+
+/* The atlas uses the same window and scroll region as the other guild desks. */
+.atlas-cover{position:relative;border:2px solid #071d2f;overflow:hidden;border-radius:5px;margin-bottom:8px}
+.atlas-cover canvas{display:block;width:100%;max-height:clamp(105px,23dvh,205px);object-fit:cover;image-rendering:pixelated}
+.atlas-cover b{position:absolute;bottom:8px;left:8px;max-width:calc(100% - 16px);background:#10243de8;padding:6px 10px;border:1px solid #fcdd91;border-radius:3px;color:#fff0c5;text-shadow:0 2px #0e1626}
+button.atlas-row{gap:10px;min-height:58px;text-align:left;line-height:1.25;margin-bottom:6px}
+.atlas-row small{display:block;margin-top:3px}
+.atlas-row.primary small{color:#5c4317}
+.atlas-swatch{width:16px;height:23px;border:2px solid #0d2033;box-shadow:inset 4px 0 #fff5}
+.a-pill{color:var(--sun);padding:4px 6px;font-size:12px;white-space:nowrap;background:#091e32;border-radius:4px}
+.a-console>.row:first-child>.grow{flex:1 1 0}
+.a-console>.row:first-child small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.a-moves:has(button:nth-child(5)) button{font-size:clamp(10px,3.1cqw,14px);padding-inline:0}

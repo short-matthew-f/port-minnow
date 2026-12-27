@@ -33,6 +33,8 @@ function sound(type='tap'){
  try{
   ctx??=new(window.AudioContext||window.webkitAudioContext)();
   if(ctx.state==='suspended')ctx.resume();
+  Juice.prime();
+  if(Juice.turning&&['hit','win'].includes(type))return;
   const t=ctx.currentTime,o=ctx.createOscillator(),a=ctx.createGain(),[f,g,l]=({tap:[600,450,.042],win:[630,1470,.25],hit:[188,45,.13],coin:[1170,1730,.135],bad:[220,100,.24]})[type]||[420,360,.08];
   o.type=type==='hit'?'sawtooth':'square';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(g,t+l*.8);a.gain.setValueAtTime(.023,t);a.gain.exponentialRampToValueAtTime(.0001,t+l);o.connect(a).connect(ctx.destination);o.start();o.stop(t+l)
  }catch{}
@@ -40,7 +42,7 @@ function sound(type='tap'){
 function fresh(){
  S={gold:15,wood:16,ore:8,fish:0,rare:0,shells:0,lunch:0,potions:2,heroes:[],built:['guild'],flags:{},weather:'Clear',weathers:['Clear'],day:1,clock:0,labels:false,large:false,log:[],unread:0,crossings:[],smokeLocation:'',favorites:['W:pier','T:shop'],start:'last',sound:true,music:true,plots:[],festival:0,seen:{},week:1};
  for(const mod of [A,W,T])mod.init();
- G.migrate()
+ G.migrate();Kit.init();P.init();District.migrate()
 }
 function save(){
  pendingSave=true
@@ -62,7 +64,7 @@ function cross(method){
  sound('win');save()
 }
 function busy(){return page!=='town'||modal.open||!S.flags.started}
-function moduleFor(){return ({A,W,T,G:Chronicle})[page.split(':')[0]]||World}
+function moduleFor(){return ({A,W,T,G:Chronicle,P,K:Kit,D:District})[page.split(':')[0]]||World}
 function go(next){
  if(!next)return;closePop();
  if(next!==page){if(next==='town')trail=[];else if(trail.at(-1)===next)trail.pop();else trail=[...trail.slice(-24),page];page=next}
@@ -70,10 +72,11 @@ function go(next){
 }
 function back(){closePop();page=trail.pop()||'town';render();save()}
 function render(){
+ Juice.before();
  const same=lastPage===page,y=same?view.querySelector('.scroll')?.scrollTop:0;
  const mod=moduleFor();
  view.innerHTML=mod.view();
  lastPage=page;
  if(y&&view.querySelector('.scroll'))view.querySelector('.scroll').scrollTop=y;
- chrome();mod.mounted?.()
+ chrome();mod.mounted?.();Juice.mounted()
 }

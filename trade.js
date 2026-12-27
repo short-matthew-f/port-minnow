@@ -1,15 +1,23 @@
 // Port Minnow's contracts, open market and the odd habits of Hillpost's mail.
 const T=(()=>{
+ const prof=(k,n)=>{if(typeof P!=='undefined'&&n>0)P.gain(k,n)};
+ const perk=k=>typeof P!=='undefined'&&P.perk(k,0);
+ const cue=k=>typeof Juice!=='undefined'?Juice.cue(k):sound(k);
+ // One-frame cues are intentionally outside the save. An animation never
+ // delays a sale, the next button press, or the score of a finishing race.
+ let moving=null,buyerIn=false,sold=0;
+ function mounted(){moving=null;buyerIn=false;sold=0}
  const colors=['#ff9e2d','#f6e07d','#aaaaff','#83db69','#d2935a','#ed8258','#ffdebf','#dbb0fd'];
  const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
  const sprite=(x,y,k,s=1)=>'<use href="#t'+k+'" transform="translate('+x+' '+y+') scale('+s+')"/>';
  function snail(c,pattern=0){
   const shells=['M12 10H7V7h3v2H8M5 10V6h1','M5 10l3-5m1 6 3-5','M5 9h2m1-3h2m0 3h2','M4 7h2v2h2V7h2V5h2M8 9v2'];
-  return '<g stroke="#30213a" stroke-width="1"><path fill="#f5c07b" d="M1 12h10V7h3V4h1V2h1v3h2V1h1v4h1v4h-4v3h2v2H1z"/><path fill="'+c+'" d="M3 12V6h1V4h2V3h5v1h2v2h1v5h-2v1z"/></g>'+
+  return '<g stroke="#30213a" stroke-width="1"><path fill="#f5c07b" d="M1 12h10V7h3V4h1V2h1v3h2V1h1v4h1v4h-4v3h2v2H1z"/></g><g class="trShell"><path stroke="#30213a" stroke-width="1" fill="'+c+'" d="M3 12V6h1V4h2V3h5v1h2v2h1v5h-2v1z"/>'+
    '<path fill="none" stroke="#662635" d="'+shells[pattern]+'"/>'+
-   rect(7,4,3,1,'#fff4a4')+rect(6,5,1,1,'white')+rect(3,12,10,1,'#ffefae')+rect(18,1,1,1,'#fff')+rect(15,2,1,1,'white')+rect(17,6,2,1,'#e47056');
+   rect(7,4,3,1,'#fff4a4')+rect(6,5,1,1,'white')+'</g>'+rect(3,12,10,1,'#ffefae')+rect(18,1,1,1,'#fff')+rect(15,2,1,1,'white')+rect(17,6,2,1,'#e47056');
  }
  // Inside the garden, 160 logical pixels span the three running lanes.
+ const position=(r,i)=>r.place?8+Math.round(127*r.score[i]/Math.max(...r.score)):8+Math.round(115*r.score[i]/Math.max(r.steps*21,...r.score));
  function arena(r){
   const sky=['#74cdff','#ffbc78','#b7e7ff','#6d67bc','#f8c576'][r.course];
   let svg='<svg class="trArena" viewBox="0 0 160 95" overflow="hidden" shape-rendering="crispEdges" role="img" aria-label="Snails racing beside the vegetable garden"><defs>'+
@@ -43,8 +51,14 @@ const T=(()=>{
    for(let j=0;j<24;j++)svg+=rect((j*53+i*11)%160,y+2+j*7%14,2+j%3,1,j%2?'#ffe499':'#c68257');
    svg+=sprite(1,y+2,'flag');
    for(let j=0;j<8;j++)svg+=rect(151+(j%2)*2,y+j*2,2,2,'#493029')+rect(153-(j%2)*2,y+j*2,2,2,'white');
-   const x=8+Math.round(121*r.score[i]/(r.place?Math.max(...r.score):Math.max(r.steps*16,...r.score)));
-   svg+='<g class="trSnail" transform="translate('+Math.min(137,x)+' '+(y+1)+')">'+snail(i?i===1?'#36d6c4':'#ec739a':colors[r.color%colors.length],i?i:runner(r).pattern)+'</g>';
+   const x=position(r,i),dash=moving&&!S.reduce,leader=r.place&&r.score[i]===Math.max(...r.score);
+   const color=i?i===1?'#36d6c4':'#ec739a':colors[r.color%colors.length];
+   svg+='<g transform="translate('+x+' '+(y+1)+')"><g class="'+(dash?'trDash ':'')+(leader?'trChampion':'')+'" style="--trDist:'+((moving?.[i]??x)-x)+'px">'+
+    (dash?'<g class="trStreak">'+rect(-18,8,16,1,'#fff8cd')+rect(-12,11,15,1,color)+rect(-13,5,9,1,'white')+'</g>':'')+
+    '<g class="trSnail">'+snail(color,i?i:runner(r).pattern)+'</g></g></g>';
+  }
+  if(r.place){
+   for(let i=0;i<46;i++)svg+='<g class="trPaper" style="--trDelay:'+((i*97)%420)+'ms">'+rect(i*23%158,i*17%31-8,2,1,colors[i%8])+'</g>';
   }
   for(let j=0;j<18;j++)svg+=sprite(j*10,85+j%4,'flower');
   return svg+'</svg>'
@@ -119,7 +133,8 @@ const T=(()=>{
   if(!canSplit(q))return toast('Check the fish and workshop totals.');
   const z=quote(q),t=state();
   S.fish-=z.fish;S.gold+=z.gold;S.lunch+=z.lunch;
-  if(q.shop)t.round++;
+  if(q.shop){t.round++;prof('trade',Math.min(24,q.shop))}
+  prof('cook',z.lunch*5);
   t.stock=S.fish;
   const text=num(z.fish)+' fish → '+fmt(z.gold)+' + '+z.lunch+' lunches';
   if(automatic)report('Standing order',text,'T:split');else {toast(text);sound('coin');render()}
@@ -170,7 +185,7 @@ const T=(()=>{
   else if(s.season===3&&name==='Guild cook')clue='We ran out of sage at the first frost. All this stew needs is a pinch.';
   return '“I’ll take '+n+' at '+fmt(price)+' each. '+clue+'”'
  }
- const sellerRate=()=>bonus('gold')*(staffed()?1.1:1);
+ const sellerRate=()=>bonus('gold')*(perk('trade')?1.05:1)*(staffed()?1.1:1);
  const customerKey=name=>name.replace('Café','Cafe');
  const favored=(m,n)=>Math.min(3,Math.floor((m.regulars[customerKey(n)]||0)/2));
  function groups(){
@@ -216,7 +231,7 @@ const T=(()=>{
   return {count,used,tip,gross:priceFor(count*s.price+tip,s.rate||1)}
  }
  function advanceCustomer(s){
-  s.i++;
+  s.i++;buyerIn=true;
   if(s.i>=3&&s.fillets){s.log.push(s.fillets+' fillets lost freshness');s.fillets=0}
   if(s.i===s.people.length&&s.served===s.people.length)earned('served',s.served+' customers served')
  }
@@ -243,7 +258,8 @@ const T=(()=>{
    toast('Counter accepted · reputation +2')
   }
   s.log.push(who+' '+count+' × '+fmt(s.price)+(tip?' + '+fmt(tip)+' fresh':''));
-  advanceCustomer(s);sound('coin')
+  sold=count;prof('trade',Math.max(1,Math.floor(gross/4)));
+  advanceCustomer(s);cue('coin')
  }
  function freshOffers(){
   const m=state().merchants;
@@ -275,6 +291,22 @@ const T=(()=>{
    (t.receipt?hint(t.receipt):hint('Stock the window and name a price for each visitor.')))+
    '<div class="grid">'+b('go:W:pier','Go fish',9)+link('jobs','Deliveries',11)+link('bridge','Stone bridge',18)+(S.flags.auction?link('auction','Night auction',23):b('go:build','Town works',12))+'</div>'
  }
+ function booth(s,c){
+  const arriving=buyerIn&&!S.reduce,amount=S.reduce?0:sold;
+  let art='<svg class="trBooth" viewBox="0 0 160 40" shape-rendering="crispEdges" aria-hidden="true" preserveAspectRatio="none">';
+  art+=rect(0,29,160,12,'#b0603a')+rect(0,29,160,3,'#ffd980')+rect(0,34,160,2,'#773837');
+  for(let n=0;n<160;n+=18)art+=rect(n,32,1,10,'#823c2d')+rect(n+5,36,8,1,'#de985a');
+  for(const x of [4,151])art+=rect(x,0,5,29,'#44233b')+rect(x+1,0,2,29,'#f8a54e');
+  for(const y of [12,21])art+=rect(11,y,89,10,'#49283b')+rect(12,y+1,87,7,'#286579')+rect(12,y+8,87,1,'#dfa44e');
+  const stock=Math.min(20,s.stock),total=stock+Math.min(amount,20-stock);
+  for(let n=0;n<total;n++){
+   const x=13+n%10*8.5,y=14+Math.floor(n/10)*9;
+   art+='<g transform="translate('+x+' '+y+')"><g class="'+(n>=stock?'trSold':'')+'"><path d="M0 1h1V0h4v1h1l2-1v4L6 3H5v1H1V3H0z" fill="'+(n<(s.fillets||0)?'#ff9f76':'#9ddfff')+'"/>'+rect(1,2,1,1,'#1c1a38')+rect(2,3,3,1,'white')+'</g></g>'
+  }
+  for(let n=0;n<16;n++)art+=rect(n*10,0,10,6,n%2?'#fff5cf':'#ed5956')+rect(n*10+1,6,8,2,n%2?'#efcb9a':'#bf4352');
+  for(let n=0;n<Math.min(8,amount);n++)art+='<g transform="translate('+(78-n*6)+' 29)"><g class="trCoin" style="--trDX:'+(42+n*6)+'px;--trDelay:'+(n*33)+'ms">'+rect(-2,-2,5,5,'#a0451a')+rect(-2,-3,4,5,'#ffe46b')+rect(-1,-2,2,3,'#ff970b')+'</g></g>';
+  return '<div class="trScene">'+art+'</svg><div class="trBuyer '+(arriving?'trEnter':'')+'">'+face(c?c[3]:10,38)+'</div></div>'
+ }
  function stallView(){
   const t=state(),s=t.till;
   if(t.clerk)return link('clerk','Visit your clerk',8,'wide');
@@ -289,7 +321,7 @@ const T=(()=>{
     (t.prep?btn("refund","Return "+t.prep+" reserved fish · "+fmt(t.prep*3),9,"wide"):"")+btn('open','Open the doors',8,'wide primary',!S.fish&&!t.ice&&!t.prep)+hint(t.receipt||'Unsold fish stay safe indefinitely.')+hint('Even Likely offers can be refused. Each buyer’s appetite for a higher price lasts one season. Watch their replies.')
   }
   const c=s.people[s.i],profit=s.gross-s.cost;
-  let html='<div class="trAwning"></div>'+card(row('Tray · '+s.stock+' fish',money(s.gross))+
+  let html=booth(s,c)+card(row('Tray · '+s.stock+' fish',money(s.gross))+
    hint('Purchases '+fmt(s.cost)+' · Net '+fmt(profit))+
    (S.fish?btn('addStock','Add '+S.fish+' from pantry',9,'wide'):''));
   if(c){
@@ -346,7 +378,7 @@ const T=(()=>{
   if(p<c.price){c.log.push('Skipped '+fmt(p));return}
   const stock=Math.min(n,Math.max(S.fish-c.reserve,0)),buy=p>=3?Math.min(n-stock,Math.floor(c.balance/3)):0;
   const sold=stock+buy,cash=priceFor(p*sold,c.rate||1);c.balance-=3*buy;S.fish-=stock;
-  c.gross+=cash;S.gold+=cash;c.log.push(sold+' × '+fmt(p));
+  c.gross+=cash;S.gold+=cash;prof('trade',Math.floor(cash/4));c.log.push(sold+' × '+fmt(p));
   if(!c.balance&&c.buy)stopClerk('Budget reached')
  }
  const contracts=[
@@ -486,7 +518,7 @@ const T=(()=>{
   else{
    const pay=j.pay||k;
    S.gold+=pay.gold;S.wood+=pay.wood||0;S.ore+=pay.ore||0;
-   text+=payment(pay)+'.';
+   text+=payment(pay)+'.';prof('trade',j.delay?6:12);
    if(!j.job&&!S.flags.bracket){S.flags.bracket=true;text+=' The ferryman fits a new brass bracket for the bell.'}
    if(j.cleared){
     t.road.solved|=1<<j.job;
@@ -539,9 +571,10 @@ const T=(()=>{
  const gain=(type,pace)=>pace===0?-3:pace===1?0:type==='Climb'?7:type==='Gate'?2:5;
  const camp=r=>Math.min(2,Math.floor((r.starts||0)/9));
  const lastBend=r=>r.bend===r.steps-1;
- function makeRace(i){
+ function makeRace(i,champion=false){
   const t=state(),steps=[5,6,7,9,10][i];
   const team=[...t.snails.slice(t.starter),...t.snails.slice(0,t.starter)].slice(0,i>=3?3:1).map(s=>({...s}));
+  if(!champion&&perk('race'))for(const s of team)s.stamina++;
   const plot=S.plots?.findIndex(p=>p?.key==='track')??-1;
   return {course:i,bend:0,steps,score:[0,0,0],color:team[0].id,team,slice:1,eat:false,
     season:season(),pace:1,energy:capacity(team[0]),starts:t.starts,
@@ -611,7 +644,7 @@ const T=(()=>{
  }
  // Scale each rival's usual splits to finish on a fixed published score.
  function championRace(i){
-  const r=makeRace(i),target=championMark(r);
+  const r=makeRace(i,true),target=championMark(r);
   const splits=[1,2].map(who=>{
    let sum=0;
    return Array.from({length:r.steps},(_,bend)=>{
@@ -626,6 +659,7 @@ const T=(()=>{
  function raceTurn(lane){
   const t=state(),r=t.race;if(!r||r.bend>=r.steps||lane<0||lane>2)return;
   const {type,lanes,berry,rivals}=bendInfo(r),pts=advance(r,lane);
+  moving=r.score.map((_,i)=>position(r,i));
   r.score[0]+=pts;
   for(let n=0;n<2;n++)r.score[n+1]=r.champion?r.champion.splits[n][r.bend]:r.score[n+1]+advance(r,rivals[n],n+1);
   r.note=runner(r).name+' · '+surfaces[lanes[lane]]+' '+type.toLowerCase()+' +'+pts+'!'+(berry===lane?' Berry +2 energy.':'');
@@ -634,13 +668,13 @@ const T=(()=>{
    r.pace=r.energy?1:0
   }
   r.bend++;if(r.eat){r.eat=false;r.slice=0}
-  if(r.bend<r.steps){r.color=runner(r).id;sound('tap');return}
+  if(r.bend<r.steps){r.color=runner(r).id;cue('step');return}
   const place=1+r.score.filter(n=>n>r.score[0]).length,i=r.course;
-  r.place=place;t.starts++;
+  r.place=place;t.starts++;prof('race',8+(place===1?(r.champion?16:8):0));
   if(r.champion){
    r.medals=[0,5,2,1][place];t.medals+=r.medals;
    if(place===1)t.club.champions[r.season]|=1<<i;
-   sound(place===1?'win':'coin');return
+   cue(place===1?'win':'coin');return
   }
   r.reward=[0,18,10,6][place]*(i+1);S.gold+=r.reward;
   if(place===1)t.wins[i]++;
@@ -653,7 +687,7 @@ const T=(()=>{
    c.seasonBest[q]=Math.max(c.seasonBest[q],r.score[0])
   }
   t.medals+=r.medals;
-  t.best[i]=Math.max(t.best[i],r.score[0]);sound(place===1?'win':'coin')
+  t.best[i]=Math.max(t.best[i],r.score[0]);cue(place===1?'win':'coin')
  }
  function bendText(type){
   return {Climb:'Light shells fly uphill.',Crosswind:'Heavy shells hold the roof.',Gate:'Crowded lanes cost 5 unless boosted.',Curve:'Dew favors grip. Gravel is safe.'}[type]
@@ -860,7 +894,7 @@ const T=(()=>{
     const own=Math.min(S.fish,Math.max(0,20-t.prep));
     const people=groups();
     t.till={people,visits:clients(people),rate:sellerRate(),weather:S.weather,season:season(),region:region()?.name,served:0,fillets:0,stock:own+t.prep,gross:t.ice*6,price:6,i:0,window:'Nets',log:[],cost:3*t.prep};
-    S.gold+=t.ice*6;S.fish-=own;t.prep=t.ice=0;break
+    buyerIn=true;S.gold+=t.ice*6;S.fish-=own;t.prep=t.ice=0;break
    }
    case 'addStock':if(s){s.stock+=S.fish;S.fish=0}break;
    case 'window':if(s)s.window=a;break;
@@ -872,7 +906,7 @@ const T=(()=>{
    case 'bulk':{
     const m=freshOffers(),order=m.orders[i];
     if(order&&!order.done&&S[order.key]>=order.q){
-     S[order.key]-=order.q;S.gold+=priceFor(order.g,sellerRate());order.done=true;m.rep++;sound('coin')
+     S[order.key]-=order.q;S.gold+=priceFor(order.g,sellerRate());order.done=true;m.rep++;prof('trade',Math.max(1,Math.floor(order.g/4)));cue('coin')
     }
     break
    }
@@ -1012,5 +1046,5 @@ const T=(()=>{
   for(const j of [...state().jobs])advanceJob(j,seconds);
   progressClub(seconds);
  }
- return {init,migrate,view,act,pending,pendings,tick,offline}
+ return {init,migrate,view,act,pending,pendings,tick,offline,mounted}
 })();

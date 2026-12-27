@@ -314,6 +314,10 @@ function routeCheck(taught,sail=false){
    input('route:0:'+r,'launch:0');
    const p=a.list[0];
    assert.ok(api.status(0).busy);
+   if(destination?.id===0){
+    assert.equal(p.foes.length,2,'Marigold sends an extra flier');
+    assert.equal(p.foes[1].max,Math.ceil(p.foes[0].max/2),'Only the extra flier has half health')
+   }
    api.offline(3600);
    if(p.pause==='boss'){input('bossfight:0:2');api.offline(3600)}
    assert.ok(p.done);assert.notEqual(p.done,'Turn limit reached');

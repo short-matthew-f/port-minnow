@@ -42,8 +42,8 @@ const World=(()=>{
   else if(S.flags.hill&&!S.flags.letter)list.push(link('hill','Your mail',11,'mini'));
   else if(G.known('sky')&&!S.g.finaleSeen)list.push(link('G:ending','Letter',11,'mini primary'));
   else if(S.festival>0)list.push(link('almanac','Parade',4,'mini'));
-  const links=G.visible('G:home')?'<div class="g-links">'+b('go:G:home','<span>Charter</span>',13,'',false,'Guild charter')+
-   (S.g.bells.length?b('go:G:bells','<span>Bells</span>',10,'',false,'Tide bells'):'')+'</div>':'';
+  const links='<div class="g-links">'+(S.flags.outing?b('go:A:atlas','<span>Atlas</span>',1,'',false,'World Atlas'):'')+b('go:G:home','<span>Charter</span>',13,'',false,'Guild charter')+
+   (S.g.bells.length?b('go:G:bells','<span>Bells</span>',10,'',false,'Tide bells'):'')+'</div>';
   return links+'<div class="prompt">'+list.join('')+'</div>'
  }
  function town(pick){
@@ -69,8 +69,7 @@ const World=(()=>{
   (dark()?[[13,41],[72,42],[27,16],[86,13],[16,62],[58,34]].map(([x,y])=>'<i class="lantern" style="left:'+x+'%;top:'+y+'%"></i>').join(''):'')+
   (!lotsOpen?(S.flags.bell?'<div class="bellFlag">♪</div>':'')+
   (S.crossings.includes('pass')?'<div class="ram">🐏</div>':'')+
-  (has('pier')?'<div class="children">'+face(10,18)+face(12,18)+'</div>':'')+
-  '<div class="walker" style="left:'+(S.walk?.x||47)+'%;top:'+(S.walk?.y||77)+'%">'+face(0,21)+'</div>':'')+
+  (S.flags.outing&&!S.plots[8]?pin(46,50,12,'go:D:home','East quay','made'):''):'')+
   pins+(lotsOpen?'<div class="placeHelp">'+b('back','×',-1,'mini')+'<div class="grow">'+sites[pick][0]+' · tap a plot to place or swap</div></div>':ribbon('Port Minnow','go:build')+navBadges())+'</section>'
  }
  function costText(k){
@@ -86,7 +85,7 @@ const World=(()=>{
    (has(k)?'<div class="row">'+link(p,'Visit',-1,'grow good')+link('place:'+k,'Move',-1,'grow')+b('rotate:'+k,'Turn',-1,'grow')+'</div>':
     '<div class="row">'+(['pier','market','tower'].includes(k)?link(p,'Try it'):'')+b('construct:'+k,g?'Pick plot':'Restore',12,'primary grow',!available(k)||!afford(k))+'</div>')+'</div>'
   }).join('');
-  return panel('Town works',wait('Builder’s note',title)+(has('smith')?'<div class="grid">'+link('G:workshop','Workshop',6)+link('G:training','Practice',7)+'</div>':'')+cards+link('bag','Get materials',3,'wide'),12)
+  return panel('Town works',wait('Builder’s note',title)+(has('smith')?'<div class="grid">'+link('G:workshop','Workshop',6)+link('G:training','Practice',7)+'</div>':'')+(S.flags.outing?link('D:build','Build the east quay',12,'wide'):'')+cards+link('bag','Get materials',3,'wide'),12)
  }
  function place(k,i){
   if(!lots[i]||!sites[k])return;
@@ -101,7 +100,8 @@ const World=(()=>{
   }else [S.plots[i],S.plots[old]]=[S.plots[old],swap];
   S.smokeLocation=({3:'dock',6:'inn'})[lot('smoker')]||'';
   toast(sites[k][0]+' · '+lots[i][2]);
-  if(k==='smith'||k==='yard')render();else go('town')
+  if(k==='smith'||k==='yard')render();else go('town');
+  if(old<0){Juice.cue('wood');Juice.burst('wood',document.querySelector('[data-do="go:'+sites[k][2]+'"]'))}
  }
  function nextGoal(){
   if(!S.flags.outing)return ['The tide is late','A slime stole the ferryman’s bell. Guard the pounce. Every outing keeps its XP and gold.','A:fight:0'];
@@ -111,23 +111,25 @@ const World=(()=>{
   for(let i=2;i<=4;i++)if(!A.cleared(i))return [A.routes[i],['Find the hedge where a ranger heard the brass echo.','Follow the bell rope down into the flooded keep.','Answer the bell above the clouds.'][i-2],'A:route:'+i];
   if(!S.g.finaleSeen)return ['The fourth dragon','A letter from Pip arrived at the lighthouse.','G:ending'];
   if(G.links()<6)return ['Six lights','Help the settlements across the Uncharted Sea.','G:sea'];
+  const progress=Atlas.progress();
+  if(progress.cleared<108)return ['The school atlas','The next page leads to '+progress.name+'. You have found '+progress.stars+' seals.','A:atlas'];
   return ['A hundred mornings','Every light in the Sound is burning. Chart the Endless Reef, or raise your next generation.','A:route:5']
  }
  function help(){
   const [title,text,p]=nextGoal();
-  return panel('Founder’s desk',wait(title,text)+link(p,'Continue quest',2,'wide primary')+'<div class="grid">'+link('G:home','Charter',13)+link('G:bells','Tide bells',10)+'</div><h3>Running a guild</h3>'+
+  return panel('Founder’s desk',wait(title,text)+link(p,'Continue quest',2,'wide primary')+'<div class="grid">'+link('G:home','Charter',13)+link('G:bells','Tide bells',10)+'</div>'+(S.flags.outing?'<h3>The school atlas</h3><p>Follow a second story across twelve regions. Earn a seal for each new route and difficulty. Spend gold and supplies to build the east quay.</p>'+District.banner():'')+'<h3>Running a guild</h3>'+
    ['Tap a building to visit. Hold an icon for its name or use Aa in town. Tap an empty plaza to move your founder.',
     'The two portraits above your tabs open parties. Tap again to return. A glowing frame means a decision or a report is waiting.',
     'Guard a pounce and let Pip remember it. In Tactics, the first legal rule wins. Auto takes turns anywhere while you play.',
     'A hero can only serve in one place. The founder can always fish. Town guards can defend without heroes.',
     'Revisit a hard turn in the practice yard. Reorder a tactic, then replay the same moment without risking loot.',
     'At 30 job mastery choose a specialty. At 75 its passive can travel to another job. Train to 150 for its full power.',
-    'Auto and scheduled work continue when you leave. Crews wait at decisions, camps and new bosses. No new tasks start.'].map(t=>'<p class="card">'+t+'</p>').join('')+
+    'Auto and scheduled work continue when you leave. Crews wait at decisions, camps set to Ask me and new bosses. No new tasks start.'].map(t=>'<p class="card">'+t+'</p>').join('')+
    '<div class="grid">'+link('reports','Reports',11)+link('settings','Settings',14)+'</div>',13)
  }
  function more(){
-  return panel('Shortcuts','<div class="grid">'+link('G:home','Guild charter',13)+link('G:shelf','Trinkets · '+Object.keys(S.g.shelf).length+'/28',23)+
-  link('G:bells','Tide bells',10)+link('G:sea','Uncharted Sea',1)+'</div><h3>Activities</h3><div class="shortcuts">'+shortcuts.filter(s=>!['G:home','G:bells','G:shelf','G:sea'].includes(s[0])&&canPin(s[0])).map(([dest,title,n])=>b('go:'+dest,label(title),n,'vertical',false,title)).join('')+'</div><h3>Pinned activities</h3><div class="grid">'+S.favorites.map((k,i)=>{const s=shortcuts.find(x=>x[0]===k&&canPin(k))||shortcuts[i];return b('pin:'+i,'Change '+s[1],s[2])}).join('')+'</div><h3>Guild notes</h3><div class="grid">'+link('help','Quest',13)+link('settings','Settings',14)+link('reports',S.unread+' unread',11)+link('almanac','Today',4)+'</div>'+resumeLinks(),4)
+  return panel('Shortcuts',(S.flags.outing?District.banner():'')+'<div class="grid">'+link('G:home','Guild charter',13)+link('G:shelf','Trinkets · '+Object.keys(S.g.shelf).length+'/28',23)+
+  link('G:bells','Tide bells',10)+link('G:sea','Uncharted Sea',1)+'</div><h3>Activities</h3><div class="shortcuts">'+shortcuts.filter(s=>!['G:home','G:bells','G:shelf','G:sea','A:atlas','P:home','K:home','D:home'].includes(s[0])&&canPin(s[0])).map(([dest,title,n])=>b('go:'+dest,label(title),n,'vertical',false,title)).join('')+'</div><h3>Pinned activities</h3><div class="grid">'+S.favorites.map((k,i)=>{const s=shortcuts.find(x=>x[0]===k&&canPin(k))||shortcuts[i];return b('pin:'+i,'Change '+s[1],s[2])}).join('')+'</div><h3>Guild notes</h3><div class="grid">'+link('help','Quest',13)+link('settings','Settings',14)+link('reports',S.unread+' unread',11)+link('almanac','Today',4)+'</div>'+resumeLinks(),4)
  }
  function resumeLinks(){
   return [...new Set(paused())].map(p=>link(p,'Resume '+(p.split(':')[1]||'activity'),4,'wide good')).join('')
@@ -138,13 +140,13 @@ const World=(()=>{
   return panel('Guild log',decisions+resumeLinks()+(S.g.morning?link('G:morning','While you were away',5,'wide'):'')+(S.log.length?S.log.map(o=>'<div class="card"><div class="row"><b class="grow gold">'+esc(o.title)+'</b><small>Day '+o.day+'</small></div><p>'+esc(o.text)+'</p>'+(o.link?link(o.link,'Inspect',-1,'wide mini'):'')+'</div>').join(''):'<p>Your next discovery or delivery will appear here.</p>'),11)
  }
  function settings(){
-  return panel('Settings','<div class="stack">'+[['labels','Icon labels'],['large','Larger controls'],['music','Music'],['sound','Sound effects'],['freeze','Pause all work when away']].map(([k,t])=>b('toggle:'+k,t+' · '+(S[k]?'On':'Off'),-1,S[k]?'on':'')).join('')+
-   '<h3>When a party is on Auto</h3><div class="row">'+['last','town','combat'].map(t=>b('startAt:'+t,t==='last'?'Last view':t==='town'?'Town':'Combat',-1,'grow '+(t===S.start?'on':''))).join('')+'</div><p class="muted">Unfinished turns, casts, waves and sales take priority. Auto pauses at decisions, new bosses and camps. Offline work uses reserved materials only. Town weather waits for you.</p>'+
+  return panel('Settings','<div class="stack">'+[['labels','Icon labels'],['large','Larger controls'],['music','Music'],['sound','Sound effects'],['fast','Fast Auto · 2×'],['shake','Camera shake'],['reduce','Reduce motion'],['freeze','Pause all work when away']].map(([k,t])=>b('toggle:'+k,t+' · '+(S[k]?'On':'Off'),-1,S[k]?'on':'')).join('')+
+   '<h3>When a party is on Auto</h3><div class="row">'+['last','town','combat'].map(t=>b('startAt:'+t,t==='last'?'Last view':t==='town'?'Town':'Combat',-1,'grow '+(t===S.start?'on':''))).join('')+'</div><p class="muted">Unfinished turns, casts, waves and sales take priority. Auto pauses at decisions, new bosses and camps set to Ask me. Offline work uses reserved materials only. Town weather waits for you.</p>'+
    '<h3>Save on this device</h3><div class="grid">'+b('export','Export',13)+b('import','Import',11)+'</div><p>Save a file before switching browsers or adding to your Home Screen.</p><p class="muted">Port Minnow · '+(document.documentElement.dataset.release?.slice(0,7)||'local')+'</p></div>',14)
  }
  function bag(){
   const goods=[['gold','Gold',19,'T:shop'],['wood','Timber',18,'T:jobs'],['ore','Ore',17,'A:route:0'],['fish','Fish',9,'T:shop'],['rare','Rarities',23,'T:shop'],['lunch','Lunches',24,'inn'],['shells','Shells',3,'T:jobs'],['potions','Potions',15,'inn']];
-  return panel('Guild stores','<div class="grid">'+goods.map(([k,t,n,p])=>link(p,'<span class="grow">'+t+'<br>'+num(S[k])+'</span>',n)).join('')+'</div><h3>Dock supplies</h3><div class="stack">'+[['wood','6 logs',12,18],['ore','4 ore',16,17],['potions','1 potion',8,15]].map(([k,t,g,n])=>b('buy:'+k,t+' · '+g+'g',n,'',S.gold<g)).join('')+'</div><h3>Safe storage</h3><p class="muted">Recipes, equipment and unique specimens stay with their owners. Your stored food keeps. Watch for spoilage on the market tray.</p><div class="grid">'+link('A:heroes','Gear',22)+link('W:guide','Aquarium',9)+link('inn','Cook',24)+link('T:shop','Market',8)+link('G:workshop','Workshop',6)+link('G:shelf','Trinkets',23)+'</div>',3)
+  return panel('Guild stores','<div class="grid">'+goods.map(([k,t,n,p])=>link(p,'<span class="grow">'+t+'<br>'+num(S[k])+'</span>',n)).join('')+'</div><h3>Dock supplies</h3><div class="stack">'+[['wood','6 logs',12,18],['ore','4 ore',16,17],['potions','1 potion',8,15]].map(([k,t,g,n])=>b('buy:'+k,t+' · '+g+'g',n,'',S.gold<g)).join('')+'</div><h3>Safe storage</h3><p class="muted">Recipes, equipment and unique specimens stay with their owners. Your stored food keeps. Watch for spoilage on the market tray.</p><div class="grid">'+(S.flags.outing?link('K:home','Armory',22)+link('P:home','Professions',7):'')+link('A:heroes','Gear',22)+link('W:guide','Aquarium',9)+link('inn','Cook',24)+link('T:shop','Market',8)+link('G:workshop','Workshop',6)+link('G:shelf','Trinkets',23)+'</div>',3)
  }
  function inn(){
   const rate=S.smokeLocation==='inn'?2:3;
@@ -159,7 +161,7 @@ const World=(()=>{
   return '<section class="worldMap"><canvas id="coast" width="160" height="224"></canvas>'+points.map(([x,y,t,n,p],i)=>{
    let open=typeof p==='number'?A.open(p):p==='hill'?S.flags.hill:true;
    return pin(x,y,n,'dest:'+i,t,open?'':'locked',!open?'<i class="front">×</i>':typeof p==='number'&&A.cleared(p)?'<i class="front">✓</i>':'')
-  }).join('')+(G.known('sky')?pin(52,82,1,'go:G:sea','Uncharted Sea','made'):'')+ribbon('Minnow Sound','go:help','Quest',13)+'</section>'
+  }).join('')+(S.flags.outing?pin(16,90,1,'go:A:atlas','Atlas','made'):'')+(G.known('sky')?pin(52,82,1,'go:G:sea','Uncharted Sea','made'):'')+ribbon('Minnow Sound','go:help','Quest',13)+'</section>'
  }
  function paint(){
   const g=$('#coast').getContext('2d');let seed=42;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
@@ -243,7 +245,7 @@ const World=(()=>{
    if(e.target.closest('button'))return;
    const a=el.getBoundingClientRect(),x=(e.clientX-a.x)/a.width*100,y=(e.clientY-a.y)/a.height*100;
    S.walk={x:Math.min(y>68?56:80,Math.max(12,x)),y:Math.min(79,Math.max(22,y))};
-   const w=$('.walker');w.style.left=S.walk.x+'%';w.style.top=S.walk.y+'%';save()
+   save()
   }
  }
  function act(cmd){
@@ -282,7 +284,7 @@ const World=(()=>{
   }
   if(a==='cook'){
    const rate=S.smokeLocation==='inn'?2:3,q=Math.min(k==='all'?Infinity:1,Math.floor(S.fish/rate));
-   S.fish-=q*rate;S.lunch+=q;sound('win')
+   S.fish-=q*rate;S.lunch+=q;P.gain('cook',5*q);sound('win')
   }
   if(a==='fest'&&S.festival>0){
    S.festival--;S.wood+=12;S.ore+=5;go('town');$('#harbor').classList.add('parade');sound('win');toast('Lantern parade · 12 timber and 5 ore');return

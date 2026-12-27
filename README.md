@@ -16,6 +16,20 @@ The tide is late and your first recruit has borrowed your shield. Teach Pip to f
 
 Set **Camp** in a party’s orders before departure. **Ask me** waits at the fork, including on existing saves. On Auto, **Short path** skips wave 7 and **Long path** takes all waves. Both automatically restore the party, even if you leave from the checkpoint or close the game. Use the long path to rescue Tansy or recover a relic. Whole route also requires a wave 1 start. An explicit return order still brings everyone home. First-time bosses wait for you. Only the current outing runs while you are away.
 
+## The school atlas
+
+[Play](https://short-matthew-f.github.io/port-minnow/) · [Release notes, playtest results and limits](RELEASE-NOTES.md)
+
+After the first outing, choose **Atlas** in town or **More → School atlas**. For a fresh guild, restore the smithy and yard and give Nell a spot in Pip’s party. Keep hunting the five bells whenever you like. The two adventures share a roster. Your regular expedition records and Pip’s lighthouse ending stay separate from the Atlas.
+
+- **Start at Crumb Beach.** Twelve illustrated regions each have nine routes. Earn a seal at each difficulty, find the secret on each route and escort a traveler from wave one. You can choose the safer encounter before leaving instead. Find a torn page after each region in **More → East quay → Pages**. Recover three pieces to complete its story and add 1% expedition gold.
+- **Train to level 200.** Choose between two talents at eight milestones starting at level 5. In Heroes, use Callings to learn an advanced command at 30 mastery or a hybrid command at 60 mastery in both jobs. Save three sets of tactics per hero. Test a lost turn in the yard. A replay keeps the equipment values from that fight.
+- **Build a loadout.** Inspect finds on expedition reports or visit **More → Armory**. Each hero can wear nine pieces in addition to their original gear. Equipment never replaces a piece automatically after a drop. Two, four and six matching pieces grant set bonuses. Target a particular slot, socket gems, refine, enchant, reforge or salvage. Wins on the same source guarantee Legendary every sixth clear and Mythic every eighteenth. For example, The Undertow can echo a hit. A retirement can turn one chosen piece into a locked Heirloom.
+- **Work around town.** **More → Professions** tracks eight trades with 30 ranks each, 56 skills, 32 recipes, 40 favors and eight keepsakes. Four prepaid recipes can finish while away. Tag 90 additional wild fish in nine habitats, track weights and find the local experts. Tags add no saleable fish. The watch has tower research and captain ranks.
+- **Grow the east quay.** Improve seven buildings five times each. Atlas seals prove progress and stay in your collection. Put a hero in an apprentice bunk for a prepaid lesson of 15 minutes, two hours or a long stay. The longest stay starts at eight hours and rises to 24 with housing. The first three graduations per hero add 1% expedition XP each up to a combined 12%. Retired heroes can tutor another pupil, and later generations give additional XP.
+- **Dispatch while playing.** After a win, keep the same party and route. Choose Auto, a camp path, no potions and return on victory or defeat. Open **Dispatch orders** from the party plan or the east quay. Start a set of three trips, up to 13 with the annex. Stop early on an ore goal or Legendary drop. Food is capped at one lunch per seat per outing. Leaving the app ends the order. The one trip in progress can finish while away under the normal rules.
+- **Choose the pace.** Standard Auto waits 1.55 seconds per turn. Fast Auto in Settings uses 0.78 seconds in the foreground. Reduce motion and Camera shake are independent controls. The original attack rules resolve immediately, so watching a strike and switching tabs give the same result.
+
 ## The tide bells
 
 The Charter appears when its first activity is ready. Restore the smithy for Workshop and the yard for Practice. The first bell reveals Tide challenges. Each entry is marked New until opened. Shortcuts and favorites follow the same unlocks. Existing saves start with their earned sections already marked as read.
@@ -47,6 +61,7 @@ The Pages version installs for offline play after the first successful online lo
 - `world.js` and `villages.js` draw the map and towns, place buildings, track seasons and manage local quests.
 - `guild.js`, `chronicle.js` and `scenes.js` handle guild progression, tide bells, island travel, the trinket shelf, timed activities and their illustrations.
 - `adventure.js` runs the roster, training, equipment and expedition system. All three styles of combat use the same turn rules.
+- `atlas.js`, `kit.js`, `district.js` and `tradeskills.js` handle the long campaign, equipment, east quay and professions. `players.js` and `juice.js` handle actors, combat and audio. See [the art credits and generation prompt](ART.md).
 - `water.js` runs the underwater and harbor watch simulations.
 - `trade.js` covers jobs, shop rounds, supply orders and Hillpost activities.
 

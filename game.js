@@ -2,9 +2,10 @@ const shortcuts=[
  ['W:pier','Pier',9],['T:shop','Market',8],['A:guild','Guild',2],['T:jobs','Jobs',11],['A:smith','Smithy',6],['A:yard','Yard',7],
  ['G:home','Charter',13],['G:bells','Bells',10],['G:shelf','Shelf',23],['G:workshop','Works',6],['G:training','Study',7],['G:sea','Sea',1],
  ['G:orders','Tide challenges',11],['G:tales','Letters',11],['G:crew','Legacy',13],['G:invest','Improve town',12],['G:morning','Last report',5],
- ['W:defense','Watch',10],['build','Build',12],['W:guide','Fish log',13],['inn','Inn',5],['almanac','Calendar',4],['reports','Reports',11],['T:race','League',23]
+ ['W:defense','Watch',10],['build','Build',12],['W:guide','Fish log',13],['inn','Inn',5],['almanac','Calendar',4],['reports','Reports',11],['T:race','League',23],
+ ['A:atlas','Atlas',1],['P:home','Professions',7],['K:home','Armory',22],['D:home','East quay',12]
 ];
-const canPin=p=>G.visible(p)&&(p!=='T:race'||S.flags.race);
+const canPin=p=>(S.flags.outing||!['A:atlas','P:home','K:home','D:home'].includes(p))&&G.visible(p)&&(p!=='T:race'||S.flags.race);
 const label=s=>S.labels?'<span>'+s+'</span>':'';
 const shortNumber=v=>v>=100000?Math.floor(v/1000)+'k':num(v);
 function chrome(){
@@ -20,7 +21,7 @@ function chrome(){
   return b('party:'+i,face(s.face??0)+'<div class="grow"><div class="line"><span>'+esc(name)+'</span><span class="gold">'+(s.waiting?'! ':s.busy&&!s.manual?'▶ ':'')+(s.busy?s.wave+'/'+s.total:'+')+'</span></div>'+bar(s.hp,s.max,s.hp*3<s.max?'#ff9369':'#60e9b5')+'</div>',-1,'party'+(looking||s.waiting?' on':''),false,(looking?'Return from ':'Open ')+name+' · party '+(i+1))
  }).join('');
  set('#teams',teams+S.favorites.map((p,i)=>{
-  const [dest,text,icon]=shortcuts.find(s=>s[0]===p&&G.visible(p))||shortcuts[i];
+  const [dest,text,icon]=shortcuts.find(s=>s[0]===p&&canPin(p))||shortcuts[i];
   return b('go:'+dest,label(text),icon,'favorite clear',false,text)
  }).join(''));
  set('#tabs',[['town','Town'],['map','Map'],['A:heroes','Heroes'],['bag','Bag'],['more','More']].map(([p,t],i)=>b('go:'+p,label(t)+(i===4&&S.unread?'<i class="badge">'+Math.min(99,S.unread)+'</i>':''),i,'clear'+(page===p?' chosen':''),false,t)).join(''))
@@ -42,7 +43,7 @@ function action(cmd){
   }
   return
  }
- const mod=({A,W,T,G:Chronicle})[cmd.split(':')[0]]||World;mod.act(cmd)
+ const mod=({A,W,T,G:Chronicle,P,K:Kit,D:District})[cmd.split(':')[0]]||World;mod.act(cmd)
 }
 let held=null,blockClick=false;
 document.addEventListener('pointerdown',e=>{
@@ -54,12 +55,12 @@ for(const e of ['pointerup','pointercancel','pointermove'])document.addEventList
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-do]');if(!el||el.disabled||e.defaultPrevented)return;
  if(blockClick&&e.detail!==0){blockClick=false;return}
- sound('tap');action(el.dataset.do);chrome();save();audioStarted=true;score()
+ Juice.tap(el);sound('tap');action(el.dataset.do);chrome();save();audioStarted=true;score()
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&page!=='town'&&S.flags.started)back()});
 function paused(){return [ ...W.pendings?.()||[W.pending()], ...T.pendings?.()||[T.pending()] ].filter(Boolean)}
 function upgrade(){
- for(const mod of [A,W,T,G])mod.migrate?.();
+ for(const mod of [A,W,T,G,Kit,P,District])mod.migrate?.();
 }
 function boot(){
  let data;
@@ -67,7 +68,7 @@ function boot(){
  if(!data?.S){fresh();page='intro'}
  else{
   S=data.S;page=data.page;trail=data.trail;
-  upgrade();
+  upgrade();District.suspend();
   if(data.stamp)G.offline((Date.now()-data.stamp)/1000);
   if(S.flags.started){
    const manual=[0,1].find(i=>A.status(i).manual&&A.status(i).busy);
@@ -84,20 +85,22 @@ let since=0,accum=0,last=0;
 function frame(t){
  if(document.hidden){last=0;return}
  const delta=last?Math.min(.2,(t-last)/1000):0;last=t;
+ Juice.frame(t);
  if(S.flags.started){
   accum+=delta;since+=delta;
-  while(accum>=1/30){for(const mod of [A,W,T,World,G])mod.tick?.(1/30);accum-=1/30}
-  if(since>=.5){since=0;chrome();Chronicle.timers();flush();score()}
+  while(accum>=1/30){for(const mod of [A,W,T,World,G,P,Kit,District])mod.tick?.(1/30);accum-=1/30}
+  if(since>=.5){since=0;chrome();Chronicle.timers();Haul?.tick();flush();score()}
  }else if(pendingSave)flush();
  frameID=requestAnimationFrame(frame)
 }
 let frameID;
 function suspend(){
+ Haul?.hide();if(S)District.suspend();
  hiddenSince||=Date.now();flush();cancelAnimationFrame(frameID);last=0;ctx?.suspend();track?.pause();track=null
 }
 function resume(){
  if(document.hidden)return;
- last=0;cancelAnimationFrame(frameID);
+ Haul?.show();last=0;cancelAnimationFrame(frameID);
  if(hiddenSince&&S){
   const seconds=(Date.now()-hiddenSince)/1000;hiddenSince=0;
   G.offline(seconds);
@@ -125,7 +128,7 @@ function backup(which){
  pop('Restore progress','<p>Choose a Port Minnow save you exported. Importing replaces the guild on this device.</p><input style="width:100%" id="loadfile" type="file" accept=".json,application/json"><div id="restoreResult"></div>');
  $('#loadfile').onchange=async e=>{
   try{
-   const file=e.target.files[0];if(!file||file.size>2000000)throw Error();
+   const file=e.target.files[0];if(!file||file.size>5000000)throw Error();
    const data=validateSave(await file.text());
    const dest=$('#restoreResult');if(!dest)return;
    dest.innerHTML='<p>Day '+data.day+' · '+data.heroes.length+' heroes · '+num(data.gold)+' gold</p><button id="confirmRestore" class="primary wide">Replace current save</button>';
@@ -146,7 +149,7 @@ function validateSave(raw){
   return v
  });
  if(type!==key||!d.flags.started||!Array.isArray(d.heroes)||!d.heroes.length||d.heroes.length>50||
-    !d.heroes.every(h=>Number.isInteger(h.id)&&h.lv>=1&&h.lv<=99&&Array.isArray(h.rules))||
+    !d.heroes.every(h=>Number.isInteger(h.id)&&h.lv>=1&&h.lv<=200&&Array.isArray(h.rules))||
     !['fish','rare','gold','ore','wood','lunch','shells','potions','day'].every(k=>Number.isSafeInteger(d[k])&&d[k]>=0)||
     !['log','plots','built','weathers','crossings'].every(k=>Array.isArray(d[k]))||
     d.favorites.length!==2||!d.favorites.every(k=>shortcuts.some(v=>v[0]===k))||
@@ -180,6 +183,7 @@ function validateSave(raw){
 }
 function validateExpansion(d){
  const g=d.g;
+ Kit.validate();P.validate();Atlas.validate?.(d);W.validate?.();District.validate();
  function check(ok){if(!ok)throw Error('Incompatible guild data')}
  check(Array.isArray(g.bells)&&g.bells.every(k=>G.bells.some(b=>b[0]===k))&&Array.isArray(g.ring)&&g.ring.every(k=>g.bells.includes(k)));
  check(Array.isArray(g.ports)&&g.ports.length===6&&g.ports.every(p=>Number.isInteger(p.wins)&&p.wins>=0)&&g.picks.length===2);

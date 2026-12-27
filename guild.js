@@ -75,7 +75,7 @@ const G=(()=>{
   const h=heroes(id);if(!h||h.away||!known('drowned')||!S.built.includes('smith'))return;
   const cost=forgeCost(h);
   if(!cost||!spend(cost))return;
-  h.temper=(h.temper||0)+1;report(h.name+' · Temper '+h.temper,'The smith added 1 attack and 2 HP to this hero’s kit.','A:hero:'+id)
+  h.temper=(h.temper||0)+1;P.gain('smith',14);Juice.cue('forge');report(h.name+' · Temper '+h.temper,'The smith added 1 attack and 2 HP to this hero’s kit.','A:hero:'+id)
  }
  const orders=[
   ['The last ferry','ferry','frost',0,'Start at wave 1 during high water. Take the cliffs with at least two heroes.',p=>!p.skipped&&p.path==='cliff'&&p.units.length>=2,'Three families make the crossing before dark.'],
@@ -95,7 +95,7 @@ const G=(()=>{
  }
  const yields=[['fish',24],['ore',19],['wood',35],['gold',225],['lunch',9],['shells',46]];
  function cargo(i,lv=state().projects[2]){
-  const [k,n]=yields[i];return [k,Math.floor(n*(1+lv*.25))]
+  const [k,n]=yields[i];return [k,Math.floor(n*(1+lv*.25+(S.d?.levels?.[2]||0)*.15))]
  }
  const roles=[['Mentor','Training grants 4 more mastery.'],['Captain','Gives the watch a veteran captain’s advantage.'],['Shopkeeper','Helps the market earn more from sales.'],['Shipwright','Saves a quarter of workshop time.']];
  const jobs=['Apprentice','Knight','Medic','Ranger','Cook','Mage'];
@@ -217,6 +217,8 @@ const G=(()=>{
  function victory(p){
   const g=state();sync();recordWin(p);g.winCount++;rep(3+p.r);
   honors(p);
+  P.gain('explore',p.skipped?12:24);
+  if(P.perk('explore',0)){S.shells++;p.loot.push('Explorer · +1 shell.')}
   const supplies=g.projects[3]*5;
   if(supplies){S.wood+=supplies;S.ore+=supplies;p.loot.push('Breakwater · +'+supplies+' timber and ore.')}
   for(const u of p.units){
@@ -264,7 +266,7 @@ const G=(()=>{
   const a=artifacts[i-10],base=recipes[i];
   if(!a&&!base)return null;
   const [name,cost,time,item,n,bell]=base||[a.name,{gold:225+a.id*55,ore:16+a.id*4,shells:20+a.id*8},240+a.id*35,'gear',a.id];
-  return {i,name,cost,time:Math.ceil(time*(hasRole(3)?.75:1)*(1-state().projects[1]*.1)),item,n,bell}
+  return {i,name,cost,time:Math.ceil(time*(item==='gear'&&P.perk('smith',0)?.9:1)*(hasRole(3)?.75:1)*(1-state().projects[1]*.1)),item,n,bell}
  }
  function craft(i){
   const g=state(),r=recipe(i);
@@ -297,8 +299,14 @@ const G=(()=>{
   g.works=g.works.filter(task=>{
    if(!advance(task))return true;
    const r=recipe(task.i);
-   if(r.item==='gear')g.gear.push(r.n);else S[r.item]+=r.n;
-   report('Workshop finished',r.name+(r.item==='gear'?' · ready to equip.':' · +'+r.n+' '+r.item+'.'),'G:workshop');return false
+   const extra=Number(r.item==='potions'&&P.perk('alchemy',0)||r.item==='lunch'&&P.perk('cook',0));
+   if(r.item==='gear'){g.gear.push(r.n);P.gain('smith',20);if(!away)Juice.cue('forge')}
+   else {
+    S[r.item]+=r.n+extra;
+    if(r.item==='potions')P.gain('alchemy',12);
+    if(r.item==='lunch')P.gain('cook',r.n*5)
+   }
+   report('Workshop finished',r.name+(r.item==='gear'?' · ready to equip.':' · +'+(r.n+extra)+' '+r.item+'.'),'G:workshop');return false
   });
   if(g.freight&&advance(g.freight)){
    const manifest=g.freight.ids.map(i=>{const [key,n]=cargo(i,g.freight.lv);S[key]+=n;return n+' '+key});
@@ -337,6 +345,7 @@ const G=(()=>{
   delete g.equipped[id];for(const p of S.a.plans)p.ids=p.ids.filter(v=>v!==id);
   if(!student.learned.includes(skill))student.learned.push(skill);
   student.gen=Math.max(gen,student.gen||1);
+  Kit.pass(h,student);S.d.patrons[h.id]=student.id;
   student.mentor=h.id;A.master(student,25);rep(12);
   report('A new generation',h.name+' taught '+student.name+' '+skillNames[skill]+' and stayed in town as '+h.away+'.','G:crew');
   return true
@@ -344,17 +353,17 @@ const G=(()=>{
  function offline(seconds){
   if(!S?.flags.started||!Number.isFinite(seconds)||seconds<1||away||S.freeze)return;
   const g=state();
-  const active=S.a.list.some(p=>p&&!p.done&&!p.pause&&p.mode===2)||S.t.jobs.length||g.study.length||g.works.length||g.freight||S.t.club?.school?.length||S.t.club?.egg;
+  const active=S.a.list.some(p=>p&&!p.done&&!p.pause&&p.mode===2)||S.t.jobs.length||g.study.length||g.works.length||g.freight||S.p.queue.length||S.d.lessons.length||S.t.club?.school?.length||S.t.club?.egg;
   const old={log:S.log[0],bag:['gold','wood','ore','lunch','fish','potions','shells'].map(k=>S[k]),levels:S.heroes.reduce((n,h)=>n+h.lv,0)};
   away=true;
   try{
    const updates=A.offline?.(seconds)||[];
    for(const {i,turns,reason} of updates){
-    const p=S.a.list[i],tag=p.voyage?.name||A.routes[p.r];
+    const p=S.a.list[i],tag=p.chart>=0?Atlas.trails[p.chart].name:p.voyage?.name||A.routes[p.r];
     const note={camp:'Choose a path at camp.',boss:'A new boss is waiting.',learn:'A new lesson is ready.',traveling:'Still traveling.'}[reason]||reason+'.';
     report(tag+' · Party '+(i+1),turns+' turns · Wave '+p.w+' · '+note,p.done?'A:logbook:'+p.serial:'A:fight:'+i)
    }
-   T.offline?.(seconds);progress(seconds);sync();
+   T.offline?.(seconds);progress(seconds);P.offline(seconds);District.offline(seconds);sync();
    if(seconds>=15&&(active||old.log!==S.log[0])){
     const list=S.log.slice(0,old.log?Math.max(0,S.log.indexOf(old.log)):S.log.length).slice(0,12);
     const deltas=Object.fromEntries(['gold','wood','ore','lunch','fish','potions','shells'].map((k,i)=>[k,S[k]-old.bag[i]]));

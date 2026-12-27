@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 // Exercise the actual transactions against a tiny in-memory version of the shell.
 const src=readFileSync(new URL('trade.js',import.meta.url),'utf8')
 const {T,S,G,notes}=Function(`
- let seed=1;
+ let seed=1,P;
  const Math=Object.create(globalThis.Math);
  Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
  const G={shelf:{},plans:[],artifacts:Array.from({length:6},(_,i)=>({name:'Plan '+i,effect:'Effect '+i})),
@@ -19,7 +19,7 @@ const {T,S,G,notes}=Function(`
   sound=noop,chrome=noop,save=noop,closePop=noop,$=()=>({}),report=(...args)=>notes.push(args);
  function cross(route){S.flags.hill=true;S.crossings.push(route)}
  ${src};
- return {T:Object.assign(T,{seed:n=>seed=n,inspect:route=>{const previous=page;page=route;try{return T.view()}finally{page=previous}}}),S,G,notes}
+ return {T:Object.assign(T,{prof:api=>P=api,seed:n=>seed=n,inspect:route=>{const previous=page;page=route;try{return T.view()}finally{page=previous}}}),S,G,notes}
 `)()
 T.init()
 const doIt=(...cmds)=>cmds.forEach(cmd=>T.act('T:'+cmd))
@@ -293,7 +293,7 @@ G.tide=()=>[];G.island=()=>null;G.bonus=()=>1
 T.init()
 S.heroes=[0,1,2].map(id=>({id,name:'Crew '+id,job:'Apprentice'}))
 S.shells=1000
-for(let level=1;level<=99;level++){
+for(let level=1;level<=200;level++){
  for(const h of S.heroes)h.lv=level
  for(const [job,n] of [2,1,1,2,3].entries()){
   doIt('job:'+job,'road:1','policy:3',...S.heroes.slice(0,n).map(h=>'crew:'+h.id),'dispatch')
@@ -449,3 +449,34 @@ assert.equal(S.t.race.bend,1)
 greedy()
 doIt('finish')
 assert.ok(T.view().includes('Champion'))
+
+// Trade perks are snapshotted. Second Wind cannot change Champion records.
+T.init()
+let perks=false
+const gains={trade:0,race:0,cook:0}
+T.prof({perk:()=>perks,gain:(k,n)=>gains[k]+=n})
+S.crossings=[];S.heroes=[];S.weather='Clear';S.day=1;S.fish=20
+doIt('open')
+perks=true
+const cashBefore=S.gold
+doIt('deal','shut')
+assert.equal(S.gold-cashBefore,36)
+assert.equal(gains.trade,9)
+doIt('open')
+assert.equal(S.t.till.rate,1.05)
+doIt('shut','adj:split:lunch:1','split')
+assert.equal(gains.cook,5)
+Object.assign(S.t.snails[0],{grip:5,light:5,stamina:5})
+doIt('run:0')
+assert.equal(S.t.race.energy,8)
+greedy()
+assert.equal(gains.race,16)
+doIt('finish','champion:0')
+assert.equal(S.t.race.energy,7)
+const mark=S.t.race.champion.target
+greedy()
+doIt('finish')
+perks=false
+doIt('champion:0')
+assert.equal(S.t.race.champion.target,mark)
+console.log('Market snapshots, profession XP, regular energy bonus and fixed Champion targets passed.')

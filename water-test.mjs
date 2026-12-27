@@ -235,12 +235,13 @@ assert.doesNotMatch(w.last.note,/Line snapped/)
 connect(undefined)
 visit('pier');act('from:4','cast')
 visit('defense');act('map:0','post:21:2','post:22:1','wave');wait(.7)
-for(const k of ['tides','zone','stage','initial','boxes','bait','reel','deepRod','loot','gold'])delete w.cast[k]
-for(const k of ['tides','zone','skill','endless','burst','freeze'])delete w.watch[k]
+for(const k of ['tides','zone','stage','initial','boxes','bait','reel','deepRod','loot','gold','tags','wild'])delete w.cast[k]
+for(const k of ['tides','zone','skill','endless','burst','freeze','research','notesEarned','commandEarned'])delete w.watch[k]
 for(const e of w.watch.enemy)for(const k of ['kind','wait','roar','heal'])delete e[k]
-for(const k of ['legends','names','favorites','unlocked','bait','reel','survival','haulBest','caches','pearls'])delete w[k]
+for(const k of ['legends','names','favorites','unlocked','bait','reel','survival','haulBest','caches','pearls','album','records','research','captains','notes','target'])delete w[k]
 S.w=JSON.parse(JSON.stringify(w))
 W.migrate()
+assert.ok(W.validate())
 assert.deepEqual(W.pendings(),['W:pier','W:defense'])
 wait(28)
 assert.equal(S.w.watch.wave,2)
@@ -249,3 +250,90 @@ visit('pier');wait(1);act('land')
 assert.ok(Number.isFinite(S.gold))
 assert.deepEqual(W.pendings(),[])
 console.log('Existing casts and battles resume after migration')
+
+// Every additional species can be targeted and landed by meeting the conditions
+// in the field guide. Use the real casting, marker, dive and reeling controls.
+const profSource=readFileSync(new URL('tradeskills.js',import.meta.url),'utf8')
+const rig=Function(`
+ let page='W:pier'
+ const S={gold:2000,fish:0,rare:0,shells:0,weather:'Clear',clock:0,crossings:['fishing'],built:['pier','tower'],
+  flags:{bell:true},heroes:[{id:0,job:'Knight',name:'Pip',lv:4,away:''}]}
+ const noop=()=>{},modal={open:false},$=noop,toast=noop,sound=noop,report=noop,
+  pop=noop,b=noop,save=noop,chrome=noop,closePop=noop,render=noop,cross=noop
+ ${profSource}
+ ${src}
+ P.init();W.init();W.migrate()
+ return {P,W,S,go:label=>page='W:'+label}
+`)()
+const db=rig.S.w,press=(...acts)=>acts.forEach(a=>rig.W.act('W:'+a))
+const step=t=>{for(let i=0;i<t;i++)rig.W.tick(1/30)}
+db.depth=4;db.pearls=20
+for(let i=0;i<5;i++)press('buy:0','buy:1')
+for(let i=0;i<90;i++){
+ const habitat=Math.floor(i/10),slot=i%10
+ const condition=slot===9?[4,1,2,3,5,4,8,7,3][habitat]:slot
+ const bait=condition>=5&&condition<=7?condition-4:2
+ const reel=condition===8?1+habitat%3:1
+ rig.S.clock=condition===3?200:0
+ press('sky:'+(condition===4?'Storm':condition===1?'Rain':'Clear'),'equip:'+bait+':bait','equip:'+reel+':reel',
+  'from:'+(habitat<6?habitat:4),'track:'+i,'cast')
+ const trip=db.cast
+ if(habitat>=6){
+  trip.Y=1510;step(70)
+  for(let n=5;n<habitat;n++){
+   press('deeper')
+   assert.equal(trip.stage,n-4,'Reach chamber for '+i)
+   if(n<habitat-1){
+    trip.Y=165;step(60)
+    if(trip.n+trip.r===trip.stageStart){
+     const next=trip.school.find(r=>r.id!==11&&!r.done)
+     trip.X=next.x;trip.Y=next.y;step(55)
+    }
+   }
+  }
+ }
+ const target=trip.wild.find(f=>f.id===i)
+ assert.ok(target,'Appeared in its habitat · '+i)
+ for(let j=0;j<240&&target.m<1&&db.cast;j++){
+  trip.X=target.x;trip.Y=target.y;step(1)
+ }
+ assert.ok(target.m>=1,'Tracked to completion · '+i)
+ assert.equal(db.album[i],0,'Tags still need to be brought home')
+ const stock=rig.S.fish+rig.S.rare
+ assert.ok(rig.W.validate())
+ press('land')
+ assert.equal(rig.S.fish+rig.S.rare,stock+trip.n+trip.r,'Tagged wildlife is released')
+ assert.ok(db.album[i]>0&&db.records[i]>0,'Recorded weight · '+i)
+ if(i===1)rig.P.act('P:learn:fish:0')
+}
+assert.equal(db.album.filter(Boolean).length,90)
+assert.equal(db.counts.length,18)
+assert.ok(rig.P.rank('fish')>10&&rig.P.perk('fish',0))
+press('feature:113');rig.W.migrate()
+assert.ok(db.favorites.includes(113))
+
+// A captain learns separately from combat levels. Paid tower research affects
+// later defenses, and cannot be bought with an empty notebook.
+rig.go('defense')
+press('research:0')
+assert.equal(db.research[0],0)
+press('map:0','crew:0','post:21:2','post:22:1','post:10:5')
+for(let wave=0;wave<3;wave++){
+ press('wave')
+ step(800)
+ assert.equal(db.watch.wave,wave+2)
+}
+assert.equal(db.captains[0],3)
+assert.equal(rig.S.heroes[0].lv,4)
+assert.equal(db.notes,3)
+press('research:0')
+assert.equal(db.watch.research[0],0)
+assert.equal(db.notes,0)
+press('end','map:0')
+assert.equal(db.watch.research[0],1)
+assert.ok(rig.S.p.trades.watch.xp>0)
+assert.ok(rig.P.validate())
+assert.ok(rig.W.validate())
+db.captains[0]=56
+assert.throws(()=>rig.W.validate())
+console.log('All 90 field-guide targets, nine habitats, record sizes, captain XP and tower research passed')

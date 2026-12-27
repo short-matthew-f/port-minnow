@@ -204,7 +204,8 @@ const Chronicle=(()=>{
   const list=S.heroes.filter(h=>h.retired);
   return panel('Generations',place(0,'workshop','GENERATION   '+g().generation,'Those who stayed')+
   talk(0,'Founder','They all ask me what I missed most about adventuring. I tell them it was the walk back.')+
-  '<p>After Starfall Peak, level 10 veterans can retire permanently and teach a successor one skill and 25 job mastery. Their equipment relic returns to the guild. Keep at least three active heroes.</p>'+
+  '<p>After Starfall Peak, level 10 veterans can retire permanently and teach a successor one skill and 25 job mastery. Their relic returns to the guild. One equipped piece becomes a permanent heirloom. Choose it in the Armory. Keep at least three active heroes.</p>'+
+  nav('D:houses','Teaching families',7,'wide')+
   G.roles.map(([title,line],i)=>card('<b class="'+(G.hasRole(i)?'gold':'')+'">'+title+'</b> · '+line+
    list.filter(h=>h.away===title).map(h=>row(face(h.face)+grow('<b>'+h.name+' · Day '+h.retired.day+'</b><br>'+small('Taught '+G.skillNames[h.retired.skill]+' to '+G.heroes(h.retired.student).name)))).join(''))).join('')+
   '<p class="muted">Each post gives its benefit once. A retired veteran stays in the guild records.</p>'+
@@ -226,7 +227,7 @@ const Chronicle=(()=>{
  function confirm(h){
   const id=+$('#g-student').value,role=+$('#g-role').value,skill=+$('#g-skill').value,student=G.heroes(id);
   pop('A new generation',row(face(h.face,48)+grow(h.name+' → '+student.name)+face(student.face,48))+
-   '<p>'+h.name+' will permanently leave the expedition roster and serve as '+G.roles[role][0]+'. '+student.name+' will '+(student.learned.includes(skill)?'practice the familiar skill ':'learn ')+G.skillNames[skill]+' and gain up to 25 job mastery.</p>'+
+   '<p>'+h.name+' will permanently leave the expedition roster and serve as '+G.roles[role][0]+'. '+student.name+' will '+(student.learned.includes(skill)?'practice the familiar skill ':'learn ')+G.skillNames[skill]+' and gain up to 25 job mastery. One equipped item passes down as a locked heirloom. Other armory pieces become available to the guild.</p>'+
    grid(b('close','Keep adventuring')+btn('retire:'+[h.id,id,role,skill].join(':'),'Retire '+h.name,-1,'bad')))
  }
  function ending(){
@@ -265,7 +266,7 @@ const Chronicle=(()=>{
    case 'settle':G.settle(i);break;
    case 'sail':{
     if(!G.open(i)||A.status(j).busy)return;
-    g().picks[j]=i;S.a.plans[j].route=5;S.a.plans[j].checkpoint=false;go('A:plan:'+j);return
+    g().picks[j]=i;S.a.plans[j].route=5;S.a.plans[j].chart=-1;S.a.plans[j].checkpoint=false;go('A:plan:'+j);return
    }
    case 'cancel':G.cancel(i);break;
    case 'resolve':G.resolve(i);sound('win');break;

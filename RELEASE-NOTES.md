@@ -1,0 +1,80 @@
+# Port Minnow · The school atlas
+
+[Play the update](https://short-matthew-f.github.io/port-minnow/) · [Guide](README.md) · [Background artwork and sound](ART.md)
+
+The five fixes below were made in order, one commit each, starting from [45c6533](https://github.com/short-matthew-f/port-minnow/commit/45c6533). The larger campaign and combat presentation follow in a separate commit. The school atlas opens after Pip’s first trip. I kept the review’s shorter route to Starfall Peak and preserved the lighthouse story. The long game runs alongside it.
+
+## Work order results
+
+### 1. [Camp orders](https://github.com/short-matthew-f/port-minnow/commit/8d417d7)
+
+Before, even a proven Auto party was still at the first fork eight hours later. Now a party that can win finishes one previously cleared route with either named path. Both refill supplies and work from camp starts. Ask me continues to wait, including on old saves. First encounters with bosses wait. An explicit return takes precedence. The plan warns if a short path would forfeit a long-path challenge.
+
+The eight-hour test covers both paths, Ask me, manual, checkpoint, first boss and no extra trip. New dispatch orders only run while the game is open. Closing or suspending the game ends the set. No new expeditions start offline.
+
+### 2. [The Keep, Peak and Reef](https://github.com/short-matthew-f/port-minnow/commit/9bc7579)
+
+Attempts from two fresh starts, excluding the scripted opening loss. The trained party used Knight, Medic and Mage from Briar Wood, prioritized heavy-hit Guard and used Link. Both runs bought equipment with earned gold and took full routes. No potion, minigame, trinket or new armory bonus was used. These tests use their own baseline. The review’s party took different paths and purchased different gear.
+
+| Route | Trained before | Trained after | Default before | Default after |
+|---|---:|---:|---:|---:|
+| Gull Beach | 2 | 2 | 2 | 2 |
+| Old Pass | 1 | 1 | 1 | 1 |
+| Briar Wood | 1 | 1 | 2 | 2 |
+| Sunken Keep | 1 | 1 | 4 | 4 |
+| Starfall Peak | 6 | 1 | 21 | 8 |
+| Endless Reef, first depth | 18 | 1 | 31 | 1 |
+
+Strength is now 0 / 1 / 3 / 5 / 6 / 7. The Keep stays at 5. After this change alone the trained and default Reef runs took 3 and 2 attempts. The last row includes the swarm change below. The previous stock checkpoint test now caps attempts at 20 instead of 210. The new full-route test allows six attempts per trained route and demands at least twice as many default attempts at the Keep and Peak. Guard alone still loses. Full-route gold yield still increases at each step.
+
+### 3. [Marigold Cay](https://github.com/short-matthew-f/port-minnow/commit/3ea176f)
+
+The trained party went directly from the Peak to Marigold at level 32. The Cay took 33 attempts on the original build, five after the strength change and three with the extra swarm flier at half HP, rounded up. The full sequence was 3 / 2 / 4 / 4 / 1 / 3 attempts, within the required limits of ten on the Cay and six on each subsequent island. The test checks the actual flier HP. Island positions, original enemies, relics and trinkets retain their IDs.
+
+### 4. [Harbor choices](https://github.com/short-matthew-f/port-minnow/commit/1327671)
+
+| Activity | Before | After |
+|---|---|---|
+| Defense | Echo only protected all three targets on all eight maps | Echo only saved 3/3/1/1 on regular and 1/1/0/0 on Expert. Mixed towers still saved every target on all eight. |
+| Jobs | At level 8, an unmatched crew could take the Fast road for free | No free Fast road in 1,000 checks covering five jobs at every level through 200. An unmatched veteran crew needs at least one lunch. |
+| Market | Always Likely earned 179.85 gold per day with no refusals. Asking price earned 107.98. | Across 100 simulated days, Likely earned 145.33 with 161 refusals. Remembered offers earned 162.48 with 77 refusals, about 12% more. |
+| Snails | The greedy strategy swept all five regular courses in all seasons | Normal rewards stay intact. On Champion the greedy strategy won 0/0/0/0/0 seasons per course for one trait set and 0/0/0/1/0 for the second. Planning won four seasons on every course in both sets. |
+| Fishing | The dive stopped at the 90-line warning | A one-second stationary check fell to 80.9 instead of remaining at 89.9. The warning fires once and line drains. A snap keeps stored catches. Ordinary casts remain safe. |
+
+**Fishing income is still unmeasured.** No human was available to play the requested ten minutes. The balance numbers above come from automated tests. I left fishing rates unchanged. An [optional local ten-minute trial](https://short-matthew-f.github.io/port-minnow/?haul=10) starts on the next fresh cast, counts menu time, excludes hidden time and writes to Reports on that device. It values landed fish at the dock’s 2g and 18g prices plus chest gold. It excludes one-time awards and market markups. Its comparison is the best full win in the recent expedition history or during the test at 1.55 seconds per turn. Reloading resets the trial. The timer and accounting were tested with a simulated clock only.
+
+### 5. [Progressive Charter](https://github.com/short-matthew-f/port-minnow/commit/93e090c)
+
+The original ten entries now start at zero after a first outing with no away report. Restoring the smithy reveals Workshop. The yard adds Practice. Bells, a first trinket, a letter, a first report, guild rank two and the Sky bell unlock their corresponding entries. Tide challenges has its own label. New markers clear individually on opening. The same visibility check controls the town button, Shortcuts and favorites. A finished legacy save has all ten with no new markers.
+
+### Tuning decisions and rejected approaches
+
+- No value marked tested in the work order was changed. Beam damage is 35% against intact armor, including bosses. Exempting bosses allowed an Echo-only perfect defense on two Expert maps.
+- The Fast road needs three per hero plus one and existing extras. Skill rises by one at levels 8 and 16, with three for the right job and two per lunch. The novice fixture now needs two lunches. Attempting an underqualified gamble still requires a packed lunch or specialist.
+- The seasonal offset is −1, 0 or +1. It stays fixed through that season. A fresh roll for each visit would invalidate the customer notes.
+- A single Champion score failed across inherited traits. Each course now computes a target from the optimal full-training score for that season, track and bloodline, with margins of 1 / 2 / 3 / 1 / 5 points. Champion rewards give medals and a ribbon. The original 28 trinkets are unchanged.
+- The prior dive test required a pause. Its replacement checks the warning, ongoing loss, reload and safe catch. Auto path tests exercise real camp orders. No route cap was relaxed.
+
+## Longer campaign and combat feel
+
+The Atlas contains 108 routes, 60 named local enemies and 36 named chapter bosses, with 12 combat roles and shared sprite families. Each difficulty adds hazards and changes pressure. The east quay adds 36 follow-up objectives. The other progression systems include nine equipment slots, seven rarities, inherited items, 12 advanced callings, eight talent decisions, 30 ranks in each of eight professions, 114 fish across the native, island and field guides, and 35 quay upgrades.
+
+A single scripted team started at the tutorial, cleared the original campaign through the Peak and then ran the Atlas. The Atlas clock below counts successful expedition turns at standard Auto speed. The test supplies fixed midrange equipment stats after the Peak and stronger equipment in the final nine Night watch routes. It uses trained tactics and advanced skills. It checks that fights can be won and the old route records remain separate. It does not time an actual person, equipment acquisition, retries, menus or first-boss decisions.
+
+| Cumulative seals | Lead level | Cumulative combat |
+|---:|---:|---:|
+| 108 | 102 | 3 h 52 min |
+| 216 | 151 | 9 h 56 min |
+| 324 | 193 | 17 h 40 min |
+| 432 | 200 | 28 h 46 min |
+
+This works out to roughly four to eight weeks at 30–60 minutes per day if played sequentially at standard speed. Two parties, Fast Auto and away play shorten that time. The estimate applies to the four Atlas difficulties together. The original lighthouse story remains accessible much sooner.
+
+Hero windups, timed contact, an impact hold, pushback, shield sparks, counter text, arrows, spell trails, team Links, recovery, HP trails and equipment reveals follow the resolved turns. The same rules still govern manual, suggested and unattended combat. The founder and recruits have animated bodies and job gear. Settings control motion, shake, sound and pace. Construction, crafting, fishing, defense, racing and sales also have action feedback.
+
+## Verification
+
+- `node test.mjs` exercises the old and new modules, including the 432-seal run, bounded dispatch, paused away work, training, inheritance, salvage, field guide and backup validation. Both the standalone HTML and Pages builds succeed.
+- Exported an actual save with the original commit’s UI and imported it through the new file picker in Chromium and WebKit. Both live parties, all 28 trinkets, five bells, six island records, selected islands and equipped relic matched. Old orders defaulted to Ask me.
+- Installed the original service worker, staged the update while in Settings, returned to town for the refresh and reloaded with the server unavailable. Both browser engines kept the test save and worked offline.
+- Tested phone layouts including 320 × 568 and 390 × 844, larger labels, landscape, combat targets, audio playback, menus and save recovery. These were browser tests, with no physical iPhone or multiweek human playthrough available.
