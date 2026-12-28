@@ -1,5 +1,11 @@
 # Port Minnow · Harbor and Road
 
+### Update ready · `17e8183b8e37eb87`
+
+When a new download is ready, **Reload now** saves the game first. **Later** puts the choice in Settings and cancels the countdown for that version. Automatic reload waits for 30 idle seconds in the Harbor with no unfinished expedition, dispatch, or paused activity.
+
+In phone-sized Chromium and WebKit tests, two successive updates arrived during a Gull Beach fight and a Harbor visit. The prompt stayed out of combat and fishing. We deferred it, forced a failed save, retried from Settings with the server unavailable, and verified the gold balance after reopening. The next download applied after the idle countdown. A clipped Harbor action led to a side panel in wide landscape. A canceled WebKit navigation led to a retry after eight seconds. Upgrading from `ad0bf333d7198122` in Chromium kept the first attack and let us continue offline.
+
 ### iPhone status bar · `ad0bf333d7198122`
 
 A phone screenshot of the first camp showed the Gull Beach title blurred below the clock after the rotation update. The fixed frame stays in place during rotation again. On portrait phones with a top inset, a solid strip gives the first line up to 28 extra CSS pixels of clearance. The game limits its frame to the document’s touch area during a resize.

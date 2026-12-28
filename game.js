@@ -10,12 +10,13 @@ const retiredPins=['A:guild','K:home','D:home'];
 const canPin=p=>(S.flags.outing||!['X:stories','H:home','X:town','F:home','C:home','H:well','A:atlas','P:home','K:home','D:home'].includes(p))&&(p!=='H:home'||A.cleared(4))&&(p!=='H:well'||S.flags.bell)&&!retiredPins.includes(p)&&(p!=='A:atlas'||Atlas.ready())&&G.visible(p)&&(p!=='T:race'||S.flags.race);
 const label=s=>S.labels?'<span>'+s+'</span>':'';
 const shortNumber=v=>v>=100000?Math.floor(v/1000)+'k':num(v);
+let updateNotice;
 function chrome(){
  G.sync();
  for(const [at,yes] of [['town',page==='town'],['map',page==='map'],['hero',!!Places.heroAt()]])root.classList.toggle('at-'+at,yes);
  root.classList.toggle('big',S.large);root.classList.toggle('labels',S.labels);
  root.classList.toggle('opening',!S.flags.started);
- Hearth.chrome();Guide.refresh()
+ Hearth.chrome();Guide.refresh();updateNotice?.()
 }
 function action(cmd){
  if(Guide.handle(cmd))return;

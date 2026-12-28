@@ -6,6 +6,7 @@ import './roads-test.mjs';
 import './roads-mechanics-test.mjs';
 import './recovery-test.mjs';
 import './interface-test.mjs';
+import './updates-test.mjs';
 import './hearth-test.mjs';
 import './district-test.mjs';
 import './kit-test.mjs';

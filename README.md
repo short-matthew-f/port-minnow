@@ -77,7 +77,9 @@ Rooms appear when they are ready. Restore the smithy for its Workshop and the ya
 
 The game stores progress in local storage for the current browser. In Settings, export a backup before changing devices or adding the game to your Home Screen. Import it from Settings in the new installation. There is no account or cloud save.
 
-The Pages version installs for offline play after the first successful online load. To play full screen on iPhone, use Safari’s **Share → Add to Home Screen**. When you return, the game catches up on Auto expeditions, deliveries, drills, hatching, workshop orders and trade voyages that you started. No new activities start. Crews wait at new bosses and unresolved decisions. The world clock, active minigames, market clerk and standing sales wait. You can pause all away work in Settings. Casts and battles at the watch also pause when you switch activities. The service worker stages new releases and refreshes in town.
+The Pages version installs for offline play after the first successful online load. To play full screen on iPhone, use Safari’s **Share → Add to Home Screen**. When you return, the game catches up on Auto expeditions, deliveries, drills, hatching, workshop orders and trade voyages that you started. No new activities start. Crews wait at new bosses and unresolved decisions. The world clock, active minigames, market clerk and standing sales wait. You can pause all away work in Settings. Casts and battles at the watch also pause when you switch activities.
+
+While you play online, Port Minnow downloads updates automatically. When **Update ready** appears, choose **Reload now** to save and reopen the game, or **Later** to keep playing and reload from **Settings**. Otherwise, the game reloads after 30 idle seconds in the Harbor with no unfinished expedition or paused activity. If a save fails, the game stays open so you can retry.
 
 ## Project
 

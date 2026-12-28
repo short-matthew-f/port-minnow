@@ -29,6 +29,11 @@
 </head>
 <body>
 <main id="app">
+ <aside id="update" hidden aria-label="Game update">
+  <div class="grow"><strong role="status" id="update-title">Update ready</strong><small id="update-info"></small></div>
+  <button type="button" id="update-later" class="clear">Later</button>
+  <button type="button" id="update-now" class="primary">Reload now</button>
+ </aside>
  <div id="view"></div>
  <nav id="tabs"></nav>
  <div role="status" id="toast"></div>
