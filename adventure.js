@@ -271,7 +271,7 @@ function migrate(){
   if(h.id===2&&h.spd<7)h.spd=7;
  }
  for(const p of S.a.list)if(p){
-  if(p.pause==='camp')refill(p);
+  if(p.pause==='camp'&&!p.replenished){refill(p);p.a=0}
   p.foes??=[];p.gains??=[];p.link??=0;p.saves??={};p.hazards??=[];
   p.depth??=p.r===5?S.a.stats[5].win:0;
  }
@@ -438,7 +438,10 @@ function learnPounce(h){
 }
 function finish(p,reason,win=false){
  if(practice){p.done=reason;return}
- if(reason==='Party fell'||reason==='An ally fell')p.failure=p.log[0];
+ if(reason==='Party fell'||reason==='An ally fell'||reason==='Turn limit reached'){
+  p.failure=reason==='Turn limit reached'?'The battle ran out of turns.':p.log[0];
+  p.bag=S.potions;p.cap=S.a.plans[p.i].potions;
+ }
  else delete p.check;
  const rec=records(p);
  p.units.forEach(u=>{u.end=get(u.id).lv;get(u.id).away=''})
@@ -547,8 +550,10 @@ function takePath(p,long){
  refill(p);spawn(p)
 }
 function refill(p){
+ if(p.replenished)return;
+ p.replenished=true;
  p.units=p.units.map(v=>{
-  const u=first(get(v.id));u.lv=v.lv;u.counters=v.counters||0;
+  const u=first(get(v.id));u.lv=v.lv;u.counters=v.counters||0;u.lunch=v.lunch||0;
   u.hp=u.max=exact(u.max+(v.lunch||0));return u
  });
 }
@@ -616,6 +621,10 @@ function strikeText(p,f){
 function damage(p,u,n,via){
  if(effects())Juice.hurt(p,u,n,via);
  const hpLost=Math.min(n,u.hp);
+ if(hpLost===u.hp&&!practice){
+  p.lastFall={via,id:u.id,hp:display(u.hp),n:display(n),mp:u.mp,heavy:via.endsWith(' pounce')};
+  (p.casualties??=[]).push({id:u.id,w:p.w,via})
+ }
  u.hp=exact(u.hp-hpLost);p.damage=exact(p.damage+hpLost);p.hits++;
  if(!p.worst||n>p.worst.n)p.worst={n,via,id:u.id,heavy:via.endsWith(' pounce'),w:p.w};
  add(p,via+' hit '+get(u.id).name+' for '+n+' HP.');
@@ -723,9 +732,10 @@ function snapshot(p){
   kits:Object.fromEntries(heroes.map(h=>[h.id,clones(kit(h))])),
   artifacts:Object.fromEntries(heroes.map(h=>[h.id,artifact(h)]))}
 }
-function retry(check,original=false,presetID=-1){
+function retry(check,original=false,presetID=-1,trial=null){
  const sample=clones(check);
  if(!original)for(const h of sample.heroes)h.rules=clones(h.id===presetID&&S.a.preset?S.a.preset:get(h.id).rules);
+ if(trial)sample.heroes.find(h=>h.id===trial.id).rules=trial.rules;
  const p={...sample.battle,turns:0,damage:0,hits:0,lost:0,pounces:0,saved:0,blocks:0,log:[]};
  practice=sample;
  try{
@@ -1010,7 +1020,7 @@ function lessons(h){
   if(!learned[j])return card(sub('Locked · '+desc));
   const has=h.rules.some(rule=>rule[0]===c&&rule[1]===k);
   return card(row('<span class="grow"><b class="gold">'+name+'</b><br>'+sub(conditionLabel(c)+' → '+skills[k])+'</span>'+
-   btn('learn:'+h.id+':'+j,has?'Known':'Teach',icons[k],has?'on':'primary',(has||!!h.retired||!S.built.includes('yard'))&&(has?'Already learned. Edit it under Tactics.':h.retired?'Choose an active hero.':'Restore the practice yard.')))+
+   btn('learn:'+h.id+':'+j,has?'Known':'Teach',icons[k],has?'on':'good',(has||!!h.retired||!S.built.includes('yard'))&&(has?'Already learned. Edit it under Tactics.':h.retired?'Choose an active hero.':'Restore the practice yard.')))+
    (missing(h,k)?sub('Borrow or learn '+skills[k]+' to use it.'):''))
  }).join('')+card(title('Auto record · '+h.name)+sub('A close call means this action prevented a predicted knockout.')+
  (skills.map((skill,k)=>{
@@ -1086,6 +1096,7 @@ function planView(i){
  return panel(crews[i]+' party',card(title(map?Atlas.active(plan).name:voyage?.name||(r===5?'Reef · Depth '+(1+S.a.stats[5].win):routes[r]))+'<div class="a-seats">'+seats+'</div>'+
  row((map||voyage?sub(map?'Start':'Island expedition'):pick('route',r,routes.map((t,j)=>open(j)?t:'')))+btn('camp:'+i,plan.checkpoint?'Start at camp · 6':rec.camp?'Wave 1 ⇄ Camp':'Start at wave 1',1,'grow',!rec.camp&&'Complete wave 5 here to unlock a camp start.'))+
  (voyage?b('G:cancel:'+i,'Switch to Endless Reef',1,'wide'):'')+
+ (rec.camp?sub(plan.checkpoint?'Skip waves 1–5 for a faster retry. Tap to take the full route for more loot.':'Tap the wave button to start from camp instead.'):'')+
  (plan.goal?'<p class="gold">'+objectiveNames[plan.goal]+' · +'+prizeFor(map?biome(plan):r,plan.goal)+' G</p>':'')+
  '<p>'+sub(S.lunch&&team.length?'Packs '+plural(Math.min(team.length,S.lunch),'lunch')+' · +6 HP each':'No lunches to pack')+'</p>'+
  (team.some(h=>h.away)?sub(team.filter(h=>h.away).map(h=>h.name).join(' and ')+' must return first.'):''))+(map?Atlas.orders(i,plan):'')+
@@ -1143,8 +1154,8 @@ const lostLast=r=>['Party fell','An ally fell'].includes(S.a.history.find(p=>p.r
 // whatever it opened. A loss leads to the turn that lost it.
 function after(p,archived){
  const i=p.i,t=charted(p)&&Atlas.active(p),busy=status(i).busy;
- const camp=!p.voyage&&!t&&!charted(p)&&!!S.a.stats[p.r]?.camp&&p.done!=='Victory'&&p.w>=6&&p.goal!==5;
- const replay=camp?'A:retryCamp:'+i+':'+p.r:p.voyage?'G:sail:'+p.voyage.id+':'+i:t?'A:chart:'+i+':'+t.id+':'+p.rank:'A:route:'+i+':'+p.r;
+ const camp=!!p.failure&&p.w>=6&&p.goal!==5&&!!records(p).camp;
+ const replay=camp?'A:retryCamp:'+i+':'+p.serial:p.voyage?'G:sail:'+p.voyage.id+':'+i:t?'A:chart:'+i+':'+t.id+':'+p.rank:'A:route:'+i+':'+p.r;
  const same=b(replay,camp?'Retry from camp':p.voyage?'Replay '+p.voyage.name:p.done==='Victory'?'Go again':'Try again',2,archived?'grow primary':'grow',busy&&'Wait for '+crews[i]+' to return.');
  if(archived)return row(same);
  const win=p.done==='Victory',goal=typeof Places==='undefined'?null:Places.story();
@@ -1160,6 +1171,63 @@ function after(p,archived){
  else if(help&&S.flags.outing)ahead=b(help.to,help.title,help.icon,'grow primary');
  else if(!win&&p.check)ahead=S.built.includes('yard')?link('drill:'+p.serial,'Replay that turn',13,'grow primary'):goal?b(goal.to,goal.title,goal.icon,'grow primary'):'';
  return row(ahead+(ahead?same:same.replace('class="grow"','class="grow primary"')))
+}
+// Use the recorded party, resources and enemy intent, never today's stats.
+// Only offer a change if it actually saves a hero in the recorded round.
+function counterplay(p){
+ if(p.done==='Turn limit reached'||!p.check?.heroes||!p.check.battle||!S.built.includes('yard'))return;
+ const test=trial=>retry(p.check,false,-1,trial);
+ const base=test();
+ if((!base.done||base.done==='Wave cleared')&&standing(base).length>standing(p).length)return {solved:true};
+ for(const u of p.check.battle.units){
+  const h=get(u.id);if(!u.hp||!h||h.retired||h.away)continue;
+  for(const n of [1,5,3,7,8,6]){
+   const [when,k,t]=lessonDefs[n][2];
+   if(missing(h,k)||k===8&&!p.check.potionOK)continue;
+   const rules=h.rules.filter(r=>r[0]!==when||r[1]!==k);
+   if(rules.length>=10)continue;
+   rules.unshift([when,k,t]);
+   const sim=test({id:u.id,rules});
+   if(sim.done&&sim.done!=='Wave cleared')continue;
+   const rescued=standing(sim).find(v=>!base.units.find(a=>a.id===v.id)?.hp&&!p.units.find(a=>a.id===v.id)?.hp);
+   if(rescued&&standing(sim).length>standing(base).length)
+    return {h,n,rules,move:conditionLabel(when)+' → '+skills[k],saved:get(rescued.id).name,hp:display(rescued.hp)}
+  }
+ }
+}
+function lossReview(p,archived){
+ if(!p.failure)return '';
+ const fall=p.lastFall,held=p.foes.filter(f=>f.hp>0),boss=held.length===1&&p.w%5===0?held[0]:null;
+ const remaining=held.reduce((a,f)=>a+f.hp,0),full=sum(p.foes,'max');
+ const prev=S.a.history.find(x=>x.serial<p.serial&&x.r===p.r&&x.chart===p.chart&&x.rank===p.rank&&x.voyage?.id===p.voyage?.id&&x.road===p.road&&x.failure);
+ const closer=prev&&p.w===prev.w&&boss?display(prev.foes[0]?.hp)-display(boss.hp):0;
+ const gain=prev&&p.w>prev.w?'Reached wave '+p.w+' after falling on '+prev.w+'.':closer>0?closer+' HP closer than last time.':'';
+ const note=fall&&p.done!=='Turn limit reached'?get(fall.id).name+' had '+fall.hp+' HP. '+fall.via+' dealt '+fall.n+'.':p.failure;
+ const depleted=p.log.find(x=>x.includes('Cure skipped')&&x.includes('MP'));
+ const choice=!archived&&counterplay(p);
+ const plan=S.a.plans[p.i],first=p.nell;
+ let hint=fall?.heavy?'Guard the windup to block the whole hit.':p.w===10?adviceBoss(p):'A Buckler hits back when you guard a pounce.';
+ if(p.done==='Turn limit reached')hint='Use more attacks. Put Guard behind a condition instead of Always.';
+ else if(first)hint='Nell can stun enemies with Bash. Bring her along after the free town repairs.';
+ else if(p.goal===1)hint='The No potions challenge blocks healing items. Turn it off to use your supplies.';
+ else if(depleted)hint='Cure ran out of MP. A Moon rod lowers spell costs, and potions use no MP.';
+ else if(fall?.via==='Poison')hint='Guard the Drake’s pounce to prevent poison.';
+ else if(p.path==='sand'&&p.w===8)hint='Try '+track(p,true)+' at camp for a smaller wave 8.';
+ const crew=(!archived&&p.goal!==1&&!first)?(
+  !plan.potions?btn('limit:'+p.i+':2','Enable 2 potions for next trip',15,'wide good'):
+  !S.potions?btn('restock:'+p.i,'Buy a potion · 8 gold',15,'wide',S.gold<8&&'Earn 8 gold first.'):
+  ''):'';
+ const budget=p.cap!=null?'Used '+p.pots+' of '+(p.goal===1?0:p.cap)+' allowed potions · '+p.bag+' left in bag at defeat.':'';
+ return '<div class="card a-loss">'+title('Last hit · Wave '+p.w+' / 10')+'<p>'+note+'</p>'+
+  (held.length?row('<b class="grow">'+(boss?boss.name:held.length+' foes left')+'</b><b>'+display(remaining)+' / '+display(full)+' HP</b>')+bar(remaining,full,'#ff927a'):'')+
+  (gain?'<p class="gold">'+gain+'</p>':'')+
+  '<p class="a-kept">Kept +'+p.gold+' gold · +'+p.xp+' XP each</p>'+sub(budget)+'</div>'+
+  (!archived?'<div class="card a-retry">'+title('Next attempt')+'<p>'+hint+'</p>'+crew+
+   (choice?.solved?'<p class="gold">Your current tactics survived that round in practice.</p>':
+   choice?'<p>In a replay, putting this rule first for '+choice.h.name+' kept '+choice.saved+' at '+choice.hp+' HP.</p>'+
+    btn('rescue:'+p.i+':'+choice.h.id+':'+choice.n,choice.h.name+' · '+choice.move,13,'wide good')+sub('Tap to teach it. You can undo this.'):'')+
+    (p.check&&S.built.includes('yard')?link('drill:'+p.serial,'Compare the last round',11,'wide mini'):'')+'</div>':
+   p.check?link('drill:'+p.serial,'Replay that turn',13,'wide'):'')
 }
 function result(p,archived=false){
  const i=p.i;
@@ -1179,7 +1247,7 @@ function result(p,archived=false){
   const [name,,[c,k]]=lessonDefs[j];
   return '<p><b>'+name+'</b><br>'+sub(conditionLabel(c)+' → '+skills[k])+'</p>'
  }).join('')+(S.built.includes('yard')?link('yard','Teach at the practice yard',13,'wide'):'Restore the practice yard to teach these rules.')):'';
- const lastHit=p.failure?card(title('Last hit · Wave '+p.w)+'<p>'+p.failure+'</p>'+(archived&&p.check?link('drill:'+p.serial,'Replay that turn',13,'wide'):'')):'';
+ const lastHit=lossReview(p,archived);
  return panel(isles(p)+' · '+p.done,lastHit+recovered+intro+drop+card(title('Wave '+p.w+' / 10')+'<p>'+p.fact+'</p>'+
  '<p>+'+p.gold+' gold · +'+p.shells+' shells · +'+p.xp+' XP each</p>'+sub(p.units.map(u=>get(u.id).name+' Lv '+u.end+(u.end>u.lv?' ↑':'')).join(' · '))+
  '<p>'+p.pots+' potions used. Rested at the inn.</p>'+p.loot.map(t=>'<p class="gold">'+t+'</p>').join(''))+
@@ -1199,7 +1267,7 @@ function reel(p,n){
  pop(captain(p)+' · '+(n+1)+' / '+p.reel.length,card(
    title(frame.label)+row('<b class="grow">'+captain(p)+'</b>'+frame.enemy+' HP')+bar(frame.enemy,f.max,'#ff967b')+
    '<p>'+sub((frame.blocked?'Blocked':'Aiming at')+' · '+get(frame.incoming).name)+'</p>'+
-   p.units.map((u,i)=>row(face(get(u.id).face,28)+'<div class="grow">'+bar(frame.allies[i],u.max)+'</div>'+frame.allies[i]+' HP')).join(''))+
+   p.units.map((u,i)=>row(face(get(u.id).face,28)+'<div class="grow">'+bar(frame.allies[i],u.max)+'</div>'+display(frame.allies[i])+' HP')).join(''))+
    grid(btn('replay:'+p.serial+':'+(n-1),'Previous',-1,'',n===0&&'This is the first turn.')+btn('replay:'+p.serial+':'+(n+1),'Next',-1,'primary',n===p.reel.length-1&&'This is the last turn.'))+
    '<p>'+sub(n===p.reel.length-1?p.done:'Health after each ally’s command, before the enemy responds.')+'</p>')
 }
@@ -1220,6 +1288,7 @@ function fight(i){
  const u=active(p),h=get(u.id),rescue=!charted(p)&&p.r===0&&!get(2);
  if(p.pause==='camp')return panel(isles(p)+' · Camp',card(title('The trail divides')+
   '<p>HP and MP restored for everyone. You can start future trips here.</p>'+
+  (p.skipped?'<p class="gold">Checkpoint · The first five waves are already behind you.</p>':'')+
   (p.goal?'<p class="gold">'+objectiveDetail[p.goal]+'</p>':'')+
   row(p.units.map(v=>face(get(v.id).face)).join('')))+
   stack(btn('path:'+i+':0',track(p,false)+' · Skip wave 7',22,rescue?'':'primary')+sub('Shorter, but three foes ambush you on wave 8.')+
@@ -1414,13 +1483,32 @@ function act(cmd){
   else if(plan.ids.length<3&&!get(j).away)plan.ids.push(j);
   closePop();
   break;
+ case 'restock':
+  if(p?.failure&&S.gold>=8){S.gold-=8;S.potions++;sound('coin');toast('Ready · '+S.potions+' in bag')}
+  break;
+ case 'rescue':{
+  const pick=p?.failure&&counterplay(p);
+  if(!pick?.h||pick.h.id!==j||pick.n!==+target)break;
+  a.book[pick.n]=true;
+  undoable([pick.h],pick.h.name+' learned '+pick.move,()=>pick.h.rules=pick.rules);
+  break
+ }
  case 'limit':if(plan&&!status(i).busy&&Number.isInteger(j)&&j>=0&&j<=3&&plan.goal!==1)plan.potions=j;break;
  case 'camp':plan.checkpoint=!plan.checkpoint;if(plan.checkpoint)plan.escort=false;break;
- case 'retryCamp':
+ case 'retryCamp':{
+  const former=[p,...a.history].find(q=>q?.serial===j&&q.i===i);
+  if(!former?.failure||status(i).busy||!records(former).camp)return;
+  if(former.voyage){
+   if(!G.open(former.voyage.id))return;
+   S.g.picks[i]=former.voyage.id
+  }else guildApi()?.cancel?.(i);
+  Object.assign(plan,{route:charted(former)?0:former.r,chart:former.chart??-1,rank:former.rank??0,escort:false,checkpoint:true,goal:former.goal===5?0:former.goal||0});
+  go('A:plan:'+i);return
+ }
  case 'route':
   if(!status(i).busy&&open(j)){
    guildApi()?.cancel?.(i);
-   plan.chart=-1;plan.route=j;plan.checkpoint=action==='retryCamp'&&!!S.a.stats[j].camp&&plan.goal!==5;go('A:plan:'+i)
+   plan.chart=-1;plan.route=j;plan.checkpoint=false;go('A:plan:'+i)
   }
   return;
  case 'launch':confirmLaunch(i);return;

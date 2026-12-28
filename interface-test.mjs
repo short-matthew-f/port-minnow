@@ -38,6 +38,18 @@ const run=Function(`
   action('root:town');assert.equal(Places.next().title,'Restore the smithy');
   S.gold=S.wood=S.ore=9999;action('construct:smith');action('construct:yard');action('A:hire');action('A:hire');
 
+  // The first defeat can be rehearsed with no changes to the live battle.
+  go('A:fight:0');
+  const last=S.a.list[0],unchanged=JSON.stringify(last);
+  assert.ok(html.includes(' HP</b>'));assert.match(html,/Kept/);
+  const suggestion=actions().find(k=>k.startsWith('A:rescue:'));
+  assert.ok(suggestion,'A simulated change rescues Pip in the last round');
+  const beforeRules=JSON.stringify(S.heroes[0].rules);
+  action(suggestion);assert.match(html,/survived that round/);
+  assert.equal(JSON.stringify(last),unchanged);
+  action('A:undo');assert.equal(JSON.stringify(S.heroes[0].rules),beforeRules);
+  go('town');
+
   // Discovery notices have their own acknowledgement, separate from the log count.
   const count=S.unread;
   report('Weather','Rain at the pier.','W:pier');assert.equal(S.unread,count,'Routine activity stays quiet');

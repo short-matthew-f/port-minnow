@@ -89,3 +89,7 @@ button.a-seat{flex-direction:column;gap:2px;min-width:0;min-height:86px;padding:
 .a-wear{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:5px;margin-top:6px}
 .j-reveal .a-wear button{padding:6px 3px;min-height:51px;text-align:center;font-size:13px;color:#fff;border-color:#417675;background:#184d52}
 .j-reveal .a-wear small{font-size:12px;line-height:1.25}
+.a-loss{border-color:#a36262;background:linear-gradient(140deg,#392637,#142e43)}
+.a-loss .row,.a-retry button{margin:8px 0}
+.a-loss .a-kept{font-weight:700;color:#8df4d9;margin:.6em 0 .2em}
+.a-retry{border-left:3px solid #6cd7bd}

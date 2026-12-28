@@ -120,12 +120,15 @@ const World=(()=>{
     const dest=help.to==='A:enlist:'+i&&(plan.route!==r||plan.chart>=0||G.voyage(i))?help.to+':'+r:help.to;
     return say(help.title,help.text,dest,help.verb,help.icon,r,story)
    }
+   const failed=S.a.list[i];
+   if(failed?.failure&&failed.r===r&&failed.w>=6&&!failed.voyage&&!(failed.chart>=0)&&failed.goal!==5&&S.a.stats[r].camp)
+    return say(title,'Your camp is ready. Return with a full crew.','A:retryCamp:'+i+':'+failed.serial,'Retry',2,r,story);
    return say(title,text,'A:route:'+i+':'+r,'Set out',2,r,story)
   };
   if(!S.flags.outing)return say('The tide is late','A slime stole the ferry bell. Guard when it puffs up.','go:A:fight:0','Go',2,0,'Find the ferry bell');
   if(!has('smith'))return say('Restore the smithy','Free. New blades and shields for the road.','go:build','Build',12);
   if(!has('yard'))return say('Open the practice yard','Free. Teach Nell to guard on her own.','go:build','Build',12,undefined,'Open the yard');
-  if(!S.flags.grant)return say('A gift from the town','Your first pier, market or watchtower is free.','go:build','Choose',12,undefined,'Pick a free building');
+  if(!S.flags.grant&&!S.flags.bell)return say('A gift from the town','Your first pier, market or watchtower is free.','go:build','Choose',12,undefined,'Pick a free building');
   if(!S.flags.bell)return march(0,'Gull Beach','Beat the slime king and bring back the ferry bell.');
   if(!S.flags.hill)return say('Reach Hillpost','Open any one of four crossings.','go:cross','Choose',1);
   if(!S.flags.letter)return say('A letter at Hillpost','It got there before you did.','go:hill','Read',11);
