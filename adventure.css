@@ -112,3 +112,4 @@ button.a-seat{flex-direction:column;gap:2px;min-width:0;min-height:86px;padding:
 .r-errand{border-left:3px solid #7edbb5;padding-left:8px;color:#a4f1d0;font-size:14px}
 .r-win button+button{margin-top:5px}
 .r-loom{margin-top:5px}
+.a-mob.a-sky{max-width:100%}.a-mob.a-sky svg{max-width:min(45cqw,70cqh)}

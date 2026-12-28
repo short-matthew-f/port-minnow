@@ -11,7 +11,8 @@ const Guide=(()=>{
   if(!S.flags.started)return '';
   const task=Places.decisions()[0],goal=Places.story();
   if(page==='G:ending')return b('guide',face(1)+'<span class="grow"><strong>The fourth dragon</strong><small>Pip’s letter · Quest ›</small></span>',-1,'clear quest');
-  const line=task?.brief||(goal.title===goal.story?'Quest · '+goal.verb+' ›':goal.title+' ›');
+  const watching=page.startsWith('A:fight:')&&goal.verb==='Fish';
+  const line=task?.brief||(watching?'Auto · Quest ›':(goal.title===goal.story?'Quest · '+goal.verb+' ›':goal.title+' ›'));
   return b('guide',face(0)+'<span class="grow"><strong>'+esc(goal.story)+'</strong><small aria-live="polite">'+esc(line)+'</small></span>',-1,
    'clear quest'+(task||S.unread?' alert':''),false,goal.story+' · '+line)
  }

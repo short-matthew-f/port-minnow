@@ -56,6 +56,33 @@ const arts={
   '   ##hhhhh##   ',
   '   #p#   #p#   ',
   '   ###   ###   '],
+ sky:[
+  '                          ##',
+  '              ##         #y#',
+  '              #y#      ##yp#',
+  '              #yp#   ##yppp#',
+  '      #    ## #hpp###ypp#ppp#',
+  '      ##  #y#  #hppyppp#hppp#',
+  '  #   #y##y#   #hppppp#hhhpp#',
+  '  #y###ypp#   ##h#ppp#hhh#ppp#',
+  '   #pppppy####hpp#pp#hhh# #pp#',
+  '   #ypppyyppp#h#ppp#hh##   #p#',
+  '  #p#pppphpphp##pp#hh#      ##',
+  ' ##pp#w#ppphhpp#p#h##',
+  '#pyyyp##phhhppppp##',
+  '#p#pppph#yhhpppppp#    ##',
+  '#hhhh###y#yhppphppp#  #y#',
+  ' ##w#  #yoyhppphhppp##pp#',
+  ' #r#  #yyohhhpph#ppp#hph#',
+  '  ##w##yyohhp#hhhpppphp#',
+  '  #pph#yyo#ppp#hhpppph#  ##',
+  '   ### #yo#phpph#hppph###yp#',
+  '    ## #oo##hpphh#hhhhpppp#',
+  '   #yp#phh#  #hhh# #######',
+  '  #wwppph#  #yppph#',
+  '  #######  #wwppph#',
+  '           ########'
+ ],
  dragon:[
   '    #        #  ',
   '  ##p##    ##p# ',
@@ -1257,7 +1284,7 @@ function after(p,archived){
   const next=Atlas.progress().next;
   if(next!==t.id)ahead=btn('chart:'+i+':'+next+':0','On to '+Atlas.trails[next].name,1,'grow primary')
  }else if(win&&!p.voyage&&!t&&goal&&goal.route!==p.r)
-  ahead=b(goal.to,goal.to.startsWith('A:route:')?'On to '+routes[goal.route]:goal.title,goal.icon,'grow primary');
+  ahead=b(goal.to,goal.to.startsWith('A:route:')?'On to '+routes[goal.route]:goal.to==='go:G:ending'?'Read Pip’s letter':goal.title,goal.icon,'grow primary');
  else if(camp&&help?.verb==='Smithy')return row(same.replace('class="grow"','class="grow primary"')+b(help.to,help.title,help.icon,'grow'));
  else if(help&&S.flags.outing)ahead=b(help.to,help.title,help.icon,'grow primary');
  else if(!win&&p.check)ahead=S.built.includes('yard')?link('drill:'+p.serial,'Replay that turn',13,'grow primary'):goal?b(goal.to,goal.title,goal.icon,'grow primary'):'';
@@ -1462,7 +1489,8 @@ function fight(i){
  // Three slimes in a row get letters, so each attack below has one owner.
  const tag=f=>{const same=p.foes.filter(x=>x.name===f.name);return same.length>1?'ABCDEFGH'[same.indexOf(f)]:''},called=f=>f.name+(tag(f)?' '+tag(f):'');
  const actors=p.units.map(v=>'<span data-hid="'+v.id+'" class="a-person '+(v.hp?'':'a-down')+'">'+sprite('hero',v.id===0?'#be5933':v.id===1?'#ffca40':'#568360','#63314d',v.id===1?'#185ad3':'#e33332')+(v.guard?ico(7,21):'')+'</span>').join('');
- const mob=fo.map(f=>'<button data-foe="'+p.foes.indexOf(f)+'" data-family="'+f.key+'" aria-label="Target '+called(f)+' with '+display(f.hp)+' HP. '+strikeText(p,f)+'" data-do="A:target:'+p.i+':'+p.foes.indexOf(f)+'" class="a-mob '+(p.target===p.foes.indexOf(f)?'a-selected ':'')+(p.w%5?'':'a-elite')+'">'+sprite(f.key,f.hue||((p.voyage&&f===p.foes[0]?islandColors[p.voyage.id]:({slime:['#46efca','#ffc365','#92ee58','#74dfff','#ffa7bc','#de98ff'][p.r],crab:['#ff6136','#cc5193','#a581f4','#24406a','#d4589b','#f34453'][p.r],wing:'#bca9ff',ram:'#d9a461',dragon:p.r===2?'#45c753':'#ff7048'})[f.key])),f.shade||(f.key==='slime'?['#239caa','#a65537','#28904a','#1774ab','#bc4a7b','#b647cc'][p.r]:'#85506b'))+(bossWave&&!p.r&&!charted(p)?'<span class="a-bell">'+sprite('bell','#ffca38','#d57719')+'</span>':'')+(tag(f)?'<i class="a-tag">'+tag(f)+'</i>':'')+'</button>').join('');
+ const sky=p.r===4&&bossWave&&bellFork(p);
+ const mob=fo.map(f=>'<button data-foe="'+p.foes.indexOf(f)+'" data-family="'+f.key+'" aria-label="Target '+called(f)+' with '+display(f.hp)+' HP. '+strikeText(p,f)+'" data-do="A:target:'+p.i+':'+p.foes.indexOf(f)+'" class="a-mob '+(sky?'a-sky ':'')+(p.target===p.foes.indexOf(f)?'a-selected ':'')+(p.w%5?'':'a-elite')+'">'+sprite(sky?'sky':f.key,sky?(p.night?'#dc5af4':'#ff673b'):f.hue||((p.voyage&&f===p.foes[0]?islandColors[p.voyage.id]:({slime:['#46efca','#ffc365','#92ee58','#74dfff','#ffa7bc','#de98ff'][p.r],crab:['#ff6136','#cc5193','#a581f4','#24406a','#d4589b','#f34453'][p.r],wing:'#bca9ff',ram:'#d9a461',dragon:p.r===2?'#45c753':'#ff7048'})[f.key])),f.shade||(f.key==='slime'?['#239caa','#a65537','#28904a','#1774ab','#bc4a7b','#b647cc'][p.r]:'#85506b'))+(bossWave&&!p.r&&!charted(p)?'<span class="a-bell">'+sprite('bell','#ffca38','#d57719')+'</span>':'')+(tag(f)?'<i class="a-tag">'+tag(f)+'</i>':'')+'</button>').join('');
  let tip=p.target!=null?'Target · '+called(p.foes[p.target])+' ('+display(p.foes[p.target].hp)+' HP)':bossWave?(!charted(p)&&p.r===0?'Tide '+p.tide+' · ':'')+bossTip(p,h,u):p.r===0&&p.w===1&&!p.turns&&!S.flags.outing?'Try Attack twice. Your shield will come in handy soon.':p.w===2&&!S.a.lesson&&danger(p,u)?'It’s puffing up! Guard to block the pounce.':p.w===3&&p.round===1&&!S.flags.outing?'Arc hits both slimes. Cure heals a wounded ally.':charted(p)&&p.round===1?Atlas.roles[fo[0].role][1]:p.round===1&&fo.length>1?'Tap a foe to target it or attack the weakest.':p.log[0];
  const hpbar=fo.map(f=>btn('target:'+p.i+':'+p.foes.indexOf(f),'<span class="row"><small class="grow">'+called(f)+'</small><b>'+display(f.hp)+'</b></span>'+bar(f.hp,f.max,'#fe927a')+'<span class="a-next'+(f.heavy&&!f.stun?' a-heavy':'')+'">'+strikeText(p,f)+'</span>',-1,'a-foe'+(p.target===p.foes.indexOf(f)?' on':''),false,'Target '+called(f)+' with '+display(f.hp)+' HP. '+strikeText(p,f))).join('');
  const pair=linked(p,u);

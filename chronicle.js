@@ -112,8 +112,9 @@ const Chronicle=(()=>{
  function bell(i){
   const [k,name,area,desc,story,dest]=G.bells[i],yes=G.known(k);
   const final=['Choose a crossing','Visit the mill','Enter the forge','Sail beyond the map','Return to the keeper'];
+  const letter=i===3&&yes&&g().ending;
   return panel(name+' bell',place([6,0,2,5,1][i],'bells',yes?'RESTORED':area,name+' bell')+talk([0,3,11,7,10][i],area,yes?story:desc)+
-   (yes?'<p>'+desc+'</p>'+link('bells','Choose a tide',10,'wide primary')+nav(['cross','G:workshop','G:workshop','G:sea','W:pier'][i],final[i],1,'wide'):nav(dest,'Search · '+area,1,'wide primary')),10)
+   (yes?(letter?link('ending','Read Pip’s letter',11,'wide primary'):'')+'<p>'+desc+'</p>'+link('bells','Choose a tide',10,letter?'wide':'wide primary')+nav(['cross','G:workshop','G:workshop','G:sea','W:pier'][i],final[i],1,'wide'):nav(dest,'Search · '+area,1,'wide primary')),10)
  }
  function shelf(){
   const s=g().shelf,n=Object.keys(s).length;
