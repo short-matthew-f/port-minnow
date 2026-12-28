@@ -101,13 +101,21 @@ for(let i=0;i<6;i++){
  assert.equal(s.g.ports[i].watch,1)
 }
 assert.equal(G.links(),6);
-assert.deepEqual(shell.rooms('map'),['map','X:stories','G:bells','H:well',...(A.cleared(4)?['H:home']:[]),'G:sea',...(shell.ready()?['A:atlas']:[])]);
+assert.deepEqual(shell.rooms('map'),[],'The map no longer has a wall of tabs');
+assert.match(shell.view('map'),/go:B:worlds/);
+function destinations(){
+ const chart=shell.view('B:worlds');
+ for(const id of ['map','G:bells','H:well','H:home','G:sea','A:atlas'])assert.ok(chart.includes('go:'+id),id);
+ for(const id of ['G:home','G:shelf','G:tales','P:home','reports','bag','B:work'])assert.ok(shell.view('B:book').includes('go:'+id),id)
+}
+destinations();
 const rooms=()=>['map','G:home','A:heroes','A:smith','build'].map(p=>shell.rooms(p).length);
-assert.deepEqual(rooms(),[Number(shell.ready())+5+Number(A.cleared(4)),5,3,3,5]);
+assert.deepEqual(rooms(),[0,0,0,3,0]);
 assert.match(shell.view('G:home'),/Tide challenges/);
 const previous=JSON.parse(packed());delete previous.data.g.visited;
 shell.restore(JSON.stringify(previous));s=shell.state;
-assert.deepEqual(rooms(),[Number(shell.ready())+5+Number(A.cleared(4)),5,3,3,5],'A save from before room marks opens every room it had');
+assert.deepEqual(rooms(),[0,0,0,3,0],'A save from before room marks uses the new navigation');
+destinations();
 tap('G:freight','G:craft:10','G:craft:10','G:train:4:1');
 assert.equal(s.g.works.length,1);
 assert.equal(s.g.study.length,1);

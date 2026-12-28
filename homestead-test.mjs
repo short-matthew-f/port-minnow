@@ -24,6 +24,10 @@ assert.ok(S.flags.outing);
 for(const p of ['home','ranch','farm','seeds','mine','dig','work','hire:0','kitchen','pet:0','breed','neighbors','calendar','canal']){
  const html=show(p);
  const nav=html.indexOf('class="rooms hs-nav"');
+ if(['dig','canal'].includes(p)){
+  assert.equal(nav,-1);assert.match(html,/data-do="B:road"/);
+  continue
+ }
  assert.ok(nav>=0&&nav<html.indexOf('class="scroll"'));
  assert.equal(html.match(/data-do="tab:F:(home|farm|mine|kitchen|ranch)"/g).length,5);
  assert.doesNotMatch(html,/data-do="go:X:home"/)

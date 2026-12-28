@@ -37,7 +37,13 @@ const primary=html=>html.match(/data-do="([^"]+)" class="[^"]*\bprimary\b[^"]*"(
  }
  assert.ok(p.failure&&p.w>=6);
  assert.equal(p.cap,0);
- tap('A:read:0');assert.equal(A.recovery(p).to,'A:limit:0:2');
+ tap('A:read:0');
+ const rescue=A.recovery(p);
+ assert.match(rescue.to,/^A:rescue:/,'A demonstrated rescue comes before changing the potion limit');
+ assert.equal(primary(show('A:fight:0')),'A:amend:0:'+p.serial+':'+rescue.to);
+ assert.match(show('A:fight:0'),/With this rule/);
+ delete p.check;
+ assert.equal(A.recovery(p).to,'A:limit:0:2');
  assert.equal(Places.next().to,A.recovery(p).to);
  tap(A.recovery(p).to);
  assert.match(A.recovery(p).to,/^A:retryCamp:/);
@@ -57,11 +63,11 @@ const primary=html=>html.match(/data-do="([^"]+)" class="[^"]*\bprimary\b[^"]*"(
  tap(order);const paid=S.gold;assert.equal(gold-paid,+order.split(':').at(-1));
  tap(order);assert.equal(S.gold,paid);
  const replay=primary(node.innerHTML);
- assert.equal(replay,'A:retryCamp:0:'+p.serial);
- tap('close');assert.equal(primary(show('A:fight:0')),replay);
- assert.equal(Places.next().to,replay);
- tap(replay);assert.ok(q.checkpoint);assert.equal(q.road,p.road);
- assert.equal(validate().a.list[0].serial,p.serial)
+ assert.equal(replay,'A:again:0:'+p.serial);
+ tap('close');assert.equal(primary(show('A:fight:0')),'A:again:0:'+p.serial);
+ assert.equal(Places.next().to,'A:retryCamp:0:'+p.serial);
+ tap(replay);assert.equal(S.a.list[0].w,6);assert.equal(q.road,p.road);
+ assert.equal(validate().a.list[0].serial,p.serial+1)
 }
 for(const gift of [0,1,2]){
  const {S,tap,finish,show,validate,Saga}=start();
@@ -80,10 +86,17 @@ for(const gift of [0,1,2]){
  assert.ok(show('inn').includes(note[0].text.split('.')[0]));
  mill.order=[4,3];assert.throws(validate)
 }
-// Include a complete run for an older guild with healing turned off. The
-// wider branch / camp / shopping matrix can be run with node pacing.mjs.
-const route=profile('guided',1,2,0);
-assert.equal(route.length,30);assert.equal(route.at(-1).name,'Starfall Peak');
-assert.ok(route.some(r=>r.actions.some(a=>a.startsWith('A:refit:'))));
-assert.ok(route.every(r=>r.losses<=5&&r.train<10));
+// Both routes and both camp orders, with potions initially disabled or enabled.
+// Use the actual retry command after a purchase. A full trip would add extra XP.
+let peak=0;
+for(const n of [0,3])for(const fork of [1,2])for(const camp of [1,2]){
+ const route=profile('guided',fork,camp,n);
+ assert.equal(route.length,30);assert.equal(route.at(-1).name,'Starfall Peak');
+ if(!n&&fork===1&&camp===2)assert.ok(route.some(r=>r.actions.some(a=>a.startsWith('A:refit:'))));
+ for(const r of route){
+  peak=Math.max(peak,r.losses);
+  assert.ok(r.losses<=5&&r.train<10,JSON.stringify({n,fork,camp,...r}))
+ }
+}
+console.log('Eight guided routes reached Starfall Peak. Most defeats at one destination:',peak);
 console.log('Loss advice, camp return, loadout, smithy previews, class tree, kitchen memories and a guided old-save route passed.');

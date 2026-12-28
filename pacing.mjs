@@ -71,8 +71,8 @@ export function profile(style='guided',side=1,camp=2,potions=3){
   for(;losses<60&&train<60;){
    prep();
    tap(cmd);
-   if(!shopping&&primary(show('A:plan:0'))==='A:restock:0')tap('A:restock:0');
-   tap('A:launch:0');
+   if(!A.status(0).busy&&!shopping&&primary(show('A:plan:0'))==='A:restock:0')tap('A:restock:0');
+   if(!A.status(0).busy)tap('A:launch:0');
    const p=finish();
    if(p.road!==n||p.r!==r){train++;cmd=goal;continue}
    turns+=p.turns;
@@ -82,6 +82,10 @@ export function profile(style='guided',side=1,camp=2,potions=3){
    if(shopping){cmd=p.w>5?'A:retryCamp:0:'+p.serial:goal;continue}
    const fix=A.recovery(p);
    cmd=primary(show('A:fight:0'));
+   if(/^A:(?:again|amend|supply):/.test(cmd)){
+    if(cmd.startsWith('A:amend'))assert.ok(cmd.endsWith(':'+fix.to));
+    actions.push(cmd);continue
+   }
    assert.equal(cmd,fix.to);
    actions.push(cmd);
    if(cmd.startsWith('go:A:forge:'))buy(primary(show(cmd.slice(3))));
@@ -89,7 +93,7 @@ export function profile(style='guided',side=1,camp=2,potions=3){
    else if(/^(?:K:|A:rescue:|A:limit:|A:learn:)/.test(cmd))tap(cmd);
    else continue;
    cmd=primary(show('A:fight:0'));
-   if(!/^A:(?:retryCamp|road|route):/.test(cmd))cmd=goal
+   if(!/^A:(?:again|amend|supply|retryCamp|road|route):/.test(cmd))cmd=goal
   }
   rows.push({name,level,losses,train,turns,hp,actions,moves});
   if(losses===60||train===60)break

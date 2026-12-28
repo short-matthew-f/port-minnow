@@ -775,7 +775,7 @@ const Homestead=(()=>{
   const [heading,body]=Object.hasOwn(rooms,a)&&(!['pet','hire'].includes(a)||inRange(i,48)&&f().kin[i])?rooms[a]:rooms.home;
   const tabs=[['home','Farm','calendar parade work hire neighbors journal'],['farm','Garden','canal seeds'],['mine','Mine','dig'],['kitchen','Workshop',''],['ranch','Ranch','pet breed']];
   const attention={farm:readyBeds()&&a!=='farm',kitchen:f().bench&&a!=='kitchen',ranch:f().egg&&a!=='ranch'};
-  const nav='<nav class="rooms hs-nav" aria-label="Willowbank">'+tabs.map(([key,n,group])=>
+  const nav=typeof Hearth!=='undefined'&&Hearth.hands()?'':'<nav class="rooms hs-nav" aria-label="Willowbank">'+tabs.map(([key,n,group])=>
    b('tab:F:'+key,n+(attention[key]?Places.dot:''),-1,key===a||group.split(' ').includes(a)?'on':'')).join('')+'</nav>';
   return '<section class="panel">'+head(a==='home'?heading:'Willowbank · '+heading)+nav+
    '<div class="scroll"><div class="hs'+(S.reduce?' hs-still':'')+'">'+body(i)+'</div></div></section>'

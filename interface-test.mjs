@@ -25,21 +25,26 @@ const run=Function(`
   const actions=()=>[...html.matchAll(/<button[^>]*data-do="([^"]+)"([^>]*)>/g)].filter(m=>!/ disabled|aria-disabled="true"/.test(m[0])).map(m=>m[1]);
   fresh();S.sound=false;
   assert.equal(S.labels,true,'New games start with names under their icons');
-  page='intro';action('start');
+  page='intro';render();action('start');
+  for(const c of ['A:turn:0:0','A:turn:0:0','A:turn:0:1','A:teach:0:2'])action(c);
+  G.offline(1000);render();action('A:pair:0:1');action('B:harbor');
+  assert.equal(page,'town','The title screen cannot become a saved Harbor destination');
+  assert.ok(actions().includes('go:build'));
+  fresh();S.sound=false;page='intro';trail=[];render();action('start');
   for(const c of ['A:turn:0:0','A:turn:0:0','A:turn:0:1','A:teach:0:2'])action(c);G.offline(1000);
   // A background loss must survive page repaints and side trips.
   assert.ok(S.a.list[0].unread);
-  go('W:pier');assert.match(parts['#hud'].innerHTML,/Party fell · Nell joined/);
+  go('W:pier');assert.match(parts['#tabs'].innerHTML,/Party fell · Nell joined/);
   assert.equal(Places.next().to,'party:0');
   go('A:fight:0');render();assert.ok(S.a.list[0].unread,'Rendering a result is not acknowledgement');
-  assert.match(html,/Last hit · Wave/);assert.ok(html.indexOf('Last hit')<html.indexOf('Inspect'));
+  assert.match(html,/Nell joined · Wave/);assert.ok(actions().some(s=>s.startsWith('A:pair:')));assert.ok(actions().includes('go:A:details:0'));
   action('root:town');assert.match(html,/Nell joined/);
   action(Places.next().to);assert.equal(S.a.list[0].unread,false);
   action('root:town');assert.equal(Places.next().title,'Restore the smithy');
   S.gold=S.wood=S.ore=9999;action('construct:smith');action('construct:yard');action('A:hire');action('A:hire');
 
   // The first defeat can be rehearsed with no changes to the live battle.
-  go('A:fight:0');
+  go('A:fight:0');action('go:A:details:0');
   const last=S.a.list[0],unchanged=JSON.stringify(last);
   assert.ok(html.includes(' HP</b>'));assert.match(html,/Kept/);
   const suggestion=actions().find(k=>k.startsWith('A:rescue:'));
@@ -55,7 +60,7 @@ const run=Function(`
   report('Weather','Rain at the pier.','W:pier');assert.equal(S.unread,count,'Routine activity stays quiet');
   const news=S.log.find(o=>o.pin);
   assert.ok(news);action('root:G:home');
-  assert.ok(html.includes('Log<i class="badge">'+S.unread));
+  assert.doesNotMatch(html,/class="badge"/,'Quiet news stays in the log');
   action('tab:reports');assert.equal(S.unread,0);assert.ok(news.pin);
   action('news:'+news.id);assert.equal(page,news.link);assert.ok(!news.pin);
   action('news:all');assert.ok(!S.log.some(o=>o.pin));
@@ -83,7 +88,7 @@ const run=Function(`
   const atlas=o=>Object.keys(o).filter(p=>/^A:(atlas|trail)/.test(p));
   assert.deepEqual(atlas(crawl().offers),[]);assert.equal(canPin('A:atlas'),false);
   S.a.stats[4].win=1;
-  assert.ok(crawl().offers['A:atlas'].has('map'),'The map gains an Atlas room');
+  assert.ok(crawl().offers['A:atlas'].has('B:worlds'),'Destinations gains the Atlas');
   assert.equal(canPin('A:atlas'),true);S.a.stats[4].win=0;
 
   // One home per page, no dead ends and one gold button at most.

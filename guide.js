@@ -7,15 +7,6 @@ const Guide=(()=>{
   delete item.pin;delete item.seen;
   S.unread=news().filter(o=>!o.seen).length
  }
- function hud(){
-  if(!S.flags.started)return '';
-  const task=Places.decisions()[0],goal=Places.story();
-  if(page==='G:ending')return b('guide',face(1)+'<span class="grow"><strong>The fourth dragon</strong><small>Pip’s letter · Quest ›</small></span>',-1,'clear quest');
-  const watching=page.startsWith('A:fight:')&&goal.verb==='Fish';
-  const line=task?.brief||(watching?'Auto · Quest ›':(goal.title===goal.story?'Quest · '+goal.verb+' ›':goal.title+' ›'));
-  return b('guide',face(0)+'<span class="grow"><strong>'+esc(goal.story)+'</strong><small aria-live="polite">'+esc(line)+'</small></span>',-1,
-   'clear quest'+(task||S.unread?' alert':''),false,goal.story+' · '+line)
- }
  function content(){
   const tasks=Places.decisions(),story=Places.story(),next=Places.next(),items=news().filter(o=>!o.seen);
   if(!tasks.some(t=>t.to===next.to)&&next.to!==story.to)tasks.push(next);
@@ -33,17 +24,11 @@ const Guide=(()=>{
   if(!S.flags.started)return;
   const next=view.querySelector('button.next');
   if(next?.outerHTML){
-   const html=Places.nextBar();
+   const html=Places.nextBar(page==='map'?Places.chart():Places.next());
    if(next.guideSource!==html){
     next.outerHTML=html;
     view.querySelector('button.next').guideSource=html
    }
-  }
-  const log=view.querySelector('[data-do="tab:reports"]');
-  if(log&&log.dataset.unread!==String(S.unread)){
-   log.dataset.unread=S.unread;
-   log.innerHTML='Log'+(S.unread?'<i class="badge">'+Math.min(99,S.unread)+'</i>':'');
-   log.setAttribute('aria-label',S.unread?'Log · '+S.unread+' unread':'Log')
   }
   const guide=modal.open&&$('#guide');
   if(guide){
@@ -74,7 +59,7 @@ const Guide=(()=>{
    if(id==='all'){
     for(const o of news()){delete o.pin;delete o.seen}
     S.unread=0;
-    closePop();toast('News saved in Guild › Log.');return true
+    closePop();toast('News saved in the Captain’s Book under Log.');return true
    }
    const item=S.log.find(o=>o.id===+id);
    if(item){acknowledge(item);go(item.link||'reports')}
@@ -105,9 +90,9 @@ const Guide=(()=>{
   }
   if(/^A:fight:[01]$/.test(page)&&!inGuide){
    const p=S.a.list[+page.at(-1)];
-   if(p?.done&&p.unread&&/^(A:|X:send:|K:(?:wear|fitone|crew):|G:sail:|go:(A:|H:|K:|G:port:|build$|cross$|hill$))/.test(cmd))p.unread=false
+   if(p?.done&&p.unread&&/^(B:harbor|A:|X:send:|K:(?:wear|fitone|crew):|G:sail:|go:(A:|H:|K:|G:port:|build$|cross$|hill$))/.test(cmd))p.unread=false
   }
   return false
  }
- return {hud,refresh,handle,explain}
+ return {refresh,handle,explain}
 })();

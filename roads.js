@@ -512,6 +512,13 @@ function banner(q){
  return !options?'':card('<div class="row"><b class="grow">Banner'+(rank?'<br>'+note(suits[z]+' × '+rank):'')+'</b><select aria-label="Party banner" data-a="flag"><option value="-1">None</option>'+options+'</select></div>'+
   (rank?'<div class="row r-loom">'+progress+nav(z,'Find thread','mini')+'</div>':progress))
 }
+function camp(p,fast){
+ const z=zone(p.road);
+ if(!p.grade&&branch(p.road))return '<div class="forks"><p>Win either to face the keeper.</p><div class="grid">'+[p.road+1,p.road+2].map(id=>
+  btn((fast?'onward:':'road:')+p.i+':'+id+(fast?'':':0'),'<span><b>'+(fast?'Depart · ':'Plan · ')+name(id)+'</b><small>'+assist(id)+'</small></span>','')).join('')+'</div></div>';
+ const other=!p.grade&&[z*4+1,z*4+2].find(detour);
+ return (p.pagePrize?'<p class="gold">'+p.pagePrize+'</p>':'')+(other?btn('road:'+p.i+':'+other+':0','Optional · '+name(other)+' · 3 thread + favor','wide mini'):'')
+}
 function result(p,archived,fast){
  const z=zone(p.road),f=favor(p.road);
  const choices=!archived&&!p.grade&&branch(p.road);
@@ -528,5 +535,5 @@ function result(p,archived,fast){
   (p.loom!=null?'<h3 class="gold">'+lands[z][5]+' banner · '+suits[z]+'</h3>':'')+
   help+bonus+fork+side+nav(z,land(p.road)[0]+' · '+marks(z,p.grade)+' · '+state().thread[z]+' thread','wide mini')+(fast?'<p>'+note('Depart uses the same crew and orders.')+'</p>'+btn('road:'+p.i+':'+p.road+':'+p.grade,'Replay '+name(p.road),'wide mini'):'')+'</div>'
 }
-return {on,migrate,validate,route,record,won,open,next,branch,aid,unfinished,prepare,pack,foe,intent,react,signal,round,bonus,choice,emblem,embark,reward,win,links,book,tracks,fork,tip,captain,name,zone,land,briefing,banner,result,weave,draw,art}
+return {camp,on,migrate,validate,route,record,won,open,next,branch,aid,unfinished,prepare,pack,foe,intent,react,signal,round,bonus,choice,emblem,embark,reward,win,links,book,tracks,fork,tip,captain,name,zone,land,briefing,banner,result,weave,draw,art}
 })();

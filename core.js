@@ -19,7 +19,12 @@ function b(action,text='',icon=-1,cssClasses='',disabled=false,title=''){
 }
 function bar(v,max,color='#4cd9a0'){return '<div class="meter"><i style="width:'+Math.min(100,Math.max(0,100*v/(max||1)))+'%;background:'+color+'"></i></div>'}
 // Pages go back with an arrow on the left. A × only ever closes or removes.
-function head(title,icon=-1){return '<div class="bar top">'+b('back','<i class="chevron"></i>',-1,'clear',false,'Back')+(icon>=0?ico(icon):'')+'<strong class="grow">'+title+'</strong>'+Places.siblings()+'</div>'}
+function head(title,icon=-1){
+ const play=Hearth.hands();
+ const extra=play?b('B:road','Road',-1,'clear peek-road',false,'Check the Road'):
+  /^(A:(forge|smith|heroes)|K:|W:tackle|build|X:site|T:shop|D:build|P:)/.test(page)?b('go:bag','<span class="coin-count">'+shortNumber(S.gold)+'g</span>',19,'clear pocket'):'';
+ return '<div class="bar top">'+b('back','<i class="chevron"></i>',-1,'clear',false,'Back')+(icon>=0?ico(icon):'')+'<strong class="grow">'+title+'</strong>'+Places.siblings()+extra+Hearth.options()+'</div>'
+}
 // Every page is the same four layers: where you are, the rooms of that place,
 // the content, and an optional footer with what to do next.
 function panel(title,bodyHTML,icon=-1,foot=''){return '<section class="panel">'+head(Places.title(title),icon)+Places.strip()+'<div class="scroll">'+bodyHTML+'</div>'+(foot?'<div class="foot">'+foot+'</div>':'')+'</section>'}
@@ -85,7 +90,7 @@ function sound(type='tap'){
 function fresh(){
  S={gold:15,wood:16,ore:8,fish:0,rare:0,shells:0,lunch:0,potions:2,heroes:[],built:['guild'],flags:{},weather:'Clear',weathers:['Clear'],day:1,clock:0,labels:true,labelsSet:true,large:false,log:[],unread:0,crossings:[],smokeLocation:'',favorites:['W:pier','T:shop'],start:'last',sound:true,music:true,plots:[],festival:0,seen:{},week:1};
  for(const mod of [A,W,T])mod.init();
- G.migrate();Kit.init();P.init();District.migrate();Saga.init()
+ G.migrate();Kit.init();P.init();District.migrate();Saga.init();Hearth.init()
 }
 function save(){
  pendingSave=true
@@ -107,7 +112,7 @@ function cross(method){
  sound('win');save()
 }
 function busy(){return page!=='town'||modal.open||!S.flags.started}
-function moduleFor(){return ({A,W,T,G:Chronicle,P,K:Kit,D:District,...Saga.modules()})[page.split(':')[0]]||World}
+function moduleFor(){return ({B:Hearth,A,W,T,G:Chronicle,P,K:Kit,D:District,...Saga.modules()})[page.split(':')[0]]||World}
 function go(next){
  if(!next)return;closePop();next=Places.alias(next);
  if(next!==page){if(next==='town')trail=[];else if(trail.at(-1)===next){trail.pop();returning=true}else trail=[...trail.slice(-24),page];page=next}
@@ -117,13 +122,15 @@ function back(){closePop();page=trail.pop()||'town';returning=true;render();save
 function render(){
  Juice.before();
  // Redraws keep their place. Going back returns to where you left that page.
+ const folds=typeof window!=='undefined'&&page===lastPage?[...view.querySelectorAll('details[data-fold][open]')].map(e=>e.dataset.fold):[];
  const old=view.querySelector('.scroll')?.scrollTop||0;
  if(lastPage)spots[lastPage]=old;
  const y=lastPage===page?old:returning?spots[page]:0;
  returning=false;
  const mod=moduleFor();
  view.innerHTML=mod.view();
+ for(const k of folds){const el=view.querySelector('[data-fold="'+k+'"]');if(el)el.open=true}
  lastPage=page;
  if(y&&view.querySelector('.scroll'))view.querySelector('.scroll').scrollTop=y;
- chrome();mod.mounted?.();Juice.mounted()
+ chrome();mod.mounted?.();Juice.mounted();Firelight.mount()
 }

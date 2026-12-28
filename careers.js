@@ -355,7 +355,7 @@ const Careers=(()=>{
     if(q.choice>=0)q.work+=Number(task(h,q.choice)[2](p,u)||0)
    }
    if(q.choice<0&&!q.prompted&&storyReady(h,q)){
-    q.prompted=true;notes.push(h.name+' · Heroes › Paths · request ready')
+    q.prompted=true;notes.push(h.name+' · Training · request ready')
    }else if(q.choice>=0&&!before&&storyReady(h,q))notes.push(h.name+' · house ready');
    if(id>=0&&!mastered(q,id)){
     if(inheritance(h).includes(id))grant*=2;

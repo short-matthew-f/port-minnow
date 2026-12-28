@@ -230,21 +230,28 @@ const Kit=(()=>{
  }
  // The three smithy pieces sit with the nine found ones: one page for what a
  // hero wears.
+ function forged(h,i){
+  if(typeof A==='undefined')return;
+  if(i===0)return A.weapons[h.blade||0];
+  if(i===1)return h.shield?A.weapons[h.shield]:['Wood shield',0,'Guard blocks a pounce.'];
+  if(i===3)return h.mail?A.weapons[h.mail]:['No armor',0,'Visit the smith to buy armor.']
+ }
  function smithy(h){
   if(typeof G==='undefined'||typeof A==='undefined')return '';
-  const relic=G.artifacts[G.gear(h)],[blade,shield,mail]=['blade','shield','mail'].map(k=>A.weapons[h[k]]?.[0]);
-  return title('Base gear · Smithy')+card('<p>'+[blade,h.shield?shield:'Wood shield',h.mail?mail:'No armor'].join(' · ')+'</p>'+(h.temper?note('Tempered '+h.temper+' / 3'):'')+
-   (relic?'<p class="gold">'+relic.name+' · '+relic.effect+'</p>':'')+b('go:A:forge:'+h.id,'Change at the smithy',6,'wide'))
+  const relic=G.artifacts[G.gear(h)];
+  return (relic?'<p class="gold">'+relic.name+' · '+relic.effect+'</p>':'')+
+   grid(b('go:A:forge:'+h.id,'Smithy'+(h.temper?' · Temper '+h.temper+'/3':''),6)+
+    (typeof Careers!=='undefined'&&Hearth.openSea()?b('go:C:gear:'+h.id,'Relics & runes',4):link('hunt','Find gear',1)))
  }
  function heroView(h){
   const list=worn(h),wear=aggregate(list),legacy=state().heirs[h.id];
-  const banner=row(face(h.face,52)+grow('<b class="gold">'+h.name+' · Lv '+h.lv+'</b><br>'+small((h.away||h.job)+' · '+list.length+'/9 worn')));
+  const banner=row(face(h.face,52)+grow('<b class="gold">'+h.name+' · Lv '+h.lv+'</b><br>'+small((h.away||h.job)+' · Finds '+list.length+'/9 worn')));
   const spare=slotNames.map((_,i)=>state().bag.some(a=>a.slot===i&&a.owner<0)&&!list.some(a=>a.slot===i));
   return card(banner+(typeof A!=='undefined'&&A.totals?'<p class="gold">'+A.totals(h)+'</p>':'')+note(listStats(wear)?'From finds · '+listStats(wear):'Find extra equipment on expeditions.'))+
-   (typeof Careers!=='undefined'?b('go:C:gear:'+h.id,'Relics & runes',4,'wide'):'')+smithy(h)+title('Expedition bonuses')+note('These stack with your smithy gear. Tap a slot to compare finds.')+
+   smithy(h)+note('Finds add bonuses to your gear. Tap a slot to compare.')+
    '<div class="kitSlots">'+slotNames.map((label,i)=>{
-    const a=list.find(x=>x.slot===i);
-    return link('slot:'+h.id+':'+i,part(a,i)+'<span>'+label+(i<2?' bonus':'')+'</span><small>'+(a?paint((legacy===a.id?'★ ':'')+attr(...main(a)),a):spare[i]?'<b class="gold">Spare ready</b>':'No bonus')+'</small>',-1,'kitTile')
+    const a=list.find(x=>x.slot===i),base=forged(h,i);
+    return link('slot:'+h.id+':'+i,part(a,i)+'<span>'+label+'</span>'+(base?'<b>'+base[0]+'</b>':'')+'<small>'+(a?paint((legacy===a.id?'★ ':'')+attr(...main(a)),a):spare[i]?'<b class="gold">Spare ready</b>':'No bonus')+'</small>',-1,'kitTile')
    }).join('')+'</div>'+
    (list.length?title('Set bonuses')+[...new Set(list.map(a=>a.set))].map(i=>setNote(i,list.filter(a=>a.set===i).length)).join('')+
     note('On retirement, '+name(list.find(a=>a.id===legacy)||best(list))+' will become a locked Heirloom for the successor. Choose a different piece from its details.'):'')
@@ -290,7 +297,9 @@ const Kit=(()=>{
  function slotView(h,slot){
   const current=worn(h).find(a=>a.slot===slot);
   const available=state().bag.filter(a=>a.slot===slot&&a.owner<0).sort((a,b)=>b.tier-a.tier||b.id-a.id);
-  return (current?card(title('Worn by '+h.name)+link('item:'+current.id+':'+h.id,part(current)+grow(desc(current)),-1,'wide kitLeft')):note(h.name+' has no extra '+slotNames[slot].toLowerCase()+' bonus yet.'))+
+  const base=forged(h,slot);
+  return (base?card(title(base[0])+note(base[2])+b('go:A:forge:'+h.id,'Change at the smithy',6,'wide')):'')+
+   (current?card(title('Worn by '+h.name)+link('item:'+current.id+':'+h.id,part(current)+grow(desc(current)),-1,'wide kitLeft')):note(h.name+' has no extra '+slotNames[slot].toLowerCase()+' bonus yet.'))+
    link('hunt:'+slot,'Find this slot',1,'wide')+
    (available.length?title('Compare including sets')+available.map(a=>row(link('item:'+a.id+':'+h.id,part(a)+grow(desc(a)+'<br><small>'+compare(h,a)+'</small>'),-1,'grow kitLeft')+btn('wear:'+a.id+':'+h.id,'Equip',2,'good',!canEdit(h)&&unavailable(h)))).join(''):
     note('No spare pieces here. Target this slot for an expedition or unequip a piece from another hero.'))
@@ -531,7 +540,15 @@ const Kit=(()=>{
    return btn('wear:'+id+':'+h.id,'<span>Equip '+h.name+'<br><small>'+compare(h,a)+bonus+(old?'<br>Replaces '+name(old):'')+'</small></span>',-1,'grow mini')
   }).join('')+'</div>'+offer
  }
+ function camp(id,units){
+  const a=item(id);if(!a)return '';
+  const target=units.map(u=>hero(u.id)).filter(canEdit).find(h=>!worn(h).some(v=>v.slot===a.slot));
+  const action=a.owner>=0?small('Worn by '+hero(a.owner).name):target?
+   btn('wear:'+a.id+':'+target.id,'<span>Equip '+target.name+'<small>'+compare(target,a)+'</small></span>',-1,'good mini'):
+   link('choose:'+a.id,'Compare',-1,'mini');
+  return '<div class="camp-find">'+link('item:'+id,part(a)+grow(name(a)),-1,'grow clear')+action+'</div>'
+ }
  function sprite(id){const a=item(id);return a?part(a):''}
  const ready=()=>({'K:bag':state().bag.length?['k'+state().bag.at(-1).id]:[]});
- return {ready,init,migrate,validate,view,mounted,act,tick,stats,loot,pass,equipName,find,sprite,quick,suggest,fitCrew}
+ return {ready,init,migrate,validate,view,mounted,act,tick,stats,loot,pass,camp,equipName,find,sprite,quick,suggest,fitCrew}
 })();

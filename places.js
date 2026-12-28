@@ -8,7 +8,7 @@ const Places=(()=>{
  // [page, tab name, other pages that belong to this room, when it appears]
  const places=[
   {tab:'map',name:'Minnow Sound',icon:1,rooms:[
-   ['map','Sound',['A:route','A:roads','cross','hill','village','T:bridge']],
+   ['map','Sound',['B:worlds','A:route','A:roads','cross','hill','village','T:bridge']],
    ['X:stories','Stories',['X:area','X:cellar','X:bag'],outing],
    ['G:bells','Tides',['G:bell','G:orders'],known('G:bells')],
    ['H:well','Well',['H:deep'],()=>!!S.flags.bell],
@@ -16,7 +16,7 @@ const Places=(()=>{
    ['G:sea','Islands',['G:port','G:ending'],known('G:sea')],
    ['A:atlas','Atlas',['A:trail','D:pages'],()=>Atlas.ready()]]},
   {tab:'A:heroes',name:'Heroes',icon:2,rooms:[
-   ['A:heroes','Roster',['A:hero','A:rules','A:mastery','A:talents','A:calling','A:lessons','K:hero','K:slot','A:plan','A:fight','D:orders']],
+   ['A:heroes','Roster',['A:hero','A:rules','A:mastery','A:talents','A:calling','A:lessons','K:hero','K:slot','A:plan','A:fight','A:details','D:orders']],
    ['C:home','Classes',['C'],()=>outing()&&typeof Careers!=='undefined'],
    ['G:crew','Legacy',['D:houses'],known('G:crew')]]},
   {tab:'bag',name:'Bag',icon:3,rooms:[
@@ -24,7 +24,7 @@ const Places=(()=>{
    ['K:bag','Equipment',['K:item','K:bench','K:choose','K:salvage'],outing],
    ['K:hunt','Find gear',[],outing]]},
   {tab:'G:home',name:'Guild',icon:13,rooms:[
-   ['G:home','Charter',['G:morning']],
+   ['G:home','Charter',['G:morning','B:book','B:work','B:guild']],
    ['reports','Log',['A:history','A:logbook','A:old']],
    ['P:home','Trades',['P:album','P:tree','P:recipes','P:quests'],outing],
    ['G:shelf','Trinkets',['G:item'],known('G:shelf')],
@@ -59,7 +59,7 @@ const Places=(()=>{
  const moved={'X:home':'map',more:'G:home','A:guild':'A:heroes','K:home':'K:bag','D:home':'D:build'};
  const alias=p=>typeof p!=='string'?'town':moved[p]||(p.startsWith('A:bonds:')?p.replace('bonds','hero'):p);
  const within=(p,root)=>p===root||p.startsWith(root+':');
- const heroRooms=[['A:hero','Hero'],['A:rules','Tactics'],['K:hero','Gear'],['A:mastery','Classes']];
+ const heroRooms=[['A:rules','Rules'],['K:hero','Gear'],['A:hero','Training']];
  function heroAt(p=page){
   const [m,k,id]=p.split(':'),h=['A:hero','A:rules','K:hero','A:mastery','A:talents','A:calling','C:hero','C:study','C:kin','C:gear'].includes(m+':'+k)&&G.heroes(+id);
   return h&&!h.retired?h:null
@@ -103,16 +103,24 @@ const Places=(()=>{
  const siteNew=key=>!!places.find(p=>p.site===key)?.rooms.some(roomNew);
  const tabNew=t=>places.some(p=>p.tab===t&&p.rooms.some(roomNew));
 
- // The rooms of the place you are in. Detail pages keep only the back arrow.
+ // Local controls only. The world chart and captain’s book are destinations.
  function strip(){
-  if(page.startsWith('F:'))return '';
-  const h=heroAt();
-  const rooms=h?heroRooms.map(([p,name])=>[p+':'+h.id,name,within(page,p)||p==='A:mastery'&&/^(A:(calling|talents)|C:study):/.test(page)||p==='A:hero'&&/^C:(hero|kin):/.test(page)||p==='K:hero'&&within(page,'C:gear'),A.needs(h).some(n=>n.room===p||p==='A:mastery'&&n.room==='A:talents')]):
-   (()=>{const at=find();return !at||!(page===at.room[0]||within(page,'W:folio'))?[]:at.place.rooms.filter(open).map(r=>[r[0],r[1],r===at.room,roomNew(r)&&r!==at.room])})();
-  return rooms.length<2?'':'<nav class="rooms'+(rooms.length>5?' many':'')+'">'+rooms.map(([p,name,on,mark])=>{
-   const count=p==='reports'?S.unread:0;
-   return b('tab:'+p,name+(count?'<i class="badge">'+Math.min(99,count)+'</i>':mark?dot:''),-1,on?'on':'',false,count?'Log · '+count+' unread':mark?name+' · something new':'')
-  }).join('')+'</nav>'
+  const h=heroAt(),at=find();
+  if(h)return '<nav class="rooms">'+heroRooms.map(([p,t])=>{
+   const active=within(page,'A:rules')?'A:rules':within(page,'C:gear')||within(page,'K:hero')?'K:hero':'A:hero';
+   return b('tab:'+p+':'+h.id,t,-1,p===active?'on':'')
+  }).join('')+'</nav>';
+  if(!at||page.startsWith('F:')||Hearth.hands()||page!==at.room[0]&&!within(page,'W:folio'))return '';
+  const {site}=at.place;
+  if(!site&&at.place.tab!=='bag')return '';
+  if(site==='works'||site==='jobs'||site==='almanac')return '';
+  let rows=at.place.rooms.filter(open);
+  if(site==='tower'&&S.flags.bell)rows.push(['G:bells','Tides']);
+  if(site==='inn')rows.push(['almanac','Calendar']);
+  if(site==='track'&&(S.flags.hill||S.flags.returning)&&!S.flags.race)rows.push(['F:home','Farm']);
+  if(site==='market'&&rows.length>4)rows=rows.filter(r=>r[0]!== (page==='T:demand'?'T:clerk':'T:demand'));
+  if(site==='pier'&&!S.w.last&&!S.flags.bell)rows=rows.slice(0,2);
+  return rows.length<2?'':'<nav class="rooms">'+rows.map(r=>b('tab:'+r[0],r[1],-1,r===at.room?'on':'')).join('')+'</nav>'
  }
  // Rooms share their place's name, so the header always says where you are. A
  // count after the dot, like "Practice · 1 / 2", stays.
@@ -133,6 +141,11 @@ const Places=(()=>{
   const goal=World.nextGoal();
   return {title:goal[0],text:goal[1],to:goal[2],verb:goal[3],icon:goal[4],route:goal.route,story:goal.story}
  }
+ function chart(){
+  const n=story();
+  const p=n.to==='go:W:pier'&&S.a.list.find(q=>q&&!q.done&&q.r===n.route&&q.mode===2);
+  return p?{...n,text:A.crews[p.i]+' on Auto · Wave '+p.w,to:'go:A:fight:'+p.i,verb:'Watch',icon:1}:n
+ }
  function decisions(){
   return [0,1].map(i=>A.attention(i)).filter(Boolean).sort((a,b)=>a.priority-b.priority)
  }
@@ -147,5 +160,5 @@ const Places=(()=>{
  function nextBar(n=next()){
   return b(n.to,ico(n.icon,30)+'<span class="grow"><b>'+n.title+'</b><small>'+n.text+'</small></span><span class="goes">'+n.verb+'</span>',-1,'next',false,'Next · '+n.title)
  }
- return {places,alias,find,tab,heroAt,survey,siteNew,tabNew,strip,title,siblings,next,nextBar,story,decisions,dot}
+ return {places,alias,find,tab,heroAt,survey,siteNew,tabNew,strip,title,siblings,next,nextBar,story,chart,decisions,dot}
 })();

@@ -11,41 +11,28 @@ const canPin=p=>(S.flags.outing||!['X:stories','H:home','X:town','F:home','C:hom
 const label=s=>S.labels?'<span>'+s+'</span>':'';
 const shortNumber=v=>v>=100000?Math.floor(v/1000)+'k':num(v);
 function chrome(){
- G.sync();Places.survey();const here=Places.tab();
- const set=(id,html)=>{const el=$(id);if(el.contentKey!==html){el.innerHTML=html;el.contentKey=html}};
+ G.sync();
  for(const [at,yes] of [['town',page==='town'],['map',page==='map'],['hero',!!Places.heroAt()]])root.classList.toggle('at-'+at,yes);
  root.classList.toggle('big',S.large);root.classList.toggle('labels',S.labels);
  root.classList.toggle('opening',!S.flags.started);
- set('#hud',Guide.hud()+
- ['gold','wood','ore'].map((k,i)=>b('go:bag',shortNumber(S[k]),19-i,'amount clear',false,num(S[k])+' '+k)).join('')+
- b('go:settings','',14,'clear',false,'Settings'));
- Guide.refresh();
- const teams=[0,1].map(i=>{
-  const s=A.status(i),name=s.label||'Party '+(i+1),looking=page==='A:fight:'+i;
-  return b('party:'+i,face(s.face??0)+'<div class="grow"><div class="line"><span>'+esc(name)+'</span><span class="gold">'+(s.waiting?'! ':s.busy&&!s.manual?'▶ ':'')+(s.busy?s.wave+'/'+s.total:s.waiting?'':'+')+'</span></div>'+bar(s.hp,s.max,s.hp*3<s.max?'#ff9369':'#60e9b5')+'</div>',-1,'party'+(looking||s.waiting?' on':''),false,(looking?'Return from ':'Open ')+name+' · party '+(i+1))
- }).join('');
- set('#teams',teams+S.favorites.map((p,i)=>{
-  p=Places.alias(p);const [dest,text,icon]=shortcuts.find(s=>s[0]===p&&canPin(p))||shortcuts[i];
-  return b('go:'+dest,label(text),icon,'favorite clear',false,text)
- }).join(''));
- set('#tabs',[['town','Town'],['map','Map'],['A:heroes','Heroes'],['bag','Bag'],['G:home','Guild']].map(([p,t],i)=>b('root:'+p,label(t)+(i===4&&S.unread?Places.dot:here!==p&&Places.tabNew(p)?Places.dot:''),[0,1,2,3,13][i],'clear'+(here===p?' chosen':''),false,t)).join(''))
+ Hearth.chrome();Guide.refresh()
 }
 function action(cmd){
  if(Guide.handle(cmd))return;
+ if(cmd.startsWith('B:'))return Hearth.act(cmd);
  if(cmd==='back'){back();return}
  if(cmd==='close'){closePop();return}
  if(cmd==='home'){go('town');return}
  if(cmd.startsWith('go:')){go(cmd.slice(3));return}
  // Changing rooms is not a step to walk back through. Back leaves the place.
  if(cmd.startsWith('tab:')){closePop();page=cmd.slice(4);render();save();return}
- // The bottom tabs start fresh, so Back from their first page is always town.
+ // Support links from saved views that opened one of the old tabs.
  if(cmd.startsWith('root:')){closePop();page=cmd.slice(5);trail=page==='town'?[]:['town'];render();save();return}
  if(cmd.startsWith('party:')){
   const dest='A:fight:'+cmd.slice(-1);
   if(page===dest)back();
   else {
-   // A portrait is a peek. Even if the fight is the previous stack entry,
-   // the next tap must land on the exact activity the player just left.
+   // A crew status link must return to the activity that opened it.
    closePop();
    if(!page.startsWith('A:fight:'))trail=[...trail.slice(-24),page];
    page=dest;render();save()
@@ -78,7 +65,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&page!=
 function paused(){return [ ...W.pendings?.()||[W.pending()], ...T.pendings?.()||[T.pending()] ].filter(Boolean)}
 function upgrade(){
  for(const mod of [A,W,T,G,Kit,P,District])mod.migrate?.();
- Saga.init();A.rememberPrep();
+ Saga.init();A.rememberPrep();Hearth.init(true);
  S.favorites=S.favorites.map(Places.alias);
  groupNews();
  // Names under icons are now on by default. Turn them on once for older saves,
@@ -108,7 +95,7 @@ let since=0,accum=0,last=0;
 function frame(t){
  if(document.hidden){last=0;return}
  const delta=last?Math.min(.2,(t-last)/1000):0;last=t;
- Juice.frame(t);
+ Juice.frame(t);Firelight.draw(t);
  if(S.flags.started){
   accum+=delta;since+=delta;
   while(accum>=1/30){for(const mod of [A,W,T,World,G,P,Kit,District,Saga])mod.tick?.(1/30);accum-=1/30}

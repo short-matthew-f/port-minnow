@@ -283,7 +283,7 @@ const T=(()=>{
  }
  function shopView(){
   const t=state();
-  return '<div class="trStand"><div>'+ico(9)+' '+num(S.fish)+' fish</div><div>'+ico(24)+' '+S.lunch+' meals</div></div>'+
+  return (!t.round&&S.fish&&!S.flags.hill?card(portrait(15,'Mina','“You caught those? The dock pays right away. Set up a stall if you like to haggle.”')):'')+'<div class="trStand"><div>'+ico(9)+' '+num(S.fish)+' fish</div><div>'+ico(24)+' '+S.lunch+' meals</div></div>'+
    card(row('Dock · 2g per fish',btn('sell:5','Sell 5 · 10g',-1,'',S.fish<5&&'Catch at least five ordinary fish.'))+
    '<div class="grid">'+btn('sell:'+S.fish,'Sell all · '+fmt(2*S.fish),19,'primary',!S.fish&&'Catch ordinary fish at the pier.')+link('split','Split catch',11)+'</div>'+
    (S.rare?row('Rare fish · '+S.rare,btn('rare','Sell one · 18g')):'')+
@@ -331,6 +331,7 @@ const T=(()=>{
     '<small>Rep '+t.merchants.rep+'</small></div>'+
     '<div class="grid trThree">'+['Nets','Lanterns','Herbs'].map(win=>btn('window:'+win,win,-1,s.window===win?'on':'')).join('')+'</div>'+
     plus('till:price','Price each',s.price,1,12)+
+    '<div class="deal-risk"><b>'+(!counter?'● ○ ○ · Safe':offer.odds==='Long shot'?'● ● ● · High risk':'● ● ○ · Negotiating')+'</b></div>'+
     hint(!count?'No fish left in the tray.':(counter?offer.odds+' counter · Reject ends visit. ':'')+count+' × '+fmt(s.price)+(tip?' + '+fmt(tip)+' fresh':'')+' → '+fmt(gross))+
     '<div class="grid">'+btn('pass','Pass')+btn(counter?'counter':'deal',counter?'Counter':'Sell '+count,-1,'primary',!count&&'Allocate at least one fish to this buyer.')+'</div>')+
     (margin&&has('market')?card(row('Fresh fillets · '+(s.fillets||0),btn('fillet','Prep 4 · 4g',22,'',(S.gold<4||s.stock-(s.fillets||0)<4)&&(S.gold<4?'Need 4 gold.':'Need four uncut fish.')))+
@@ -889,6 +890,7 @@ const T=(()=>{
    case 'preset':if(t.saved)t.split={...t.saved};break;
    case 'remember':if(quote(t.split).fish&&!t.standing)t.saved={...t.split};break;
    case 'stand':if(t.saved){t.standing=!t.standing;t.stock=S.fish}break;
+   case 'batch':if(t.saved&&!t.standing)return sell(t.saved);break;
    case 'split':return sell(t.split);
    case 'buy':if(!s&&!t.clerk&&t.prep+i<=20&&S.gold>=3*i){S.gold-=3*i;t.prep+=i;sound('coin')}break;
    case 'refund':S.gold+=3*(t.prep||0);t.prep=0;break;

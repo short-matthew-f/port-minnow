@@ -1,4 +1,19 @@
-# Port Minnow · A way back
+# Port Minnow · Harbor and Road
+
+Start with Pip at Gull Beach. The first campfire introduces Nell. Invite her on the next trip with one tap. The forge lights up the practice yard too. Try a side activity while your crew travels and call them up without leaving your cast or race behind. The Ferry Bell brings the map and a call when a crew needs an answer.
+
+At camp, read the last hit, check the enemy’s remaining HP and see what you kept. A suggested tactic must save a hero in a replay of that round. Change the rule and retry together or retry for free with your current plan. Refilling potions shows the price. Smithy orders show every piece and its cost before you commit. Change coaching in Settings or at a lost fight.
+
+The new three-part hero sheet keeps all ten rules, nine expedition slots, forged pieces and training paths. The Harbor signs have fixed positions. The diamonds group three levels of improvement each. A fourth active hero opens a second crew. Existing crews, old building ranks, stories, sets and equipment stay in the save.
+
+### Checks for release `aa1a2de46239f4ac`
+
+- On a 390 × 844 touch browser, the opening went from a single Attack to Guard, then Auto. After the first trip we used an accelerated battle clock between decisions. Nell joined on the second trip, Tansy on the third. The first boss fell on that trip. Also checked switching during fishing, defense, haggling, a race and a Well puzzle, editing and undoing a rule, reloading a fight and buying a priced set of upgrades before a camp retry.
+- Checked 65 screens at four portrait sizes and one landscape size. The first landscape pass found overlapping Boat and Pier signs. They now have separate tap targets. The portrait bar measures 62 CSS pixels. Nine existing saves passed repeated migration with their resources, hero levels, rules and equipment preserved.
+- The original balance test sometimes sent a crew through the first five waves again after shopping. Following the actual camp retry exposed up to 12 losses at Pearl Treasury. We added a priced refill at camp and on the smith’s receipt. The plain retry remains free. Enemy stats stayed the same.
+- Eight guided simulations covered both story branches, both fork orders and two starting potion limits. All reached Starfall Peak, with up to four losses at one destination. A shopping-only run still took six losses at Choir Steps. Fully prepared crews saw zero or one loss across the same campaign. These accelerated runs measure progression. They do not establish real play time or enjoyment. The touch checks used Chromium. A physical iPhone remains untested.
+
+## Earlier · A way back
 
 ## After a defeat
 

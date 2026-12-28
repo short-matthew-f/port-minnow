@@ -38,7 +38,11 @@ const Chronicle=(()=>{
  function welcome(){
   if(!g()?.morning?.pending||modal.open)return;
   g().morning.pending=false;
-  pop('Welcome home',morningBody()+b('close','Back to the harbor',-1,'primary wide'));
+  const next=Places.decisions()[0],m=g().morning;
+  pop('Welcome home','<h3>'+ (next?esc(next.title):'Everyone is accounted for.')+'</h3>'+
+   '<p>'+['gold','wood','ore','levels','lunch','fish','potions','shells'].filter(k=>m[k]).map(k=>'+'+num(m[k])+' '+k).join(' · ')+'</p>'+
+   (next?b('B:road:'+next.to.at(-1),'Visit '+A.crews[+next.to.at(-1)],1,'primary wide'):'')+
+   grid(nav('G:morning','Full account',11)+b('close','Continue')));
   Scenes.draw();flush()
  }
  function invest(){
@@ -191,7 +195,7 @@ const Chronicle=(()=>{
   const s=g(),p=s.ports[i],a=G.islands[i],here=G.island()?.id===i;
   return panel(a.name,place(i,'','ISLAND   0'+(i+1)+'   /   06',a.name)+
    card('<h3>'+a.enemy+' · '+a.trait+'</h3><p>'+islandHints[i]+' First clear · '+G.artifacts[i].name+' blueprint.</p>'+
-    grid([0,1].map(j=>btn('sail:'+i+':'+j,'Send '+A.crews[j],2,j===A.availableParty()&&(p.home||!p.wins||!G.afford(a.needs))?'primary':'',A.status(j).busy&&'Wait for the crew to return or recall them from Run info.')).join('')))+
+    grid((Hearth.two()?[0,1]:[0]).map(j=>btn('sail:'+i+':'+j,'Send '+A.crews[j],2,j===A.availableParty()&&(p.home||!p.wins||!G.afford(a.needs))?'primary':'',A.status(j).busy&&'Wait for the crew to return or recall them from Run info.')).join('')))+
    card('<h3>'+a.title+'</h3>'+talk(5+i%8,'Harbormaster',p.home?a.after:a.before)+
     '<p>Trade cargo · '+G.cargo(i).reverse().join(' ')+'</p>'+
     (p.home?link('sea','Fleet · trade partner',1,'wide good'):p.wins?(shortfall(a.needs)?'<p class="gold">'+shortfall(a.needs)+'</p>':'')+btn('settle:'+i,'Supply '+price(a.needs),12,G.afford(a.needs)?'wide primary':'wide good',!G.afford(a.needs)&&shortfall(a.needs)):'<p class="gold">Win an expedition to deliver supplies.</p>'))+

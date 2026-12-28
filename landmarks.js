@@ -124,7 +124,7 @@ const Landmarks=(()=>{
   if(done(4)&&(p.mission?.waves<10||p.skipped||p.path==='sand'))P.gain('trade',6);
   if(Roads.on(p)&&!p.grade&&p.road%4===0&&Roads.won(p.road)===1){
    const z=Roads.zone(p.road);
-   report(entries[z][0],entries[z][1]+'. Visit '+land(z)+' under Map › Stories.','X:area:'+z,true)
+   report(entries[z][0],entries[z][1]+'. Visit '+land(z)+' under Map › Destinations › Stories.','X:area:'+z,true)
   }
   if(Roads.on(p)&&[3,7,23].includes(p.road))checkMill()
  }

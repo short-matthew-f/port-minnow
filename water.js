@@ -1266,14 +1266,18 @@ const W=(()=>{
    '<div class="meter"><i id="w-bar" style="background:#ffdb71"></i></div><div class="row">'+button('tips','Guide',-1,'mini')+
    (c.deepRod&&c.stage<3?button('dive',c.stage?'Push':'Trench',-1,'mini w-dive'):'')+button('pause',c.paused?'Resume':'Pause',-1,c.paused?'mini good':'mini')+button('land','Reel in',-1,'primary mini grow')+'</div></div></div></section>';
   const unlock=ping();
+  const rate=S.smokeLocation==='inn'?2:3;
+  const table=la&&S.fish?'<div class="row catch-links">'+jump('T:shop','Market · '+S.fish,8,'grow mini good')+
+    (S.fish>=rate?b('cook:1','Cook · '+rate+' fish',24,'grow mini'):'')+
+    (S.t?.saved&&!S.t.standing?b('T:batch','Saved split',11,'grow mini'):'')+'</div>':'';
   const passage='<div class="card"><h3>'+unlock[0]+'</h3><p>'+unlock[1]+'</p>'+
    (!pier()?jump('build','Build a pier',12):channelNeeded()&&!w().up[3]?jump('W:tackle','Find the sounder',12,'wide good'):'')+'</div>';
-  return panel('Fishing pier','<div class="stack"><div class="w-tank"><canvas id="w-aquarium" width="300" height="94"></canvas><strong>'+surfaces[w().from]+' · '+storm()+'</strong></div>'+
+  return panel('Fishing pier',(!la&&!S.flags.bell?'<div class="welcome">'+face(7,40)+'<span>“Take my rod. Hold the hook over a fish. Your crew can keep walking while you cast.”</span></div>':'')+'<div class="stack"><div class="w-tank"><canvas id="w-aquarium" width="300" height="94"></canvas><strong>'+surfaces[w().from]+' · '+storm()+'</strong></div>'+
    button('cast','Cast · '+(470+w().up[0]*225)+' line',9,'primary wide')+(channelNeeded()?passage:'')+
    (plate[w().target]?jump('W:folio:'+plate[w().target].group,'Track · '+plate[w().target].name+' · '+condition(plate[w().target]),-1,'wide mini'):'')+
    '<div class="row">'+button('kit','Rig · '+baits[w().bait][0],20,'grow mini')+button('launch','Markers',1,'mini')+button('weather','Sky',11,'mini')+'</div>'+
    (w().depth===4?'<div class="card"><b class="gold">'+(island()?'Legend · '+island().fish:'The Undertow')+'</b><p>Start at the bell, catch one fish, reach 150 m and tap Trench.'+(island()?' Fill the blue beacon with three catches.':' Stow your fish and press on for sunken treasure.')+'</p>'+button('from:4','Start at bell',1,'wide mini',w().from===4&&'This launch marker is already selected.')+'</div>':'')+
-   (la?'<div class="card">'+(la.note?'<p class="gold">'+la.note+'</p>':'')+'Last haul · '+la.n+' ordinary · '+la.r+' rare<br><small class="gold">'+(la.fresh.length?'New · '+la.fresh.map(i=>fishData[i][0]).join(', '):'Best spark chain ×'+la.best)+'</small>'+(la.badges?.length?'<p>Stamp earned · '+la.badges.join(', ')+' · +'+la.badges.length*28+'g</p>':'')+(S.fish?jump('T:shop','Take '+S.fish+' fish to market',8,'wide good'):'')+'</div>':'<p>Drag the golden hook or tap a school. Let fish linger inside the ring. Yellow sparkfins sweep up the whole school.</p>')+
+   (la?'<div class="card">'+(la.note?'<p class="gold">'+la.note+'</p>':'')+'Last haul · '+la.n+' ordinary · '+la.r+' rare<br><small class="gold">'+(la.fresh.length?'New · '+la.fresh.map(i=>fishData[i][0]).join(', '):'Best spark chain ×'+la.best)+'</small>'+(la.badges?.length?'<p>Stamp earned · '+la.badges.join(', ')+' · +'+la.badges.length*28+'g</p>':'')+table+'</div>':'<p>Drag the golden hook or tap a school. Let fish linger inside the ring. Yellow sparkfins sweep up the whole school.</p>')+
    '<div class="card"><div class="row"><strong class="grow">Dock · '+S.fish+' fish</strong>'+ico(23,17)+' '+S.rare+' rare</div><div class="grid">'+
    button('sell:5','Sell 5 · 10g',-1,'',S.fish<5&&'Catch five ordinary fish.')+button('sell:0','All · '+num(S.fish*2)+'g',-1,'',!S.fish&&'Catch ordinary fish first.')+'</div><small class="muted">Ordinary fish only. Aquarium entries stay forever.</small></div>'+
 
