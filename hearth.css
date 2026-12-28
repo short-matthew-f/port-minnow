@@ -82,6 +82,31 @@ button:not(.clear,.primary,.good,.bad,.on,.a-mob,.a-foe,.kitTile,.next,.pin,.ent
 .voice,.welcome{display:flex;align-items:center;background:#ffebbd;color:#3d2540;line-height:1.38;font-weight:620;font-size:15px;gap:12px;padding:12px 14px;border-radius:12px;box-shadow:inset 0 -4px #e0ad78,0 4px 0 #10192c8c;margin:12px 0}
 .voice .face,.welcome .face{box-shadow:0 0 0 2px #8a5944;border-radius:6px}
 .voice b{color:#8d372a}
+.a-gulls{display:grid;grid-template-columns:1fr 1fr;text-align:center;gap:8px;padding:10px 5px;border:1px solid #52638b;border-radius:10px;background:linear-gradient(#192847,#364575)}
+.a-gulls small{grid-column:1/-1;color:#ffe095;font:12px Mono}
+.a-gulls svg{display:block;width:56px;margin:0 auto 6px}
+.a-gulls b{font-size:14px}
+.a-gulls.tried b{color:#a0f8df}
+.a-gulls.tried svg{transform:rotate(-14deg)}
+.a-gulls.tried span:last-child svg{transform:rotate(14deg)}
+@media(prefers-reduced-motion:no-preference){
+ .a-gulls.tried svg{animation:gull-stun .28s steps(5,end)}
+ .a-gulls.tried span:last-child svg{animation-delay:60ms}
+}
+@keyframes gull-stun{0%{transform:none}35%{translate:0 -8px;filter:brightness(1.8)}75%{translate:0 2px}}
+.a-gulls~button.wide{min-height:46px}
+.a-gulls~.center{text-align:center}
+@container(max-height:580px){
+ .camp.scout-lesson .fireside{max-height:15cqh;object-position:center 86%}
+ .scout-lesson .embers p{font-size:14px}
+}
+@container(max-height:430px){
+ .camp.scout-lesson .fireside{display:none}
+ .scout-lesson .a-gulls{padding-block:5px;gap:3px}
+ .scout-lesson .a-gulls svg{width:42px;margin-bottom:0}
+ .scout-lesson .a-gulls~button.wide{width:calc(50% - 3px);margin:0;vertical-align:middle}
+ .scout-lesson .center{margin-top:5px}
+}
 .fall{padding:12px 0 4px;color:#ffd3c9;font-size:15px}
 .fall .row{font-size:13px;margin:9px 0 3px;color:#f5eee1}
 .fall small{color:var(--mint)}

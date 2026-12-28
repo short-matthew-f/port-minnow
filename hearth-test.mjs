@@ -25,16 +25,72 @@ const primary=html=>html.match(/data-do="([^"]+)" class="[^"]*\bprimary\b[^"]*"/
  A.offline(600);assert.equal(crew().pause,'camp');
  tap('B:harbor');assert.equal(g.page,'W:pier');assert.equal(S.w.cast.line,line);
  tap('W:land');tap('B:road');tap('A:path:0:1');A.offline(600);
+ assert.equal(primary(screen()),'A:scout:try');
+ assert.match(show('B:book'),/Tansy’s lesson · Ambush/);
+ const scout=S.heroes.find(h=>h.id===2),before=JSON.stringify(scout.rules);
+ tap(primary(screen()));assert.match(screen(),/Stunned/);
+ assert.equal(JSON.stringify(scout.rules),before);
+ const teach=primary(screen());assert.equal(teach,'A:scout:teach');
+ tap(teach);tap(teach);assert.deepEqual(scout.rules[0],[7,5,0]);
+ assert.equal(JSON.stringify(scout.rules.slice(1)),before);
+ assert.doesNotMatch(show('B:book'),/Tansy’s lesson · Ambush/);
  const add=primary(screen());
  assert.equal(add,'A:bring:0:'+crew().serial);
  tap(add);tap(add);assert.deepEqual(crew().units.map(u=>u.id),[0,1,2]);
  assert.ok(crew().skipped);assert.equal(crew().w,6);
  A.offline(600);tap('A:path:0:1');A.offline(600);
  assert.equal(crew().pause,'boss');tap('A:bossfight:0:2');A.offline(600);
+ assert.equal(S.a.ambushFirst.w,6);assert.equal(S.a.ambushFirst.k,5);
+ assert.match(screen(),/Tansy used Ambush → Volley/);
  assert.equal(crew().done,'Victory');assert.ok(S.flags.bell);
  assert.match(screen(),/Ferry bell recovered/);assert.equal(primary(screen()),'go:cross');
  assert.match(show('B:book'),/Destinations/);assert.doesNotMatch(show('B:book'),/Gulls/);
  assert.equal(validate().a.list[0].serial,3)
+}
+{
+ // Completing the cliffs before visiting the forge used to open a locked
+ // editor. Test the lesson against the actual gulls in the practice example.
+ for(const teach of [false,true]){
+  const {S,A,tap,show,validate}=guild();
+  for(const cmd of ['A:turn:0:0','A:turn:0:0','A:turn:0:1','A:teach:0:2'])tap(cmd);
+  A.offline(600);tap('A:pair:0:1');A.offline(600);tap('A:path:0:1');A.offline(600);
+  const scout=S.heroes.find(h=>h.id===2),rules=JSON.stringify(scout.rules);
+  assert.ok(!S.built.includes('yard'));
+  for(const coach of [1,2]){
+   S.coach=coach;
+   assert.match(show('A:fight:0'),/Tansy’s lesson · Ambush/);
+   assert.doesNotMatch(show('A:fight:0'),/A:scout:try/);
+  }
+  S.coach=0;
+  assert.equal(primary(show('A:fight:0')),'A:scout:try');
+  tap('A:scout:try');A.migrate();assert.ok(validate().a.ambushTrial);
+  tap(teach?'A:scout:teach':'A:scout:keep');
+  assert.equal(primary(show('A:fight:0')),'A:bring:0:2');
+  assert.doesNotMatch(show('B:book'),/Tansy’s lesson · Ambush/);
+  if(!teach)assert.equal(JSON.stringify(scout.rules),rules);
+  tap('A:retryCamp:0:2');tap('A:join:0:2:1');tap('A:launch:0');tap('A:path:0:1');
+  A.offline(3.15);
+  const p=S.a.list[0];
+  assert.equal(p.turns,2);
+  assert.equal(p.damage,teach?0:4);
+  assert.match(p.log.join(' '),teach?/Tansy · Ambush → Volley/:/Tansy · Guard/);
+  if(!teach){
+   // An older save that missed the invitation and replaced the rescue trip.
+   delete S.a.ambushKept;A.migrate();A.migrate();
+   assert.match(show('B:book'),/Tansy’s lesson · Ambush/);
+   assert.match(show('A:rules:2'),/Try Volley/);
+   assert.equal(JSON.stringify(scout.rules),rules);
+   tap('A:scout:try');tap('A:scout:teach');tap('A:undo');
+   assert.equal(JSON.stringify(scout.rules),rules);
+   // The old preview inserted Volley below Guard. Moving it is optional.
+   tap('rekindle');scout.rules.splice(2,0,[7,5,0]);
+   assert.match(show('A:rules:2'),/A:volleyFirst:2/);
+   tap('A:volleyFirst:2');tap('A:volleyFirst:2');
+   assert.deepEqual(scout.rules[0],[7,5,0]);
+   assert.equal(JSON.stringify(scout.rules.slice(1)),rules);
+   tap('A:undo');assert.deepEqual(scout.rules[2],[7,5,0])
+  }
+ }
 }
 {
  const {S,A,tap,show,finish,validate}=start();
@@ -68,4 +124,4 @@ const primary=html=>html.match(/data-do="([^"]+)" class="[^"]*\bprimary\b[^"]*"/
  assert.equal(validate().a.list[0].serial,next.serial);
  tap('A:undo');assert.equal(recipes(),before)
 }
-console.log('Campfire passed · one-action lesson, one-tap recruits, cast resume, first bell, three coaching levels, retry from camp and undo.');
+console.log('Campfire passed · Guard, Ambush, missed lessons, one-tap recruits, cast resume, first bell, three coaching levels, retry from camp and undo.');

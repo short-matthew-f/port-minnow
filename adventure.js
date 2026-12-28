@@ -305,8 +305,11 @@ function discover(p,id){
  const line='New lesson · '+lessonDefs[id][0];
  (p.discoveries??=[]).push(id);add(p,line)
 }
+const ambushNote='Try Ambush in Tansy’s Rules. Auto checks it on round 1 of waves 6–9.';
+const usesAmbush=([c])=>c%100===7||Math.floor(c/100)===8;
 function migrate(){
  chartSetup();
+ for(const entry of S.log||[])if(entry.link==='A:rules:2'&&entry.title==='Tansy joined'&&entry.text?.includes('Tactics'))entry.text=ambushNote;
  S.a.book??={};S.a.counts??={};S.a.bonds??={};
  if(S.a.lesson)S.a.book[0]=true;
  for(const plan of S.a.plans){
@@ -628,8 +631,8 @@ function clearWave(p){
  if(!charted(p)&&p.r===0&&p.w===8&&p.path==='cliff'&&!get(2)){
   S.heroes.push(create(2));S.flags.scout=true;add(p,'Tansy reaches the pier safely.');
   p.scout=true;
-  p.gains.push('Tansy joined! Ambush is now available in Tactics.');
-  report('Tansy joined','New tactic · Ambush. Open Tactics to try a rule for waves 6–9.','A:rules:2',true)
+  p.gains.push('Tansy joined! Ambush unlocked in Rules.');
+  report('Tansy joined',ambushNote,'A:rules:2',true)
  }
  if(p.goal===6&&p.path==='cliff'&&p.w===8){p.relic=true;add(p,'Relic secured. Reach the end to claim your bonus.')}
  if(p.w===10)return finish(p,'Victory',true);
@@ -1001,7 +1004,13 @@ function turn(p,k,t=0,auto=false,recipient=null){
  if(echoDamage){
   p.echoes=[{id:h.id,k,n:echoDamage,all:k!==7},...(p.echoes||[]).filter(s=>s.id!==h.id)]
  }
- p.interrupts=(p.interrupts||0)+xs.filter(f=>f.stun).length-stunned;
+ const stops=xs.filter(f=>f.stun).length-stunned;
+ p.interrupts=(p.interrupts||0)+stops;
+ const ambush=lessonRule&&usesAmbush(lessonRule);
+ if(!practice&&ambush&&h.id===2&&!S.a.ambushFirst){
+  S.a.ambushFirst={serial:p.serial,w:p.w,k,stops};
+  p.gains.push(ambushReceipt())
+ }
  if(critical.length){
   const count=critical.filter(v=>projected(p,v)<v.hp).length;
   if(count){
@@ -1019,7 +1028,7 @@ function turn(p,k,t=0,auto=false,recipient=null){
   }
  }
  if(effects())Juice.move(p,u,k,chosen,effect);
- add(p,h.name+' · '+skills[k]+effect);
+ add(p,h.name+' · '+(ambush?'Ambush → ':'')+skills[k]+effect);
  p.target=null;
  if(p.reel&&p.reel.length<350)p.reel.push({
    label:p.log[0],enemy:p.foes[0].hp,allies:p.units.map(v=>v.hp),incoming:p.foes[0].target,blocked:p.foes[0].stun||p.units.find(v=>v.id===p.foes[0].target)?.guard
@@ -1181,7 +1190,8 @@ function lessons(h){
   get(0).rules.map(([c,k,t],j)=>btn('study:'+h.id+':'+j,conditionLabel(c)+' → '+skills[k],icons[k],'wide mini',h.rules.some(r=>r[0]===c&&r[1]===k&&r[2]===t)&&'This hero already knows that rule.')).join('')):'';
  return panel('Lesson Book',card(row(unit(h,'Teach a tactic · '+Object.keys(learned).length+' / '+lessonDefs.length+' found'))+
  '<p>Discover lessons in battle. Teaching adds one to the top of the hero’s program.</p>'+
- link('rules:'+h.id,'Check program',13,'wide'))+(memories?card(title('Lessons that saved someone')+memories):'')+personal+lessonDefs.map(([name,desc,[c,k]],j)=>{
+ link('rules:'+h.id,'Check program',13,'wide'))+
+ (S.flags.scout&&get(2)&&!get(2).retired?link('rules:2','Tansy’s lesson · Ambush',13,'wide'):'')+(memories?card(title('Lessons that saved someone')+memories):'')+personal+lessonDefs.map(([name,desc,[c,k]],j)=>{
   if(!learned[j])return card(sub('Locked · '+desc));
   const has=h.rules.some(rule=>rule[0]===c&&rule[1]===k);
   return card(row('<span class="grow"><b class="gold">'+name+'</b><br>'+sub(conditionLabel(c)+' → '+skills[k])+'</span>'+
@@ -1303,7 +1313,7 @@ function forge(h){
 const stopRules=['Until victory or defeat','At next camp','After 10 shells','If anyone falls','After 15 shells'];
 function route(r){
  const st=S.a.stats[r],name=routes[r],best=availableParty(),running=S.a.list.find(p=>p&&!p.done&&!charted(p)&&!p.voyage&&!p.mission&&p.r===r);
- let description=[(S.flags.bell?'The ferry bell is home.':'Bring back the ferryman’s bell.')+' '+(S.flags.scout?'Tansy is safe. Ambush is unlocked in Tactics.':'Rescue Tansy on the cliffs at wave 8.'),'Lead the ram off the narrow pass to open the Hillpost shortcut.','A dragon’s shadow stretches over the old mill.','At low tide an underwater king opens the castle gates.','Meet the dragon that remembers your sword.','Every victory raises the water and the danger.'][r];
+ let description=[(S.flags.bell?'The ferry bell is home.':'Bring back the ferryman’s bell.')+' '+(S.flags.scout?'Tansy is safe. Try Ambush in her Rules.':'Rescue Tansy on the cliffs at wave 8.'),'Lead the ram off the narrow pass to open the Hillpost shortcut.','A dragon’s shadow stretches over the old mill.','At low tide an underwater king opens the castle gates.','Meet the dragon that remembers your sword.','Every victory raises the water and the danger.'][r];
  const chapter=roads()?.next(r)??-1;
  return panel(name,(roads()&&r>=2&&r<=4&&open(r)?Roads.links(r):'')+card(title(boss[r])+'<p>'+description+'</p>'+sub('Best wave '+st.far+' · Wins '+st.win+(st.win?' · Best loss '+st.best+' HP':'')+(st.camp?' · Camp open':'')))+
  (open(r)?(r>=2?b('go:village:'+r,'Visit settlement',0,'wide'):''):card('Clear '+(r===2?'a crossing to Hillpost':routes[r-1])+' first.')),1,
@@ -1627,7 +1637,7 @@ function result(p,archived=false){
   '<p>'+bell[4]+'</p>'+sub('Optional tides raise the danger for +15% gold and XP per danger.')+
   b('go:G:bell:'+p.bell,'Visit the '+bell[1]+' bell',10,'wide good')+'</div>':'';
  const intro=archived?'':(p.nell?card(row(face(2,42)+'<div class="grow"><b class="gold">Nell joined · Knight</b><br>'+sub('Take Nell along at the campfire.')+'</div>')):'')+
- (p.scout?link('rules:2','Tansy joined · Try Ambush',13,'wide good'):'')+
+ (p.scout?ambushLink(true):'')+
  (p.unread?btn('read:'+i,'Mark report read',11,'wide mini'):'');
  const lessons=(p.discoveries||[]).filter(j=>lessonDefs[j]);
  const newRules=lessons.length?card(title('New tactics')+lessons.map(j=>{
@@ -1767,7 +1777,7 @@ function support(p){
  const can=q.ids.length&&q.ids.every(id=>get(id)&&!get(id).away&&!get(id).retired);
  const rapid=direct&&can&&(/^A:(rescue|learn):/.test(help.to)&&q.mode===2||help.verb==='Allow'&&S.potions>0);
  const skip=a.to.startsWith('A:retryCamp:');
- const recruit=direct?.to.startsWith('A:enlist:')&&p.scout&&can&&q.ids.length===2&&!q.ids.includes(2)&&get(2)&&!get(2).retired&&!get(2).away;
+ const recruit=p.failure&&p.scout&&can&&q.ids.length===2&&!q.ids.includes(2)&&get(2)&&!get(2).retired&&!get(2).away;
  const refill=p.failure&&p.goal!==1&&q.mode===2?Math.max(0,Math.min(q.potions-S.potions,Math.floor(S.gold/8))):0;
  return {starter,direct,can,rapid,skip,recruit,refill,a}
 }
@@ -1791,6 +1801,11 @@ function campsite(p){
  const level=S.coach||0,helps=level===0,fall=p.lastFall,who=get(fall?.id)||get(p.units[0].id);
  const ids=starter?[0,1]:p.units.map(u=>u.id);
  if(p.scout&&!ids.includes(2)&&ids.length<3)ids.push(2);
+ if(p.scout&&helps&&!starter&&ambushPending()){
+  return '<section class="panel camp scout-lesson"><div class="scroll camp-body">'+
+   fireHeader(i,'Tansy joined','Lesson 2 · Ambush',ids,'dusk')+
+   '<div class="embers">'+ambushLesson(get(2))+'</div></div></section>'
+ }
  const news=p.remembered;
  const memory=news?'“I saw '+esc(news.foe)+' wind up. Just like you showed me.” <b>Blocked '+news.hp+' HP on Auto.</b>':'';
  let line='',extra='',foot='',say=who;
@@ -1817,20 +1832,20 @@ function campsite(p){
    foot=refill&&helps?row(retryButton(p)+retry):row(b(a.to,'Adjust crew',2,'grow')+retryButton(p))
   }
   if(!can)foot=b(a.to,'Choose available heroes',2,'wide primary');
-  if(p.scout)extra+=link('rules:2','Tansy joined · Learn Ambush',13,'wide good')
  }else{
   if(bell){say=p.bell===0?{face:6,name:'Ferryman'}:null;line=p.bell===0?'“Keep the bell. It’ll ring when your crew needs you. Here, take my chart.”':bell[4];extra=b('go:G:bell:'+p.bell, 'Hear the '+bell[1]+' bell · Tides',10,'wide good')}
   else if(p.chapterEnding)line=esc(p.chapterEnding);
-  else if(p.scout){say=get(2);line='“You came up the cliffs for me. Let me show you an ambush.”'}
+  else if(p.scout){say=get(2);line='“You came up the cliffs for me. Take me along next time.”'}
   else if(p.student){say=get(p.student.id);line='“Pip, I did it! I used '+esc(p.student.skill)+' on my own.”'}
   else if(news){say=get(news.id);line=memory}
   else if(p.memory)line='“That lesson saved someone.” '+esc(p.memory);
   else if(win&&road(p))line=Roads.branch(p.road)?'“We can take either road. The people we help will stand with us at the keeper.”':esc(p.loot.find(s=>/thread/i.test(s))||'The way ahead is clear.');
   else line=win?esc(p.loot.find(s=>s.length>22&&!s.startsWith('Found'))||'A safe return. How about another trip?'):'Everyone made it back. Your earnings are safe.';
   if(road(p))extra+=(win?Roads.camp(p,onward(p,Roads.unfinished(p.r))):'')+Saga.areaLink(Roads.zone(p.road));
-  if(p.scout)extra+=link('rules:2','Tansy joined · Learn Ambush',13,'wide good');
   foot=bell&&p.bell===0?b('go:cross','Choose a way to Hillpost',1,'wide primary'):after(p,false)
  }
+ if(!starter&&(p.scout||helps))extra+=ambushLink(!!p.scout);
+ if(S.a.ambushFirst&&S.a.ambushFirst.serial===p.serial)extra+=card(ambushReceipt());
  if(p.failure&&p.mission&&helps){
   const train=Horizons.training(p);
   if(train&&train.to!==direct?.to)extra+=b(train.to,'<span>'+train.title+'<small>'+train.text+'</small></span>',2,'wide heading-link')
@@ -1884,7 +1899,7 @@ function fight(i){
   (p.goal?'<p class="gold">'+objectiveDetail[p.goal]+'</p>':'')+
   row(p.units.map(v=>face(get(v.id).face)).join('')))+
   stack(btn('path:'+i+':0',track(p,false)+' · Skip wave 7',22,'')+sub(road(p)?Roads.fork(p)[0]+' Extra foe on wave 8.':fork?fork[0]+' Extra foe on wave 8.':'Shorter, but three foes ambush you on wave 8.')+
-  btn('path:'+i+':1',track(p,true)+(rescue?' · Rescue Tansy':' · All waves'),1,'')+sub(road(p)?Roads.fork(p)[1]:fork?fork[1]:rescue?'Fight all waves. Rescue Tansy on wave 8 and unlock ambush tactics.':'Longer route with a smaller wave 8.')+
+  btn('path:'+i+':1',track(p,true)+(rescue?' · Rescue Tansy':' · All waves'),1,'')+sub(road(p)?Roads.fork(p)[1]:fork?fork[1]:rescue?'Fight all waves. Rescue Tansy on wave 8 and unlock the Ambush rule.':'Longer route with a smaller wave 8.')+
   btn('home:'+i,'Return to town',0)),1);
  if(p.pause==='boss')return panel(p.rematch?'Rematch':'A new foe',card(title(captain(p))+sub(bossTip(p,h,u))+'<p>Your party is waiting outside the boss room.</p>')+stack(btn('bossfight:'+i+':2','Fight on Auto · save log',13,'primary')+btn('bossfight:'+i+':0','Take command',2)+btn('home:'+i,'Return to town',0)),2);
  if(p.pause==='learn')return '<section class="panel camp"><div class="scroll camp-body">'+fireHeader(i,'Gull Beach','Lesson 1 · The old shield',[0],'dawn')+'<div class="embers">'+voices(get(0),'“Every time something pounces at me, I raise my shield. Even if it’s bigger than a slime?”')+
@@ -1932,6 +1947,55 @@ function advice(h){
  (a.k===1?sub('Blocks pounces and halves ordinary hits.'):'')+a.notes.map(n=>'<p>'+n+'</p>').join('')
 }
 const lastResort=([when,skill])=>when===8&&(skill===0||skill===1);
+// The rescue belongs to the guild. The trip that awarded it can be replaced
+// by a retry, so the Book and later camps consult the save, not the last trip.
+function ambushPending(){
+ const h=get(2);
+ return S.flags.scout&&h&&!h.retired&&!S.a.ambushTaught&&!S.a.ambushKept&&
+  !h.rules.some(usesAmbush)&&!h.programs?.some(list=>list?.some(usesAmbush))
+}
+function ambushLink(rescued=false){
+ const h=get(2);
+ if(!h||h.retired)return '';
+ if(ambushPending())return link('rules:2','Tansy’s lesson · Ambush',13,'wide good');
+ if(!rescued)return '';
+ return link('rules:2',h.rules.some(usesAmbush)?'Tansy · Review Ambush':'Tansy · Review rules',13,'wide')
+}
+function ambushReceipt(){
+ const {w,k,stops}=S.a.ambushFirst;
+ return 'Wave '+w+' · Tansy used Ambush → '+skills[k]+(stops?' · Stunned '+plural(stops,'foe'):'')
+}
+// A free story lesson like Pip's shield. Only editing the rest of the
+// program needs the practice yard. The demonstration never spends real MP.
+function ambushLesson(h){
+ const tried=S.a.ambushTrial;
+ const gull=s=>'<span>'+sprite('wing','#fff3ca','#82add9')+'<b>'+(tried?'✦ Stunned':s)+'</b></span>';
+ const full=h.rules.length>=10,missingVolley=missing(h,5);
+ const choice=missingVolley?link('hero:2','Equip Volley in Training',20,'wide'):
+  full?(page==='A:rules:2'?'<p>All 10 rules are in use. Remove one below to make room.</p>':link('rules:2','Make room in Rules',13,'wide')):
+  btn('scout:teach','Teach Ambush → Volley',13,'wide primary');
+ return voices(h,tried?'“Both stunned! Now neither of us takes a hit.”':'“One gull’s after Pip. The other’s diving at me. If I Guard, Pip still gets hit.”')+
+  '<div class="a-gulls'+(tried?' tried':'')+'"><small>Practice · Wave 6 · Round 1</small>'+
+  gull('Hit → Pip')+gull('Pounce → Tansy')+'</div>'+
+  (tried?'<p>On <b>round 1 of waves 6–9</b>, Ambush tells Auto to try Volley ('+cost(h,5)+' MP) before Guard. Low on MP? Tansy follows her other rules.</p>'+choice:
+   '<p>Volley can stun both gulls. Try it for free.</p>'+btn('scout:try','Try Volley',20,'wide primary'))+
+  btn('scout:keep','Keep my rules',-1,'wide clear')+
+  '<div class="center">'+sub('Revisit in Book → Heroes → Tansy → Rules.')+'</div>'
+}
+function scoutRules(h){
+ const index=h.rules.findIndex(usesAmbush);
+ if(index<0){
+  const lesson=title('Tansy’s lesson · Ambush')+ambushLesson(h);
+  return ambushPending()||S.a.ambushTrial?card(lesson):
+   '<details class="card"><summary>Practice Ambush</summary>'+lesson+'</details>'
+ }
+ const first=h.rules[index];
+ const behindGuard=first[0]===7&&first[1]===5&&h.rules.slice(0,index).some(r=>r[1]===1);
+ return card(title('Rule '+(index+1)+' · Ambush → '+skills[first[1]])+
+  '<p>Bring Tansy on Auto. She checks Ambush on round 1 of waves 6–9. '+(index?'Earlier rules get the first chance.':'She checks it first.')+'</p>'+
+  (behindGuard&&S.built.includes('yard')?btn('volleyFirst:'+index,'Move Ambush to rule 1',20,'wide good'):'')+
+  (S.a.ambushFirst?sub('First use · '+ambushReceipt()):''))
+}
 function rules(h){
  const enabled=S.built.includes('yard');
  const rows=h.rules.map(([c,k,t],i)=>{
@@ -1940,8 +2004,8 @@ function rules(h){
   btn('edit:'+h.id+':'+i,(c===1?'If a pounce targets me':c===13?'If a hit would drop me':conditionLabel(c))+'<br>→ '+skills[k]+(k===3?t===1?' · self':' · hurt ally':[2,5,6,1,8,9].includes(k)?'':' · '+tar[t])+(blocked?'<br>Move above Always':skip?'<br>Missing skill':''),-1,'grow mini '+(skip||blocked?'bad':''),!enabled&&'Restore the practice yard to edit rules.')+
   (enabled?btn('up:'+h.id+':'+i,'↑',-1,'mini',!i&&'This rule is already first.','Move up')+btn('cut:'+h.id+':'+i,'×',-1,'mini',false,'Remove rule'):''))+'</div>'
  }).join('');
- const ambush=enabled&&S.flags.scout&&!h.rules.some(r=>r[0]%100===7||Math.floor(r[0]/100)===8);
- return panel(h.name+' · Rules',(ambush&&(h.id===2||!S.a.ambushTaught)?card(title('Tansy’s lesson · Ambush')+
+ const ambush=enabled&&S.flags.scout&&!h.rules.some(usesAmbush);
+ return panel(h.name+' · Rules',(h.id===2&&S.flags.scout&&!h.retired?scoutRules(h):ambush&&!S.a.ambushTaught?card(title('Tansy’s lesson · Ambush')+
  '<p>On the first round of waves 6–9, '+h.name+' can '+(skillset(h).includes(5)?'open with Volley.':'block with Guard.')+' Put Ambush before Always so Auto checks it first.</p>'+
  btn('ambush:'+h.id,'Preview Ambush rule',13,'wide good',h.rules.length>=10&&'Remove a rule first. Each program holds ten.')):'')+card('Auto follows the first legal rule. If all skip, attack the weakest. Drag the dots to reorder.'+
   (enabled&&Hearth.openSea()?'<p>'+sub('Switch programs. An empty slot starts with a copy.')+'</p>'+row(['Field','Boss','Rescue'].map((name,j)=>btn('program:'+h.id+':'+j,name,-1,'mini grow '+((h.program||0)===j?'on':''))).join('')):''))+rows+
@@ -2231,6 +2295,26 @@ function act(cmd){
  }
  case 'preset':a.preset=clones(h.rules);toast('Program saved.');break;
  case 'paste':if(a.preset)undoable([h],'Saved program loaded for '+h.name+'.',()=>h.rules=clones(a.preset));break;
+ case 'volleyFirst':{
+  const scout=get(2);
+  if(!S.flags.scout||!scout||scout.retired||!S.built.includes('yard')||i<=0||scout.rules[i]?.[0]!==7||scout.rules[i][1]!==5)return;
+  undoable([scout],'Ambush moved to rule 1',()=>scout.rules.unshift(...scout.rules.splice(i,1)));
+  break
+ }
+ case 'scout':{
+  const scout=get(2);
+  if(!S.flags.scout||!scout||scout.retired||scout.rules.some(usesAmbush))return;
+  if(num==='try'){a.ambushTrial=true;sound('hit')}
+  else if(num==='keep'){a.ambushKept=true;delete a.ambushTrial}
+  else if(num==='teach'&&a.ambushTrial&&!missing(scout,5)&&scout.rules.length<10){
+   // Before Guard as well as First round. Otherwise the original Volley
+   // and this new rule would produce identical moves on every turn.
+   undoable([scout],'Tansy learned Ambush → Volley',()=>scout.rules.unshift([7,5,0]));
+   a.ambushTaught=true;delete a.ambushTrial;delete a.ambushKept
+  }else return;
+  if(num!=='try')view.querySelector('.scroll')?.scrollTo?.(0,0);
+  break
+ }
  case 'ambush':
   if(S.flags.scout&&S.built.includes('yard')&&h.rules.length<10)edit(h,h.rules.length,null,true);
   return;
@@ -2247,7 +2331,7 @@ function act(cmd){
   if(JSON.stringify(h.rules)!==original){toast('Rules changed. Open this rule again.');break}
   const adding=j===h.rules.length;
   const at=adding?h.rules.findIndex(sample?r=>[5,8].includes(r[0]%100):lastResort):-1;
-  if(c===7)S.a.ambushTaught=true;
+  if(usesAmbush([c+and*100]))S.a.ambushTaught=true;
   undoable([h],h.name+' · '+skills[k]+(at>=0?' moved above attack rules':' saved'),()=>{
    h.rules.splice(at<0?j:at,adding?0:1,[c+and*100,k,t])
   });break
@@ -2389,5 +2473,5 @@ function mounted(){
   })
  }
 }
-return {attention,availableParty,freeHeroes,totals,rememberPrep,classes:mastery,remedy,recovery,followup,lostLast,needs,ready,weapons,crews,init,start,repeat,addXP,migrate,master,jobXP,offline,status,locate,routes,open,cleared,view:viewPage,mounted,tick,act}
+return {attention,availableParty,ambushLink,freeHeroes,totals,rememberPrep,classes:mastery,remedy,recovery,followup,lostLast,needs,ready,weapons,crews,init,start,repeat,addXP,migrate,master,jobXP,offline,status,locate,routes,open,cleared,view:viewPage,mounted,tick,act}
 })();

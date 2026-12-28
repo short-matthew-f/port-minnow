@@ -102,7 +102,7 @@ const Hearth=(()=>{
   const next=Places.story(),more=openSea();
   return panel('Captain’s Book', '<div class="stock">'+['gold','wood','ore','shells'].map((k,i)=>'<span>'+ico([19,18,17,3][i],20)+shortNumber(S[k])+' '+k+'</span>').join('')+'</div>'+
    b(next.to,'<span class="grow"><b>'+esc(next.story)+'</b><small>'+esc(next.text)+'</small></span>'+next.verb,next.icon,'wide heading-link')+
-   '<h3>On the road</h3>'+crews()+
+   A.ambushLink()+'<h3>On the road</h3>'+crews()+
    list([['A:heroes','Heroes',2],more&&['B:work','Assignments',11],['bag','Supplies',3],S.built.includes('smith')&&['K:bag','Equipment',22],S.flags.bell&&['map','Map',1],openSea()&&['B:worlds','Destinations',1]])+
    '<h3>At home</h3>'+list([['build','Improve harbor',12],more&&['G:home','Guild charter',13],more&&['P:home','Trades',7],['reports','Log',11],more&&['G:shelf','Trinkets',23],more&&['G:tales','Letters',11],more&&['almanac','Calendar',4],['settings','Settings',14]])+
    '<h3>Field notes</h3>'+coachLink()+cmd('help','Quick guide',13,'wide'),13)

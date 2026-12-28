@@ -1,5 +1,11 @@
 # Port Minnow · Harbor and Road
 
+### Tansy’s Ambush lesson · `d5da7c330c3c2f05`
+
+A player followed the rescue with a retry and lost the invitation. A run that skipped the forge also reached the old lesson before its editor was open. Guided mode now gives Tansy a campfire lesson with a free Volley demonstration and an explicit choice to teach or keep the current rules. A missed lesson stays in the Captain’s Book. Tansy’s Rules let you revisit it and move an older Ambush rule above Guard. Existing programs keep their order until you choose a change.
+
+In two runs with Pip and Tansy on wave 6, Guard protected Tansy while Pip took 4 damage. Putting Ambush first stopped both gulls and the party took zero. The first use now appears at camp. Phone-sized Chromium and WebKit tests recovered a skipped lesson from `17e8183b8e37eb87` after winning Gull Beach, added the rule once and kept it through reload.
+
 ### Update ready · `17e8183b8e37eb87`
 
 When a new download is ready, **Reload now** saves the game first. **Later** puts the choice in Settings and cancels the countdown for that version. Automatic reload waits for 30 idle seconds in the Harbor with no unfinished expedition, dispatch, or paused activity.
