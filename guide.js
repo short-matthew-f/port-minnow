@@ -83,7 +83,7 @@ const Guide=(()=>{
   // Opening the destination directly also counts as reading its notice.
   if(/^(?:root|go|tab):/.test(cmd)){
    const dest=cmd.slice(cmd.indexOf(':')+1);
-   for(const o of news())if(o.link===dest&&dest!=='G:home')acknowledge(o)
+   for(const o of news())if(o.link===dest||newsRoom(o.link)===dest)acknowledge(o)
   }
   const inGuide=modal.open&&!!$('#guide');
   if(inGuide&&cmd!=='close'){
@@ -105,7 +105,7 @@ const Guide=(()=>{
   }
   if(/^A:fight:[01]$/.test(page)&&!inGuide){
    const p=S.a.list[+page.at(-1)];
-   if(p?.done&&p.unread&&/^(A:|K:wear:|G:sail:|go:(A:|K:|G:port:|build$|cross$|hill$))/.test(cmd))p.unread=false
+   if(p?.done&&p.unread&&/^(A:|X:send:|K:(?:wear|fitone|crew):|G:sail:|go:(A:|H:|K:|G:port:|build$|cross$|hill$))/.test(cmd))p.unread=false
   }
   return false
  }

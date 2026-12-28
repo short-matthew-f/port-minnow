@@ -4,9 +4,9 @@ import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 const file=name=>new URL(name,import.meta.url);
 const source=name=>readFileSync(file(name),'utf8');
 const uri=(name,type)=>'data:'+type+';base64,'+readFileSync(file(name)).toString('base64');
-const css=['style','adventure','water','trade','kit','tradeskills','district','juice','careers','homestead','horizons','saga'].map(p=>source(p+'.css')).join('\n').replace(/art\/[a-z]+\.(jpeg|png)/g,(p,t)=>uri(p,'image/'+t)).replace(/fonts\/[\w-]+\.woff2/g,path=>uri(path,'font/woff2'));
+const css=['style','adventure','water','trade','kit','tradeskills','district','juice','careers','homestead','horizons','harborlife','saga'].map(p=>source(p+'.css')).join('\n').replace(/art\/[a-z]+\.(jpeg|png)/g,(p,t)=>uri(p,'image/'+t)).replace(/fonts\/[\w-]+\.woff2/g,path=>uri(path,'font/woff2'));
 const licenses=['lilita', 'dm-sans', 'mono'].map(k=>source('fonts/'+k+'-LICENSE')).join('\n');
-const html=source('index.html').replace('art/atlas.webp',()=>uri('art/atlas.webp','image/webp')).replace(/(harbor|battle|effects)\.mp3/g,p=>uri(p,'audio/mpeg')).replace(/<link rel="stylesheet" href="(?:adventure|water|trade|kit|tradeskills|district|juice|careers|homestead|horizons|saga)\.css">/g,'')
+const html=source('index.html').replace('art/atlas.webp',()=>uri('art/atlas.webp','image/webp')).replace(/(harbor|battle|effects)\.mp3/g,p=>uri(p,'audio/mpeg')).replace(/<link rel="stylesheet" href="(?:adventure|water|trade|kit|tradeskills|district|juice|careers|homestead|horizons|harborlife|saga)\.css">/g,'')
  .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+'</style>\n<!--\n'+licenses+'\n-->')
  .replace(/<script src="(.+?\.js)"><\/script>/g,(_,path)=>'<script>\n'+source(path)+'\n</script>');
 if(process.argv.includes('--pages')){

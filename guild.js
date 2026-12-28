@@ -52,7 +52,7 @@ const G=(()=>{
  const titles=['Dockside school','Village guild','Keepers of the Sound','Beacon guild','Master mariners','House of legends'];
  const thresholds=[0,15,45,105,200,400];
  const projects=[
-  ['Garden school','Add 2 job mastery to each practice session per rank.',7],
+  ['Garden school','Add 2 class mastery to each practice session per rank.',7],
   ['Foundry bellows','Cut order times by 10% per rank.',6],
   ['Sail loft','Bring back 25% more cargo per trade route per rank.',1],
   ['Breakwater','Gain 5 extra ore and wood per rank with each successful expedition.',18]

@@ -6,8 +6,13 @@
 .hs .row+.card,.hs .grid+.card,.hs .card+.grid,.hs .card+button,.hs>button+.card,.hs>button+button{margin-top:7px}
 .hs .entry{margin-bottom:6px}
 .hs .card{border-color:#436684;background:#102940}
-.hs-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
-.hs-nav button{min-width:0}
+.rooms.hs-nav button{min-width:44px;gap:1px}
+.rooms.hs-nav .dot{position:absolute;right:1px;top:3px}
+.hs .card>summary{min-height:44px;cursor:pointer}
+.hs .card>summary:focus-visible{outline:2px solid var(--sun)}
+.hs .card>summary:after{content:'+';margin-left:auto;color:var(--sun);font-size:20px}
+.hs .card[open]>summary:after{content:'−'}
+.hs-still .hs-vista>.hs-sprite,.hs-still .hs-flame,.hs-still .hs-paired .hs-sprite{animation:none}
 .hs-sprite{display:inline-block;vertical-align:middle;max-width:100%;flex:none;pointer-events:none;filter:drop-shadow(0 2px 1px #081a2e80)}
 .hs-sprite svg{display:block;width:100%;aspect-ratio:1}
 .hs-vista{position:relative;border-radius:6px;overflow:hidden;border:1px solid #0d2739;margin-bottom:6px;box-shadow:0 2px 0 #0d2739}
@@ -38,7 +43,7 @@
 .hs-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:12px auto;width:min(100%,285px)}
 .hs-board button{padding:0;width:100%;aspect-ratio:1;border-radius:5px;display:grid;place-items:center;overflow:hidden}
 .hs-board button svg{width:90%;margin:auto;max-height:100%}
-.hs-canal{position:relative;width:min(90%,264px);gap:1px}
+.hs-canal{position:relative;width:min(90%,264px,max(155px,44cqh));gap:1px}
 .hs-canal:before,.hs-canal:after{content:"";position:absolute;width:5.5%;height:9%;background:#65edff;left:-5.5%;top:12.4%;box-shadow:inset 0 -3px #328cb6}
 .hs-canal:after{top:auto;left:100%;bottom:12.4%}
 .hs-canal button{border:0;background:#163348;box-shadow:inset 0 0 0 2px #081b2b;border-radius:2px}

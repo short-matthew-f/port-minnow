@@ -8,7 +8,7 @@ const document={querySelector:()=>dialog,addEventListener(){}},addEventListener=
 ${src}
 render=toast=chrome=()=>{};
 fresh();S.sound=false;action('start');
-return {S,Homestead,P,G,go,action,check:()=>validateSave(JSON.stringify({type:key,data:S})),old:()=>validateSave(JSON.stringify({type:key,data:{...S,farm:undefined}}))}
+return {S,Homestead,P,G,go,action,HarborLife,document,dialog,Borough,where:()=>page,check:()=>validateSave(JSON.stringify({type:key,data:S})),old:()=>validateSave(JSON.stringify({type:key,data:{...S,farm:undefined}}))}
 `)();
 const {S,Homestead:h,P,G,go,action,check,old}=game;
 const f=S.farm,play=(...cmds)=>cmds.forEach(c=>action('F:'+c));
@@ -21,8 +21,21 @@ assert.equal(h.sky(),'Spring');
 for(const cmd of ['A:turn:0:0','A:turn:0:0','A:turn:0:1','A:teach:0:2'])action(cmd);
 G.offline(1000);
 assert.ok(S.flags.outing);
-for(const p of ['home','ranch','farm','seeds','mine','dig','work','hire:0','kitchen','pet:0','breed','neighbors','calendar','canal'])show(p);
-play('gather','seed:1','plant','water');assert.ok(f.water);
+for(const p of ['home','ranch','farm','seeds','mine','dig','work','hire:0','kitchen','pet:0','breed','neighbors','calendar','canal']){
+ const html=show(p);
+ const nav=html.indexOf('class="rooms hs-nav"');
+ assert.ok(nav>=0&&nav<html.indexOf('class="scroll"'));
+ assert.equal(html.match(/data-do="tab:F:(home|farm|mine|kitchen|ranch)"/g).length,5);
+ assert.doesNotMatch(html,/data-do="go:X:home"/)
+}
+go('town');go('F:home');go('F:farm');action('tab:F:kitchen');go('F:pet:0');action('tab:F:home');
+h.mounted();action('back');assert.equal(game.where(),'town');
+assert.match(show('home'),/Your first harvest/);
+assert.match(show('kitchen'),/Costs 2 grain/);
+play('gather');
+assert.match(show('farm'),/Bake feed/);
+assert.match(show('home'),/Bake Nest crumble/);
+play('seed:1','plant','water');assert.ok(f.water);
 assert.deepEqual(check().farm.water,f.water);
 for(let n=0;n<50;n++){
  const q=f.water;show('canal');
@@ -128,4 +141,44 @@ assert.deepEqual(check().farm.kin,f.kin);
 const invalid=(obj,key,value)=>{const saved=obj[key];obj[key]=value;assert.throws(check);obj[key]=saved};
 invalid(f,'egg',-1);invalid(f,'kin',[0]);invalid(f,'herb',0.5);
 invalid(f,'crew',[{i:4,k:1,pay:{gold:9999},period:100,total:2,done:1,progress:0}]);
+// An outrider stays on the job until the player accepts the lost haul.
+const {HarborLife:life,Borough:borough,document,dialog}=game;
+go('X:crew');
+const worker=S.heroes.find(h=>!h.away&&!h.retired);
+assert.match(borough.view('site',0),/Restore · 28 gold · 4 wood · 1 ore/);
+action('X:out:'+worker.id);
+action('X:recall:'+worker.id);
+assert.ok(dialog.open);assert.match(dialog.innerHTML,/Returning early gives up/);
+action('close');assert.equal(worker.away,'Outrider');
+action('X:recall:'+worker.id);action('X:return:'+worker.id);assert.equal(worker.away,'');
+
+// The quay works with the regular roster and saved achievements. A tiny
+// recording canvas checks the frame budget without starting a browser.
+let draws=0;
+const context={fillRect(){},clearRect(){},scale(){},translate(){},save(){},restore(){},drawImage(){draws++}};
+const canvas={getContext:()=>context};
+document.querySelector=s=>s==='.harbor-life'?{clientWidth:390,clientHeight:690,querySelector:()=>canvas}:dialog;
+document.createElement=()=>canvas;
+S.a.list=[null,null];S.day++;S.clock=0;
+const [pip,nell]=S.heroes;
+pip.away='Mentor';pip.retired={student:nell.id};nell.away='';
+f.pet=3;S.g.bells=['a','b','c'];
+life.finish({done:'Victory',units:[{id:nell.id}]});go('town');life.mount();
+assert.match(life.html(),/Nell is home/);assert.ok(life.busy(nell.id));
+const before=draws;life.tick(.1);assert.equal(draws,before);
+life.tick(.04);assert.ok(draws>before);
+S.reduce=true;const quiet=draws;life.tick(8);assert.equal(draws,quiet);
+assert.match(life.news(),/Pip fishes before breakfast/);
+S.clock=60;life.mount();assert.ok(life.busy(pip.id)&&life.busy(nell.id));
+assert.match(life.news(),/Pip shows Nell when to Guard/);
+assert.match(life.news(),/3 pilgrims/);
+assert.equal(h.visitor(),3);
+S.a.list[0]={units:[{id:nell.id}],familiar:{i:3}};
+nell.away='Gull Beach';
+assert.notEqual(h.visitor(),3);assert.doesNotMatch(life.news(),/shows Nell/);
+S.clock=155;assert.match(life.news(),/supper/);
+S.clock=220;assert.match(life.html(),/curls up/);
+S.reduce=false;
+for(let i=0;i<=4;i++){S.x.borough.decor=i;life.mount();life.tick(.15)}
+console.log('Harbor passed · town services, recall, mentor lessons, scheduled visits, expedition returns, frame limits and reduced motion.');
 console.log('Willowbank passed · 50 water boards, 100 mines, 20 exhibits, all recipes, contracts, four festival games, residents, 240 forms, migration and import validation.');

@@ -40,6 +40,20 @@ function toast(text,act='',name=''){
  clearTimeout(tipTimer);tipTimer=setTimeout(hush,act?8000:2400)
 }
 function hush(){const el=$('#toast');el.classList.remove('visible','offer','explanation');el.querySelector('button')?.remove()}
+// Badge the latest decision in each destination. The entire story remains
+// readable in the guild log, including earlier updates to the same room.
+function newsRoom(link){
+ return typeof Places!=='undefined'&&link?Places.find(Places.alias(link))?.room[0]||link:link
+}
+function groupNews(){
+ const seen=new Set();
+ for(const o of S.log)if(o.pin){
+  const room=newsRoom(o.link);
+  if(!room||seen.has(room))delete o.pin;
+  else seen.add(room)
+ }
+ S.unread=S.log.filter(o=>o.pin&&!o.seen).length
+}
 function report(title,text,link='',pin=false){
  const entry={title,text,link,day:S.day};
  if(pin){
@@ -55,7 +69,7 @@ function report(title,text,link='',pin=false){
  }
  // The log keeps ordinary receipts, weather and completed sales quietly.
  // Only discoveries and new choices merit a numbered badge.
- if(pin)S.unread=S.log.filter(o=>o.pin&&!o.seen).length
+ if(pin)groupNews()
 }
 function sound(type='tap'){
  if(!S.sound||G.away)return;

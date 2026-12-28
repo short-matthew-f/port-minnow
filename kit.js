@@ -223,7 +223,7 @@ const Kit=(()=>{
  const desc=a=>paint(name(a)+rank(a),a)+'<br>'+small(tiers[a.tier]+' · '+attr(...main(a))+(a.locked?' · Locked':''));
  const alive=()=>S.heroes.filter(h=>!h.retired);
  const members=to=>alive().map(h=>link(to+h.id,face(h.face,37)+grow('<b>'+h.name+'</b><br>'+small((h.away||h.job)+' · '+worn(h).length+'/9'))+'›',-1,'wide kitLeft')).join('');
- const funds=()=>'<div class="kitFunds">'+ico(19,18)+num(S.gold)+'g '+ico(17,19)+S.ore+' ore '+ico(23,18)+state().shards+' shards</div>';
+ const funds=()=>'<div class="kitFunds">'+ico(19,18)+num(S.gold)+'g '+ico(17,19)+S.ore+' ore '+ico(23,18)+state().shards+' shards</div>'+note('Salvage spare finds for shards. Spend them to improve a piece at the forge.');
  function setNote(i,n){
   return '<div class="kitSet"><b>'+names[i]+(n===null?' · Set bonuses':' · '+n+(n===1?' piece':' pieces'))+'</b>'+
    sets[i].map(([key,b],j)=>'<span class="'+(n>=(j+1)*2?'kitPlus':'muted')+'">'+(j+1)*2+' · '+attr(key,b)+'</span>').join('')+'</div>'
@@ -240,11 +240,11 @@ const Kit=(()=>{
   const list=worn(h),wear=aggregate(list),legacy=state().heirs[h.id];
   const banner=row(face(h.face,52)+grow('<b class="gold">'+h.name+' · Lv '+h.lv+'</b><br>'+small((h.away||h.job)+' · '+list.length+'/9 worn')));
   const spare=slotNames.map((_,i)=>state().bag.some(a=>a.slot===i&&a.owner<0)&&!list.some(a=>a.slot===i));
-  return card(banner+note(listStats(wear)||'Find extra equipment on expeditions.'))+
+  return card(banner+(typeof A!=='undefined'&&A.totals?'<p class="gold">'+A.totals(h)+'</p>':'')+note(listStats(wear)?'From finds · '+listStats(wear):'Find extra equipment on expeditions.'))+
    (typeof Careers!=='undefined'?b('go:C:gear:'+h.id,'Relics & runes',4,'wide'):'')+smithy(h)+title('Expedition bonuses')+note('These stack with your smithy gear. Tap a slot to compare finds.')+
    '<div class="kitSlots">'+slotNames.map((label,i)=>{
     const a=list.find(x=>x.slot===i);
-    return link('slot:'+h.id+':'+i,part(a,i)+'<span>'+label+'</span><small>'+(a?paint((legacy===a.id?'★ ':'')+attr(...main(a)),a):spare[i]?'<b class="gold">Spare ready</b>':'No bonus')+'</small>',-1,'kitTile')
+    return link('slot:'+h.id+':'+i,part(a,i)+'<span>'+label+(i<2?' bonus':'')+'</span><small>'+(a?paint((legacy===a.id?'★ ':'')+attr(...main(a)),a):spare[i]?'<b class="gold">Spare ready</b>':'No bonus')+'</small>',-1,'kitTile')
    }).join('')+'</div>'+
    (list.length?title('Set bonuses')+[...new Set(list.map(a=>a.set))].map(i=>setNote(i,list.filter(a=>a.set===i).length)).join('')+
     note('On retirement, '+name(list.find(a=>a.id===legacy)||best(list))+' will become a locked Heirloom for the successor. Choose a different piece from its details.'):'')
@@ -407,6 +407,14 @@ const Kit=(()=>{
  function act(cmd){
   const [,verb,x,y]=cmd.split(':'),i=+x,j=+y,k=state(),a=item(i),h=hero(j);
   switch(verb){
+   case 'crew':{
+    const p=S.a.list[i];
+    if(!p?.failure||p.serial!==j)return;
+    const pick=fitCrew(p);
+    if(!pick||pick.to!==cmd)return toast('Your gear changed. Check the new suggestion.');
+    for(const a of pick.chosen)item(a.id).owner=a.owner;
+    cue('shield');toast('Equipped '+pick.chosen.length+' pieces · no gear replaced.');break
+   }
    case 'fit':return preview(i);
    case 'outfit':{
     const plan=fitting?.get(j);
@@ -449,6 +457,9 @@ const Kit=(()=>{
     const owner=hero(a.owner);
     const unequip=v=>{if(k.heirs[v.owner]===v.id)delete k.heirs[v.owner];v.owner=-1};
     switch(verb){
+     case 'fitone':
+      if(a.owner>=0||!canEdit(h)||worn(h).some(v=>v.slot===a.slot))return;
+      a.owner=h.id;cue('shield');toast(h.name+' equipped '+name(a));break;
      case 'wear':
       if(a.owner>=0||!canEdit(h))return;
       for(const v of worn(h))if(v.slot===a.slot)unequip(v);
@@ -477,6 +488,35 @@ const Kit=(()=>{
   const a=state()&&item(id);
   return a?{id:a.id,slot:a.slot,name:name(a),rarity:tiers[a.tier],tier:a.tier,color:colors[a.tier]}:null
  }
+ // A one-tap fit can only fill an empty slot. Include set bonuses when
+ // comparing free improvements. Swaps stay in the comparison screen.
+ function suggest(team,fallen,chosen=[]){
+  let pick;
+  for(const h of team.filter(canEdit)){
+   const list=worn(h).concat(chosen.filter(a=>a.owner===h.id)),before=aggregate(list);
+   for(const a of state()?.bag||[]){
+    if(a.owner>=0||chosen.some(v=>v.id===a.id)||list.some(v=>v.slot===a.slot))continue;
+    const after=aggregate([...list,a]),g=k=>after[k]-before[k];
+    const impact=g('def')*7+g('atk')*3+g('hp')*.55+g('mp')*.35+(g('heal')+g('counter')+g('link'))*.1+(h.id===fallen&&g('def')+g('hp')>0?1:0);
+    if(pick&&pick.impact>=impact)continue;
+    pick={impact,item:a.id,hero:h.id,title:name(a)+' for '+h.name,text:'Free · '+Object.keys(labels).filter(k=>g(k)).map(k=>attr(k,g(k))).join(' · '),verb:'Equip',icon:22,to:'K:fitone:'+a.id+':'+h.id}
+   }
+  }
+  return pick
+ }
+ function fitCrew(p){
+  const team=S.a.plans[p.i].ids.map(hero),chosen=[],names=[];let impact=0;
+  // One new piece per person. Never remove a worn item or break a set.
+  while(team.length){
+   const choice=suggest(team,p.lastFall?.id,chosen);
+   if(!choice)break;
+   chosen.push({...item(choice.item),owner:choice.hero});
+   names.push(choice.title);impact+=choice.impact;
+   team.splice(team.findIndex(h=>h?.id===choice.hero),1)
+  }
+  if(chosen.length<2)return;
+  return {chosen,impact,title:'Equip '+chosen.length+' free finds',text:names.join(' · ')+'. Open slots only.',to:'K:crew:'+p.i+':'+p.serial+':'+chosen.map(a=>a.id+'-'+a.owner).join('_'),verb:'Equip',icon:22}
+ }
  function quick(id,units,offerSet=true){
   const a=item(id);
   if(!a)return '';
@@ -493,5 +533,5 @@ const Kit=(()=>{
  }
  function sprite(id){const a=item(id);return a?part(a):''}
  const ready=()=>({'K:bag':state().bag.length?['k'+state().bag.at(-1).id]:[]});
- return {ready,init,migrate,validate,view,mounted,act,tick,stats,loot,pass,equipName,find,sprite,quick}
+ return {ready,init,migrate,validate,view,mounted,act,tick,stats,loot,pass,equipName,find,sprite,quick,suggest,fitCrew}
 })();

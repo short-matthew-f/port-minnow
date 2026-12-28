@@ -11,7 +11,7 @@ const World=(()=>{
   smoker:['Smokehouse',24,'T:split',60,12,5,'Pack fish in crates. Place it at the dock or inn for a local bonus.'],
   track:['Garden track',23,'T:race',96,22,9,'Bring the racing league to your garden.'],
  };
- const lots=[[30,16,'High steps'],[15,35,'Foundry'],[52,26,'Square'],[76,63,'Dock'],[78,36,'Bazaar'],[84,15,'Point'],[18,59,'Inn'],[48,83,'Garden'],[46,50,'Fountain']];
+ const lots=[[30,16,'High steps'],[14,34,'Foundry'],[52,26,'Square'],[78,63,'Dock'],[78,36,'Bazaar'],[84,15,'Point'],[14,61,'Inn'],[54,81,'Garden'],[51,48,'Fountain']];
  const normal=['guild','smith','yard','pier','market','tower','smoker','track'];
  // The plot that suits each building pulses while you choose. Any plot works.
  const usual={pier:3,market:4,tower:5,smoker:6,track:7};
@@ -30,7 +30,7 @@ const World=(()=>{
   return '<section class="openingBox"><div class="titleArt"><small>THE TIDE IS LATE</small><h1>Port Minnow</h1></div><div class="speech"><div class="row">'+face(1,48)+'<div><b class="gold">Pip · your first recruit</b><p>“Did you really kill a dragon with that sword?”</p></div></div><div class="row">'+face(0,48)+'<div class="grow"><b class="gold">You · retired hero</b><p>“Three. Take the shield.”</p></div></div><p>The ferry bell is missing. Help Pip search Gull Beach.</p>'+b('start','Head to the shore',7,'primary wide')+'</div></section>'
  }
  function pin(x,y,n,dest,title,cls='',info=''){
-  return '<div class="anch" style="left:'+x+'%;top:'+y+'%;--y:'+y/100+'">'+b(dest,'<i class="tile">'+ico(n,27)+'</i>'+label(title)+info,-1,'clear pin '+cls,false,title)+'</div>'
+  return '<div class="anch" style="left:'+x+'%;top:'+y+'%;--y:'+y/100+';--tier:'+Math.floor(y/30)+'">'+b(dest,'<i class="tile">'+ico(n,27)+'</i>'+label(title)+info,-1,'clear pin '+cls,false,title)+'</div>'
  }
  const mark=on=>on?Places.dot:'';
  function ribbon(title,cmd,name='Town works',icon=12){
@@ -53,14 +53,14 @@ const World=(()=>{
     pins+=pin(x,y,icon,'go:'+(k==='smith'&&!has(k)?'build':url),name,here&&k!=='guild'?'made':'',(here&&here.dir?'<i class="front">'+['','→','↓','←'][here.dir]+'</i>':'')+mark(k==='guild'?Places.tabNew('A:heroes'):k==='smoker'?false:Places.siteNew(k)))
    });
    const jobs=mark(Places.siteNew('jobs'));
-   pins+=S.plots[2]?pin(29,46,11,'go:T:jobs','Jobs','',jobs):pin(53,26,11,'go:T:jobs','Jobs','',jobs);
-   pins+=pin(S.plots[6]?33:17,S.plots[6]?68:59,5,'go:inn','Inn','',mark(Places.siteNew('inn')));
+   pins+=S.plots[2]?pin(31,44,11,'go:T:jobs','Jobs','',jobs):pin(53,26,11,'go:T:jobs','Jobs','',jobs);
+   pins+=pin(S.plots[6]?35:17,S.plots[6]?70:61,5,'go:inn','Inn','',mark(Places.siteNew('inn')));
   }
-  return '<section id="harbor" class="'+(dark()?'night':'')+'">'+(!lotsOpen&&S.g.bells.length?'<canvas id="g-town" width="200" height="320" aria-hidden="true"></canvas>':'')+'<div class="tint"></div><div class="spray"></div>'+
+  return '<section id="harbor" class="'+(dark()?'night':'')+'">'+(!lotsOpen&&S.g.bells.length?'<canvas id="g-town" width="200" height="320" aria-hidden="true"></canvas>':'')+'<div class="tint"></div><div class="spray"></div>'+(!lotsOpen?HarborLife.html():'')+
   (dark()?[[13,41],[72,42],[27,16],[86,13],[16,62],[58,34]].map(([x,y])=>'<i class="lantern" style="left:'+x+'%;top:'+y+'%"></i>').join(''):'')+
   (!lotsOpen?(S.flags.bell?'<div class="bellFlag">♪</div>':'')+
   (S.crossings.includes('pass')?'<div class="ram">🐏</div>':'')+
-  (S.flags.outing&&!S.plots[8]?pin(46,50,12,'go:D:build','East quay','made'):''):'')+
+  (S.flags.outing&&!S.plots[8]?pin(51,48,12,'go:D:build','East quay','made'):''):'')+
   pins+(lotsOpen?'<div class="placeHelp">'+b('back','×',-1,'clear x',false,'Cancel')+'<div class="grow">'+sites[pick][0]+' · tap a plot to place or swap</div></div>':ribbon('Port Minnow','go:build')+Landmarks.welcome())+'</section>'
  }
  function costText(k){
@@ -108,9 +108,9 @@ const World=(()=>{
    const i=A.availableParty(),story=r===0?'Find the ferry bell':title;
    const underway=S.a.list.find(p=>p&&!p.done&&!(p.chart>=0)&&!p.voyage&&p.r===r&&!p.mission);
    if(underway){
-    const a=A.attention(underway.i);
-    if(a)return say(a.title,a.text,a.to,a.verb,a.icon,r,story);
-    return say(title,A.crews[underway.i]+' on Auto · Wave '+underway.w+'. Fish while they travel.','go:W:pier','Fish',9,r,story)
+    const a=A.attention(underway.i),current=Roads.on(underway)?Roads.name(underway.road):story;
+    if(a)return say(a.title,a.text,a.to,a.verb,a.icon,r,current);
+    return say(current,A.crews[underway.i]+' on Auto · Wave '+underway.w+'. Fish while they travel.','go:W:pier','Fish',9,r,current)
    }
    if(i==null){
     const trip=S.a.list.find(p=>p&&!p.done);
@@ -119,16 +119,12 @@ const World=(()=>{
     return h?say('Heroes away','Check '+h.name+'’s assignment or wait for a return.','go:'+A.locate(h),'View',2,r,story):say('Recruit a hero','Your guild needs an active hero.','go:A:heroes','Meet',2,r,story)
    }
    const lost=A.lostLast(r),plan=S.a.plans[i];
-   const failed=S.a.list[i];
-   const canRetry=failed?.failure&&!failed.mission&&(failed.road??-1)===n&&!(failed.grade>0)&&failed.r===r&&failed.w>=6&&!failed.voyage&&!(failed.chart>=0)&&failed.goal!==5&&
-    (n>=0?Roads.record(n).camp:S.a.stats[r].camp);
-   const help=(lost||!S.flags.bell||!plan.ids.length||plan.ids.some(id=>G.heroes(id)?.away))&&A.remedy(i,lost&&!canRetry);
+   const help=(lost||!S.flags.bell||!plan.ids.length||plan.ids.some(id=>G.heroes(id)?.away))&&A.remedy(i,lost);
    if(help){
     const dest=help.to==='A:enlist:'+i&&(plan.route!==r||plan.chart>=0||G.voyage(i))?help.to+':'+r:help.to;
     return say(help.title,help.text,dest,help.verb,help.icon,r,story)
    }
-   if(canRetry)
-    return say(title,'Your camp is ready. Return with a full crew.','A:retryCamp:'+i+':'+failed.serial,'Retry',2,r,story);
+   if(n>=1&&Roads.branch?.(n-1))return say('Choose a road','Win either crossing to reach the keeper. Come back for the other anytime.','go:A:roads:'+Roads.zone(n),'Choose',1,r,Roads.land(n)[0]);
    if(n>=0)return say(title,text,'go:A:roads:'+Roads.zone(n),'Plan',2,r,story);
    return say(title,text,'A:route:'+i+':'+r,'Set out',2,r,story)
   };
@@ -136,6 +132,8 @@ const World=(()=>{
   if(!has('smith'))return say('Restore the smithy','Free. New blades and shields for the road.','go:build','Build',12);
   if(!has('yard'))return say('Open the practice yard','Free. Teach Nell to guard on her own.','go:build','Build',12,undefined,'Open the yard');
   if(!S.flags.grant&&!S.flags.bell)return say('A gift from the town','Your first pier, market or watchtower is free.','go:build','Choose',12,undefined,'Pick a free building');
+  const fix=A.followup();
+  if(fix?.to)return say(fix.title,fix.text,fix.to,fix.verb,fix.icon,fix.route,fix.story);
   if(!S.flags.bell)return march(0,'Gull Beach','Beat the slime king and bring back the ferry bell.');
   if(!S.flags.hill)return say('Reach Hillpost','Open any one of four crossings.','go:cross','Choose',1);
   if(!S.flags.letter)return say('A letter at Hillpost','It got there before you did.','go:hill','Read',11);
@@ -172,11 +170,11 @@ const World=(()=>{
     'Tap a building to go inside. Its rooms run across the top. A gold dot means something there is new or ready.',
     'The two portraits above your tabs open parties. Tap again to return. A glowing frame means a decision or a report is waiting.',
     'Guard a pounce and let Pip remember it. In Tactics, the first legal rule wins. Auto takes turns anywhere while you play.',
-    'After Hillpost, open the bell roads on the map. Clear both middle roads before the keeper. Earn thread with optional favors and use it to weave stronger banners in your party plan.',
-    'Turn on potions in orders. A crew can drink up to three per trip. Auto keeps its supplies when you are away.',
+    'After Hillpost, open the bell roads on the map. Choose either middle road to reach the keeper. Return for the other anytime. Earn thread with optional favors and use it to weave stronger banners in your party plan.',
+    'New crews allow two potions. Orders let you choose up to three per trip. Auto keeps its supplies when you are away.',
     'A hero can only serve in one place. The founder can always fish. Town guards can defend without heroes.',
     'Revisit a hard turn in the practice yard. Reorder a tactic, then replay the same moment without risking loot.',
-    'At 30 job mastery choose a specialty. At 75 its passive can travel to another job. Train to 150 for its full power.',
+    'Heroes › Classes holds specialties, signature moves and advanced training. At 30 class mastery choose a specialty. At 75 its passive can travel to another class. Train to 150 for its full power.',
     'Auto and scheduled work continue when you leave. Crews wait at decisions, camps set to Ask me and new bosses. No new tasks start.'].map(t=>'<p class="card">'+t+'</p>').join('')+
    link('settings','Settings',14,'wide'),13)
  }
@@ -186,10 +184,10 @@ const World=(()=>{
  function reports(){
   S.unread=0;for(const o of S.log)if(o.pin)o.seen=true;
   const decisions=Places.decisions().map((task,i)=>b(task.to,task.title,task.icon,i?'wide':'wide primary')).join('');
-  return panel('Guild log',decisions+resumeLinks()+'<div class="grid">'+(S.g.morning?link('G:morning','While you were away',5):'')+link('A:history','Expeditions',2)+'</div>'+(S.log.length?S.log.map(o=>{
+  return panel('Guild log',decisions+resumeLinks()+Saga.history()+'<div class="grid">'+(S.g.morning?link('G:morning','While you were away',5):'')+link('A:history','Expeditions',2)+'</div>'+(S.log.length?S.log.map(o=>{
    // The whole entry opens what it describes. Entries with nowhere to go stay flat.
    const body='<span class="row"><b class="grow gold">'+esc(o.title)+'</b><small>Day '+o.day+'</small>'+(o.link?'<i class="chevron onward"></i>':'')+'</span><span class="entryText">'+esc(o.text)+'</span>';
-   return o.link?b(o.pin?'news:'+o.id:'go:'+o.link,(o.pin?'<small class="gold">New · Open</small>':'')+body,-1,'card entry'):'<div class="card">'+body+'</div>'
+   return o.link?b(o.pin?'news:'+o.id:'go:'+o.link,(o.pin?'<small class="gold">Open</small>':'')+body,-1,'card entry'):'<div class="card">'+body+'</div>'
   }).join(''):'<p>Your next discovery or delivery will appear here.</p>'),11)
  }
  function settings(){
@@ -220,10 +218,10 @@ const World=(()=>{
  ];
  function map(){
   const aim=nextGoal(),goal=aim.route??({'go:cross':'cross','go:hill':'hill'})[aim[2]];
-  return '<section class="worldMap"><canvas id="coast" width="160" height="224"></canvas>'+points.map(([x,y,t,n,p],i)=>{
+  return '<div class="mapPane">'+Places.strip()+'<section class="worldMap"><canvas id="coast" width="160" height="224"></canvas>'+points.map(([x,y,t,n,p],i)=>{
    let open=typeof p==='number'?A.open(p):p==='hill'?S.flags.hill:true;
    return pin(x,y,n,'dest:'+i,t,(open?'':'locked')+(goal===p?' goal':''),!open?'<i class="front">×</i>':typeof p==='number'&&A.cleared(p)?'<i class="front">✓</i>':'')
-  }).join('')+(Places.strip()||ribbon('Minnow Sound','go:help','Quest',13))+'</section>'
+  }).join('')+(Places.strip()?'':ribbon('Minnow Sound','go:help','Quest',13))+'</section></div>'
  }
  function paint(){
   const g=$('#coast').getContext('2d');let seed=42;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
@@ -282,7 +280,7 @@ const World=(()=>{
    link('cross','Crossings',1,'wide'),0)
  }
  function almanac(){
-  return panel('Almanac','<h3>Day '+S.day+' · '+date()+'</h3><p class="muted">A day takes six minutes here. Seasons turn every five days. The town clock waits while you are away. Scheduled work can still finish.</p>'+
+  return panel('Almanac','<h3>Day '+S.day+' · '+date()+'</h3><p class="muted">A day takes six minutes here. Seasons turn every five days. The town clock waits while you are away. Scheduled work can still finish.</p>'+HarborLife.news()+
    '<div class="card"><b>Lantern parade · '+S.festival+' invitations</b><p>Earn a parcel of wood and ore for lighting the promenade. Invitations never expire.</p>'+b('fest','Light the lamps',4,'wide',S.festival<1&&'A parade invitation arrives every third game day.')+'</div><h3>Weather journal</h3><p>'+S.weathers.join(' · ')+'</p>'+
    '',4)
  }
@@ -317,6 +315,7 @@ const World=(()=>{
  }
  function mounted(){
   if(page==='map')paint();
+  if(page==='town')HarborLife.mount();
   if(page==='settings')screenInfo();
   if($('#village')){Villages.draw(page==='hill'?1:+page.split(':')[1]);lastVillage=villageStamp()}
   const el=$('#harbor');if(!el)return;

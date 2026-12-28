@@ -74,6 +74,57 @@ const patterns=[
  ['2','1','11','02','1','20','02','12','102','2'],
  ['01','2','20','12','1','02','11','22','012','0']
 ];
+// Trail chiefs rehearse their captain’s rhythm at camp. ! is a pounce,
+// . an ordinary attack. The second rhythm starts at half health. The last
+// column adds a wingman to the actual duel. Rematches keep their Atlas roles.
+const lessons=[
+ ['!.','open','Guard every other round. Strike after a block.'],
+ ['.!','crack','Guard to crack the shell, or pierce it with Flare.'],
+ ['!..','poison','Bash stops healing. Blocking poisons the nurse.'],
+ ['!.','open','Protect the weakest hero. Stop the healer first.',2],
+
+ ['!..','clean','Pounces poison. Guard to cleanse the party.'],
+ ['.!','mana','A pounce steals MP. Guard to refill everyone instead.'],
+ ['..!','stun','Bash between wards. A blocked pounce stuns the captain.'],
+ ['..!/!.!','mana','Every third round hits hard. At half HP, guard against MP theft.'],
+
+ ['..!/!.','open','Pounces speed up at half HP. Block, then strike.'],
+ ['!..','poison','Poison wears down its armor. Guard to turn its bite against it.'],
+ ['.!','open','Each guard adds damage. Sweep with Arc or Ambush.',0,1],
+ ['..!/!.','heal','Stop the healer. At half HP the flame flares up. Block to heal.',2],
+
+ ['..!','crack','Armor thickens until the charge. Pierce it or guard to shatter it.'],
+ ['!..','heal','Pounces drain the weakest hero. Block to share the stolen water.'],
+ ['!!..','stun','Two charges, then two hits. Block once to stop the second charge.'],
+ ['..!/!.!','crack','Pierce the mirror. At half HP, block its double flash to crack it.'],
+
+ ['..!','link','Pounces target the hero with most MP. Guard turns the toll into Link.'],
+ ['.!','poison','Two healers. Sweep them together or poison one and Bash the other.',2],
+ ['.!!','link','Two pounces target the weakest. Guard to fill Link fast.'],
+ ['..!/!!..','stun','Hunts the weakest. Guard to stop the clock, or Bash on even rounds.'],
+
+ ['!.!','mana','Silence the drain with Bash. Block a pounce to refill MP.'],
+ ['..!','clean','Chill makes skills cost more. Guard on the high note to thaw everyone.'],
+ ['..!/!.','link','Save Link for the angry second half. Blocks refill it faster.'],
+ ['..!/!.!','mana','Guard the third beat. At half HP the choir steals MP instead.',10],
+
+ ['.!/!!.','open','Armor while calm. Strike after a block when Stoke gets angry.'],
+ ['!..','crack','Stun for +4 damage per hit. Guard to break the armor.'],
+ ['..!','open','The swarm shields its leader. Sweep the wings away with Arc.',0,2],
+ ['..!/!.!','stun','Pressure peaks every third round. Block to vent it and stop the next attack.'],
+
+ ['.!.','clean','Cold hits raise spell costs. Block to thaw everyone before casting.'],
+ ['!..','heal','Guard the weakest hero. A block heals the crew and redirects the next hit.'],
+ ['..!!','poison','Sweep the icy escort. A blocked pounce poisons the healer.',10],
+ ['!.!/!!..','open','Arc hits both rams. The shepherd targets one hero for three rounds at a time.',0],
+
+ ['.!','clean','Watch the hero with most MP. Guard to clear the poison.'],
+ ['!!.','heal','Two hungry bites. Block to heal the crew before the dark closes in.'],
+ ['.!/!..','crack','A ward when exposed, armor otherwise. Block or pierce with Flare.'],
+ ['..!/!.!','open','Pierce the eclipse. Block the third beat to expose the core. At half HP it hunts the weakest.']
+];
+const assist=n=>n%4===1?'Block for +4 damage per hit next round':'Block to heal each ally by 3 HP';
+const stage=['Start','Path A','Path B','Keeper'];
 const valid=n=>Number.isInteger(n)&&n>=0&&n<tales.length;
 const zone=n=>Math.floor(n/4),route=n=>2+Math.floor(n/12);
 const key=(n,g=0)=>n+':'+g;
@@ -107,12 +158,25 @@ function open(n,g=0){
  if(!valid(n)||!access(route(n))||!ranks[g])return false;
  if(g)return !!won(n,g-1);
  const j=n%4;
- return j===0?n%12===0||!!won(n-1):j===3?!!won(n-1)&&!!won(n-2):!!won(n-j)
+ return j===0?n%12===0||!!won(n-1):j===3?!!(won(n-1)||won(n-2)):!!won(n-j)
+}
+// IDs, camp starts and rank marks stay attached to individual roads. Only
+// the story path skips the other fork, whichever side the player took.
+const branch=n=>valid(n)&&n%4===0&&!!won(n)&&!won(n+1)&&!won(n+2);
+const detour=n=>[1,2].includes(n%4)&&!won(n)&&!!won(n%4===1?n+1:n-1);
+function aid(p){
+ if(!on(p)||p.grade||p.road%4!==3||won(p.road))return;
+ const side=[p.road-2,p.road-1].find(detour);
+ if(side!=null&&open(side))return {title:'Get help from '+name(side),text:'Clear the other path first. Against '+captain(p)+' · '+assist(side)+'.',verb:'Plan',to:'A:road:'+p.i+':'+side+':0',icon:1}
 }
 const next=r=>!access(r)||state().prior[r-2]||A.cleared(r)?-1:unfinished(r);
 function unfinished(r){
  const start=12*(r-2);
- for(let n=start;n<start+12;n++)if(!won(n))return n;
+ for(let n=start;n<start+12;n+=4){
+  if(!won(n))return n;
+  if(branch(n))return n+1;
+  if(!won(n+3))return n+3
+ }
  return -1
 }
 function prepare(q){
@@ -125,10 +189,13 @@ const land=n=>lands[zone(n)];
 const name=n=>tales[n]?.[0];
 const role=p=>(tales[p.road][3]+(p.grade||0)*5)%12;
 const captain=p=>tales[p.road][1];
-const tip=p=>Atlas.roles[role(p)][1];
+function tip(p){
+ if(p.foes?.[0]?.hp===0)return 'The captain is down. Finish the escort.';
+ return p.grade?Atlas.roles[role(p)][1]:lessons[p.road][2]
+}
 const tracks=(p,long)=>land(p.road)[long?3:2];
 const fork=p=>paths[zone(p.road)];
-const veteran=p=>p.units.some(u=>S.heroes[u.id]?.job===land(p.road)[8]);
+const veteran=p=>p.units.some(u=>S.heroes.find(h=>h.id===u.id)?.job===land(p.road)[8]);
 const emblem=(p,id)=>p?.flag===id?p.stitch||0:0;
 const choice=(p,z,long)=>on(p)&&zone(p.road)===z&&p.path===(long?'cliff':'sand');
 const bannerValue=z=>state().stars[z]||0;
@@ -145,10 +212,13 @@ function pack(p){
  const id=p.road,z=zone(id),group=roster[z].split(' '),names=lands[z][1].split('|');
  let order=patterns[id%4][p.w-1];
  if(p.w===8&&p.path==='sand'||p.w===4&&p.grade>0||p.w===2&&p.grade===2)order+=String((id+p.grade)%3);
- if(p.w===10&&role(p)===11)order+='1';
+ const escort=p.w===10&&!p.grade?lessons[id].slice(3):[];
+ if(escort.length)order+=escort.length===1?'1':'12';
+ else if(p.w===10&&role(p)===11)order+='1';
  return [...order].map((str,j)=>{
-  const n=+str,big=p.w===10&&!j;
-  return {key:big?tales[id][2]:group[n],name:big?captain(p):names[n]+(p.w===5?' chief':''),role:big?role(p):(z*3+n+(p.w===5?id:0)+p.grade)%12}
+  const n=+str,big=p.w===10&&!j,chief=p.w===5&&!p.grade;
+  const member=escort[j-1]??(z*3+n+(p.w===5?id:0)+p.grade)%12;
+  return {key:big?tales[id][2]:group[n],name:big?captain(p):names[n]+(p.w===5?' chief':''),role:big||chief?role(p):member}
  })
 }
 function foe(p,f,j,spec,size){
@@ -157,18 +227,102 @@ function foe(p,f,j,spec,size){
  f.name=spec.name;f.role=spec.role;f.hue='#'+colors[keeper?3:(j+p.w)%2];f.shade='#'+colors[2];
  const power=1+n*.083+g*(1.35+z*.1);
  const bulk=keeper?94+n*4:mid?49+n*1.4:12+n*.67;
- f.hp=f.max=Math.round(bulk*(1+.34*z)*(1+.42*g)*(keeper&&n%4===3?1.95:1)*(choice(p,7,false)?.88:1));
+ // Shorter Trail duels and lighter late crowds keep the focus on the
+ // captain's pattern. Leave the old Tempest and Midnight curves intact.
+ const last=keeper&&n%4===3;
+ const weight=g?(last?1.95:1):last?(z>=7?1.28:1.38)-z*.035:keeper?.99-z*.02:mid?.98-z*.01:.94-z*.014;
+ f.hp=f.max=Math.round(bulk*(1+.34*z)*(1+.42*g)*weight*(choice(p,7,false)?.88:1));
  f.dmg=Math.round((keeper?7:mid?6:4.1)+power*3.3+z*1.3+(z>=1&&z<=5?3:0)+g*1.8+(keeper&&n%4===3?6:0));
+ if(!g){
+  if(n>=2&&z<3)f.dmg+=n%4===3?[11,8,7][z]:4;
+  if(n===16||n===26)f.dmg-=2;
+  // The clock and the flock signal which hero needs protecting.
+  if(keeper&&n===19)f.dmg+=3;
+  if(keeper&&n===31)f.dmg+=6;
+  if(z>=6&&(!keeper||n===26||n===35))f.dmg-=z===8&&!keeper?8:2
+ }
  f.arm=(p.hazards?.includes('armor')?3:0)+(f.role===1?3+Math.floor(z/2)+g:0);
+ if(!g&&(keeper||mid)){
+  f.lesson=true;
+  f.shell=f.arm;
+  // One fork protects, the other hits back. Capture on spawn so replay
+  // and saved battles don't change if the other crew clears a road.
+  if(keeper&&n%4===3){
+   f.counter=!!won(n-2);
+   f.mend=!!won(n-1)
+  }
+ }
  if(f.role===9)f.steady=1;
  if(f.role===0)f.clock=1;
  if(choice(p,2,false))f.venom=2;
  if(choice(p,4,false)&&j===size-1)f.surprise=true
 }
+function rehearse(p,f,team){
+ const n=p.road,[beat]=lessons[n],half=f.hp<=f.max/2,round=p.round;
+ const [start,late]=beat.split('/'),cycle=half&&late?late:start;
+ if(half&&!f.change)f.change=round;
+ f.role=role(p);
+ f.arm=f.shell;
+ const open=f.blocked===round-1;
+ if([7,23].includes(n)&&half)f.role=3;
+ // Chanters keep the downbeat of their original three-round rhythm.
+ const first=half&&late&&f.role!==7?f.change:1;
+ f.heavy=cycle[(round-first)%cycle.length]==='!';
+ if(n===13||n===19||n===35&&half)f.target=team.reduce((a,b)=>b.hp/b.max<a.hp/a.max?b:a).id;
+ if(n===31)f.target=team[Math.floor((round-1)/3)%team.length].id;
+ if(n===16&&f.heavy||n===32)f.target=team.reduce((a,b)=>b.mp>a.mp?b:a).id;
+ if(n===29&&open)f.target=team.reduce((a,b)=>b.hp/b.max>a.hp/a.max?b:a).id;
+ if(n===6)f.steady=+f.heavy;
+ if(n===19)f.steady=round%2;
+ if(n===9&&!f.venom)f.arm+=5;
+ if(n===12)f.arm+=2*((round-1)%3);
+ if(n===15||n===35||n===24&&!half)f.arm+=5;
+ if(n===26&&p.foes.slice(1).some(x=>x.hp))f.arm+=8;
+ if(n===34){f.steady=+open;if(!open)f.arm+=8}
+ if(open&&(lessons[n][1]==='crack'||n===35))f.arm=0;
+ if(open&&lessons[n][1]==='stun')f.stun=true
+}
 function intent(p,f,team){
  Atlas.intent(p,f,team);
+ if(f.lesson)rehearse(p,f,team);
  if(f.surprise&&p.round===1)f.stun=true;
  if(choice(p,7,true)&&p.round===1&&f.heavy)team.find(u=>u.id===f.target).covered=team[0].id+1
+}
+function react(p,f,_target,blocked){
+ if(!f.lesson||!blocked)return;
+ const kind=lessons[p.road][1];
+ f.blocked=p.round;
+ if(kind==='poison')f.venom=3;
+ if(kind==='link')p.link=Math.min(100,p.link+24);
+ for(const hero of p.units)if(hero.hp){
+  if(kind==='clean'){hero.poison=0;hero.chill=false}
+  if(kind==='mana')hero.mp=Math.min(hero.mana,hero.mp+3);
+  const hp=(f.mend?3:0)+(kind==='heal'?4:0);
+  if(hp)hero.hp=Math.min(hero.max,hero.hp+hp)
+ }
+}
+function opening(p,f){
+ if(!f.lesson)return 0;
+ const blocked=f.blocked===p.round-1;
+ const vulnerable=blocked&&['open','crack'].includes(lessons[p.road][1])||p.road===25&&f.stun;
+ return (blocked&&f.counter?4:0)+(vulnerable?4:0)
+}
+const responses={open:'Expose foe',crack:'Break armor',stun:'Stun foe',link:'+24 Link',poison:'Poison foe',mana:'+3 MP',clean:'Cleanse crew',heal:'Heal crew'};
+function signal(p){
+ const f=p.foes[0];
+ if(!f?.lesson||!f.hp)return '';
+ const n=p.road,kind=lessons[n][1],extra=opening(p,f);
+ const guards=p.foes.slice(1).filter(v=>v.hp);
+ const sign=extra?'Opening · +'+extra+' per hit':f.stun?'Stunned · strike now':
+  guards.some(v=>v.role===2)?'Healer alive · Bash or sweep':
+  guards.length&&f.role===11?'Guards · +'+Atlas.extra(p,f)+' damage':
+  n===31?'Pursuit '+(1+(p.round-1)%3)+'/3 · '+(f.heavy?'Guard':'Heal or Bash'):
+  f.heavy?'Block · '+responses[kind]:
+  f.arm?'Armor '+f.arm+' · pierce or wait':
+  f.role===2?f.venom?'Healing stopped':'Bash to stop healing':
+  f.role===6&&f.hp<=f.max/2?'Enraged · +25% damage':
+  f.steady?'Stun ward':'Next block · '+responses[kind];
+ return '<div class="a-pack">'+sign+'</div>'
 }
 function round(p){
  if(!on(p))return;
@@ -184,7 +338,7 @@ function round(p){
  if(choice(p,2,true))for(const u of p.units)u.poison=0
 }
 function bonus(p,f){
- return (p.keen||0)+(choice(p,0,false)&&p.round===1?3:0)+(choice(p,6,false)&&p.foes.filter(x=>x.hp).length===1?4:0)+
+ return opening(p,f)+(p.keen||0)+(choice(p,0,false)&&p.round===1?3:0)+(choice(p,6,false)&&p.foes.filter(x=>x.hp).length===1?4:0)+
  (choice(p,8,false)&&p.w===10?5:0)+emblem(p,6)*(f.arm?3:0)+emblem(p,7)*(p.round===1?3:0)+emblem(p,8)*(p.w===10?2:0)
 }
 // Each fork offers two local favors. They can be earned on any full trip.
@@ -198,12 +352,12 @@ const favors=[
  ['Glass wings','Use a Link attack.',p=>p.usedLink],
  ['Share the water','Leave all potions for the workers.',p=>!p.pots],
  ['Shield wall','Block at least half of all heavy hits.',p=>p.blocks>0&&p.blocks>=p.pounces],
- ['Mend the lining','Take the shop roofs with a Cook in the party.',p=>p.path==='cliff'&&p.scoutBonus],
+ ['Mend the lining','Take the shop roofs with a Cook in the party.',p=>p.path==='cliff'&&veteran(p)],
  ['Beat the clock','Take the coin slide and beat the keeper in 5 rounds.',p=>p.path==='sand'&&p.round<=5],
  ['Warm the pipes','Use Flare or Arc.',p=>p.casts?.some(k=>k===2||k===7)],
  ['Duet','Use a Link attack against Bellows.',p=>p.bossLink],
  ['Hold the line','Block 8 heavy hits.',p=>p.blocks>=8],
- ['Survey the flue','Take the survey line and bring a Mage.',p=>p.path==='cliff'&&p.scoutBonus],
+ ['Survey the flue','Take the survey line and bring a Mage.',p=>p.path==='cliff'&&veteran(p)],
  ['Return the names','Win without a single knockout.',p=>!p.fallen],
  ['Break the wind','Take the windbreak and block 6 heavy hits.',p=>p.path==='cliff'&&p.blocks>=6],
  ['Star reading','Use 4 different spells or skills that cost MP.',p=>(p.casts||[]).length>=4],
@@ -215,7 +369,8 @@ function request(n){
  return f?'<p class="r-errand"><b>'+f[0]+'</b> · '+f[1]+'<br>'+note('Optional · +1 thread from wave 1')+'</p>':''
 }
 function reward(p){
- const n=p.road,g=p.grade,boost=(p.w===10?2:p.w===5?1.5:1)*(1+.48*g)*(1+.15*(p.hazards?.length||0));
+ // Three story roads now carry the old chapter's four roads of supplies.
+ const n=p.road,g=p.grade,boost=(p.w===10?2:p.w===5?1.5:1)*(g?1+.48*g:4/3)*(1+.15*(p.hazards?.length||0));
  return {gold:(7+n*1.18)*boost,xp:(6+n*.54+n*n*.061)*boost}
 }
 function win(p){
@@ -228,13 +383,14 @@ function win(p){
   if(g&&count(z,g)===4)p.loot.push(lands[z][0]+' complete · '+(g===1?'+4 max HP':'+1 attack')+' for all heroes forever.');
   p.pagePrize=g?['','Tempest mark','Midnight mark'][g]+' · '+name(n):n%4===3?lands[z][7]:'Road cleared · '+name(n);
   if(n%4===3&&!g){
+   const firstBanner=!s.stars.some(Boolean);
    s.stars[z]=1;
    p.loom=z;
    p.loot.push('New banner · '+lands[z][5]);
    const blueprint=[3,7,15,19,27,31].indexOf(n);
    if(blueprint>=0)p.loot.push('Smithy plan · '+A.weapons[15+blueprint][0]);
-   if(S.a.plans[p.i].flag==null)S.a.plans[p.i].flag=z;
-   report(lands[z][5]+' banner',suits[z]+' · Choose it before setting out.','A:roads:'+z,true)
+   if(firstBanner)for(const plan of S.a.plans)if(plan.flag==null)plan.flag=z;
+   report(lands[z][5]+' banner',suits[z]+' · '+(firstBanner?'Check each crew’s banner before leaving.':'Choose it before setting out.'),'A:roads:'+z,true)
   }
  }
  if(typeof P!=='undefined')P.gain('explore',p.skipped?6:12);
@@ -309,22 +465,25 @@ function book(z){
  const r=2+Math.floor(z/3);
  if(!lands[z]||!access(r))return panel('Bell roads',b('go:map','Return to the Sound',1,'wide'));
  const x=lands[z],focus=unfinished(r),banners=state().stars[z],n=count(z),start=z*4;
- const story=n===4?x[7]:x[6],party=A.availableParty();
+ const cleared=won(start+3),story=cleared?x[7]:x[6],party=A.availableParty();
  const chapters=lands.map(([label],j)=>Math.floor(j/3)!==Math.floor(z/3)?'':nav(j,label+'<br>'+count(j)+' / 4',j===z?'on':'')).join('');
- const here=n<4?[0,1,2,3].find(j=>open(start+j)&&!won(start+j)):null;
- const nextStep=here!=null?btn('road:'+(party??0)+':'+(start+here)+':0','Plan · '+name(start+here),'wide primary',party==null&&'Wait for a crew to return.'):
+ const here=focus>=start&&focus<start+4;
+ const plan=id=>btn('road:'+(party??0)+':'+id+':0','<span>'+name(id)+'<br><small>'+(id%4===1?'Block → +4 damage':'Block → heal 3 each')+'</small></span>','grow good',party==null&&'Wait for a crew to return.');
+ const nextStep=branch(start)?'<div class="row">'+plan(start+1)+plan(start+2)+'</div>':
+   here?btn('road:'+(party??0)+':'+focus+':0','Plan · '+name(focus),'wide primary',party==null&&'Wait for a crew to return.'):
    focus>=0?nav(zone(focus),'Continue to '+land(focus)[0],'wide primary'):b('go:A:route:'+r,'Visit '+A.routes[r],1,'wide primary');
  return panel(A.routes[r]+' · Roads',
   '<div class="r-tabs">'+chapters+'</div><div class="r-band">'+art(z)+'<div><small>CHAPTER '+(z+1)+' · '+marks(z,0)+'</small><strong>'+x[0]+'</strong></div></div>'+
-  (typeof Saga==='undefined'?'':Saga.areaLink(z))+card(story+'<p>'+note('Win both middle roads to reach the keeper. A '+x[8]+' gives everyone +5 HP here.')+'</p>')+
+  (typeof Saga==='undefined'?'':Saga.areaLink(z))+card(story+'<p>'+note((cleared?'Keeper beaten. ': 'Win either middle road. Your choice helps when you block a keeper’s pounce. ')+x[8]+' in party · +5 HP each.')+'</p>')+
   [0,1,2,3].map(j=>{
    const id=start+j,yes=open(id),done=won(id),t=tales[id];
-   if(!yes)return card(note((j+1)+' · '+t[0]+' — '+(j===3?'Win roads 2 and 3.':'Clear '+name(j===0?id-1:start)+'.')));
-   return '<div class="card r-stop"><b class="gold">'+(done?'◆ ':j+1+' · ')+t[0]+'</b><p>'+t[4]+'</p>'+
-    note(t[1]+' · '+Atlas.roles[t[3]][1])+request(id)+
+   const label=stage[j]+' · ';
+   if(!yes)return card(note(label+t[0]+' — '+(j===3?'Win path A or B.':'Clear '+name(j===0?id-1:start)+'.')));
+   return '<div class="card r-stop"><b class="gold">'+(done?'◆ ':detour(id)?'Optional · ':label)+t[0]+'</b><p>'+t[4]+'</p>'+
+    note(t[1]+' · '+tip({road:id}))+(favor(id)?'<p>Trail keeper · '+assist(id)+'</p>':'')+request(id)+
     '<div class="row">'+ranks.map((rank,g)=>!open(id,g)?'':btn('road:'+(party??0)+':'+id+':'+g,(won(id,g)?'✓ ':'')+rank,'grow mini',party==null&&'Both crews are busy.')).join('')+'</div></div>'
   }).join('')+
-  card('<b>Keeper rewards</b><p>Tempest · '+marks(z,1)+' · +4 max HP</p><p>Midnight · '+marks(z,2)+' · +1 attack</p>'+note('Clear all four roads at a rank for a permanent bonus to every party. A win unlocks the next rank of that road.'))+
+  card('<b>Full chapter rewards</b><p>Tempest · '+marks(z,1)+' · +4 max HP</p><p>Midnight · '+marks(z,2)+' · +1 attack</p>'+note('Clear all four roads at a rank for a permanent bonus to every party. A win unlocks the next rank of that road.'))+
   card('<b>'+x[5]+' banner'+(banners?' · Rank '+banners:'')+'</b><p>'+suits[z]+' per rank. Choose one banner per party.</p>'+
    (banners===3?'<b class="gold">Fully woven</b>':!banners?note('Defeat '+tales[start+3][1]+' to earn this banner.'):btn('weave:'+z,'Weave · '+state().thread[z]+' / '+fee(z)+' thread','wide good',state().thread[z]<fee(z)&&'Win roads in '+x[0]+' to collect more thread.'))+
    '<p>'+note('Every win earns local thread. Full trips give 2, or 1 from camp. Tempest adds 1 and Midnight adds 2. First wins earn 1 more.')+'</p>')+
@@ -335,17 +494,19 @@ function links(r){
  return '<h3>Bell roads</h3>'+lands.map(([title],z)=>{
   if(route(z*4)!==r)return '';
   const lock=!open(z*4),mark=focus>=0&&zone(focus)===z?'Up next · ':'';
-  return b('go:A:roads:'+z,'<span class="grow">'+mark+title+'<br>'+note(lock?'Clear '+lands[z-1][0]:marks(z,0)+' · '+count(z)+'/4')+'</span>',1,'wide'+(mark?' good':''))
+  return b('go:A:roads:'+z,'<span class="grow">'+mark+title+'<br>'+note(lock?'Clear '+lands[z-1][0]:marks(z,0)+' · '+(won(z*4+3)&&count(z)<4?'Optional road left':count(z)+'/4'))+'</span>',1,'wide'+(mark?' good':''))
  }).join('')+note(focus<0?'Bell route open. Return for harder ranks and banner thread.':'Finish the three chapters to reach '+A.routes[r]+'.')
 }
 function briefing(q){
  const id=q.road,x=land(id);
- return '<div class="r-brief">'+note(x[0]+' · '+ranks[q.grade]+' · '+(1+id%4)+'/4')+
-  '<p><b>'+captain(q)+'</b> · '+tip(q)+'</p>'+note(x[8]+' in party gives everyone +5 HP. '+(q.grade?'Extra enemy strength and thread.':tales[id][4]))+(!q.checkpoint?request(id):'')+'</div>'
+ return '<div class="r-brief">'+note(x[0]+' · '+ranks[q.grade]+' · '+(detour(id)?'Optional road':stage[id%4]))+
+  '<p><b>'+captain(q)+'</b> · '+tip(q)+'</p>'+note(x[8]+' in party gives everyone +5 HP. '+(q.grade?'Extra enemy strength and thread.':tales[id][4]))+
+  (!q.grade&&favor(id)&&!won(id)?'<p class="gold">At the keeper · '+assist(id)+'</p>':'')+
+  (!q.grade&&id%4===3?[id-2,id-1].map(i=>won(i)?'<p class="gold">'+assist(i)+'</p>':'').join(''):'')+(!q.checkpoint?request(id):'')+'</div>'
 }
 function banner(q){
  const z=q.flag,rank=bannerValue(z);
- const progress=!rank?note('Equip a banner before departure.'):rank===3?note('Fully woven'):
+ const progress=!rank?'<p class="gold">No banner packed. Choose one above for a free bonus.</p>':rank===3?note('Fully woven'):
    btn('weave:'+z,'Weave · '+state().thread[z]+' / '+fee(z)+' thread','grow mini good',state().thread[z]<fee(z)&&'Win roads in '+lands[z][0]+' for more thread.');
  const options=lands.map((x,z)=>bannerValue(z)?'<option value="'+z+'" '+(z===q.flag?'selected':'')+'>'+x[5]+' · '+bannerValue(z)+'</option>':'').join('');
  return !options?'':card('<div class="row"><b class="grow">Banner'+(rank?'<br>'+note(suits[z]+' × '+rank):'')+'</b><select aria-label="Party banner" data-a="flag"><option value="-1">None</option>'+options+'</select></div>'+
@@ -353,15 +514,19 @@ function banner(q){
 }
 function result(p,archived,fast){
  const z=zone(p.road),f=favor(p.road);
- const choices=!archived&&!p.grade&&p.road%4===0&&![1,2].some(j=>won(p.road+j));
- const fork=choices?'<h3>Which road first?</h3>'+[1,2].map(j=>{
+ const choices=!archived&&!p.grade&&branch(p.road);
+ const fork=choices?'<h3>Which road?</h3>'+note('Win either to face the keeper. Return for the other whenever you like.')+[1,2].map(j=>{
   const id=p.road+j;
-  return btn('road:'+p.i+':'+id+':0','<span><b>'+name(id)+'</b><br>'+note(favor(id)[1])+'</span>','wide mini')
- }).join('')+note('Clear both roads in either order. Each favor earns 1 extra thread from wave 1.'):'';
+  return btn('road:'+p.i+':'+id+':0','<span><b>'+name(id)+'</b><br>'+note(tip({road:id}))+'<br>Keeper · '+assist(id)+'</span>','wide')+
+   (fast?btn('onward:'+p.i+':'+id,'Depart · '+name(id),'wide good'):'')
+ }).join(''):'';
+ const other=!archived&&!p.grade&&[z*4+1,z*4+2].find(detour);
+ const side=other?btn('road:'+p.i+':'+other+':0','Optional · '+name(other)+' · 3 thread + favor','wide mini'):'';
+ const help=!p.grade&&f&&p.pagePrize?'<p class="gold">At the keeper · '+assist(p.road)+'</p>':'';
  const bonus=!f||p.skipped?'':'<p class="r-errand">'+f[0]+(p.favor?' · Earned 1 extra thread':' · Missed bonus. '+f[1])+'</p>';
  return '<div class="card r-win">'+(p.pagePrize?'<p>'+p.pagePrize+'</p>':'')+
   (p.loom!=null?'<h3 class="gold">'+lands[z][5]+' banner · '+suits[z]+'</h3>':'')+
-  bonus+nav(z,land(p.road)[0]+' · '+marks(z,p.grade)+' · '+state().thread[z]+' thread','wide mini')+fork+(fast?'<p>'+note('Depart uses the same crew and orders.')+'</p>'+btn('road:'+p.i+':'+p.road+':'+p.grade,'Replay '+name(p.road),'wide mini'):'')+'</div>'
+  help+bonus+fork+side+nav(z,land(p.road)[0]+' · '+marks(z,p.grade)+' · '+state().thread[z]+' thread','wide mini')+(fast?'<p>'+note('Depart uses the same crew and orders.')+'</p>'+btn('road:'+p.i+':'+p.road+':'+p.grade,'Replay '+name(p.road),'wide mini'):'')+'</div>'
 }
-return {on,migrate,validate,route,record,won,open,next,unfinished,prepare,pack,foe,intent,round,bonus,choice,emblem,embark,reward,win,links,book,tracks,fork,tip,captain,name,zone,land,briefing,banner,result,weave,draw,art}
+return {on,migrate,validate,route,record,won,open,next,branch,aid,unfinished,prepare,pack,foe,intent,react,signal,round,bonus,choice,emblem,embark,reward,win,links,book,tracks,fork,tip,captain,name,zone,land,briefing,banner,result,weave,draw,art}
 })();

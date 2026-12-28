@@ -1,5 +1,4 @@
-// The world book is the meeting point for the expansion. Missions use the
-// existing battle resolver, but never advance an unrelated road or tide bell.
+// Shared expedition and town state. Optional destinations live under their parent tabs.
 'use strict';
 const Saga=(()=>{
  const x=()=>S.x;
@@ -54,11 +53,12 @@ const Saga=(()=>{
    f.name=p.horizon===100?'Silk moth':t[1].split('|')[j];
    f.hp=f.max=Math.ceil(f.max*.42);f.dmg=Math.ceil(f.dmg*.45)
   }
-  if(f.role===9)f.steady=true
+  if(f.role===9)f.steady=true;
+  Horizons.foe?.(p,f,j)
  }
  function reward(p){
   const n=rank(p.mission),scale=p.w===10?3:p.w===5?1.5:1;
-  return {gold:Math.round((6+n*1.5)*scale),xp:Math.round((5+n*.75+n*n*.08)*scale)}
+  return {gold:Math.round((6+n*1.5)*scale),xp:Math.round((5+n*.75+n*n*.08)*scale*(Horizons.reward?.(p)??1))}
  }
  const brief=m=>'<p class="gold">'+m.waves+' waves · Suggested Lv '+rank(m)+'</p><p>'+m.boss+' · '+m.tip+'</p>'+b('go:'+m.back,'Back to quest',1,'mini');
  function bonus(){
@@ -80,7 +80,8 @@ const Saga=(()=>{
    x().visits++;
    Borough.win(p);Landmarks.win(p)
   }
-  for(const m of Object.values(others()))m.finish?.(p)
+  for(const m of Object.values(others()))m.finish?.(p);
+  if(typeof HarborLife!=='undefined')HarborLife.finish(p)
  }
  function tick(dt){
   if(!S.flags.started)return;
@@ -88,6 +89,7 @@ const Saga=(()=>{
   if(S.a.list.some(p=>p&&!p.done&&!p.pause&&p.mode===2))s.walking+=dt;
   else s.active+=dt;
   Borough.tick(dt);
+  if(page==='town'&&typeof HarborLife!=='undefined')HarborLife.tick(dt);
   for(const m of Object.values(others()))m.tick?.(dt)
  }
  function offline(t){
@@ -100,45 +102,27 @@ const Saga=(()=>{
   const bag=Landmarks.plan(i);
   return stats||bag?'<div class="card">'+(stats?'<b class="gold">Home · '+stats+'</b>':'')+bag+'</div>':''
  }
- function send(id){
+ function send(id,party){
   const m=others().H?.battle(id);if(!m)return toast('Open this expedition on your chart first.');
   const current=S.a.list.find(p=>p&&!p.done&&p.horizon===id);
   if(current)return go('A:fight:'+current.i);
-  const i=A.availableParty();
+  const i=S.a.plans[party]&&!A.status(party).busy?party:A.availableParty();
   if(i==null)return toast('Wait for a party to return.','go:A:heroes','Heroes');
   G.cancel(i);
   Object.assign(S.a.plans[i],{horizon:id,route:4,chart:-1,rank:0,road:-1,grade:0,escort:false,checkpoint:false,goal:0,stop:0,encore:false});
   go('A:plan:'+i)
  }
  const beyond=()=>S.g.ending&&S.g.finaleSeen?others().H?.next():null;
- const door=()=>S.flags.outing?b('go:X:home','World',1,'place x-door'):'';
- const entry=(to,title,text,icon)=>b('go:'+to,'<span class="grow"><b>'+title+'</b><small>'+text+'</small></span><i class="chevron onward"></i>',icon,'x-line wide');
+ const door=()=>S.flags.outing?b('go:F:home','Farm',23,'place x-door'):'';
  const clock=v=>Math.floor(v/3600)+'h '+Math.floor(v%3600/60)+'m';
- function book(){
-  const {C,F,H}=others(),s=x(),n=s.done.filter(Boolean).length;
-  const [title,text,to,verb,icon]=World.nextGoal();
-  const sky=F?F.sky()+' · ':'';
-  const story=H?H.arc():1;
-  const active=Landmarks.pick();
-  return panel('World journal',
-   Borough.skyline(sky+'Day '+S.day+' · '+(story===6?'After the letters':'Act '+['','I','II','III','IV','V'][story]),story===1?'The tide bells':['','', 'The Thousand Isles','The Sleeping Kingdom','The Hollow World','The Sea of Stars','Homeward'][story])+
-   '<div class="card"><div class="row"><b class="grow">'+title+'</b>'+b(to,verb,icon,'primary')+'</div><small class="muted">'+text+'</small></div>'+
-   (active>=0?Landmarks.areaLink(active):'')+
-   '<div class="x-list">'+
-   (H&&A.cleared(4)?entry('H:home','Beyond Starfall','Four crossings · twenty-four chapters',1):'')+
-   entry('X:stories','Around the Sound',n+' of 9 communities restored',11)+
-   (H?entry('H:well','The Ancient Well',S.flags.bell?S.horizons.floor===100?'All 100 floors cleared':'Floor '+(S.horizons.floor+1)+' of 100 · progress saved':'Opens with the first tide bell',22):'')+
-   entry('X:town','Townscape',s.lv.reduce((a,v)=>a+v,0)+' / 96 improvements · '+Borough.news(),12)+
-   (F?entry('F:home','Homestead',F.news(),23):'')+
-   (C?entry('C:home','Career paths','Specialize a hero · set relics & runes',2):'')+
-   (H&&!A.cleared(4)?entry('H:home','Beyond Starfall','Preview the four later acts',1):'')+
-   '</div><h3>Ship’s log</h3><p class="muted">'+s.visits+' victories since opening the journal. '+clock(s.active)+' in play and menus · '+clock(s.walking)+' with Auto running · '+clock(s.away)+' away.</p>',1)
+ function history(){
+  const s=x();
+  return '<details class="card"><summary>Ship’s log · '+s.visits+' victories</summary><p>'+clock(s.active)+' in play and menus · '+clock(s.walking)+' on Auto · '+clock(s.away)+' away.</p></details>'
  }
  function view(){
   if(!G.away)x().started=true;
   const [,k,z]=page.split(':');
   if(['town','site','crew','furnish'].includes(k))return Borough.view(k,+z);
-  if(k==='home')return book();
   return Landmarks.view(k,+z)
  }
  function mounted(){
@@ -147,11 +131,11 @@ const Saga=(()=>{
  }
  function act(cmd){
   const [,k,i,j,t]=cmd.split(':');
-  if(k==='send')return send(+i);
+  if(k==='send')return send(+i,+j);
   if(!S.flags.outing)return;
   if(!Borough.act(k,+i,+j,+t))Landmarks.act(k,+i,+j,+t);
   save();render()
  }
- return {modules,init,validate,level,restored,record,foe,reward,embark,finish,plan,brief,view,mounted,act,tick,offline,beyond,door,
+ return {modules,init,validate,level,restored,record,foe,reward,embark,finish,plan,brief,view,mounted,act,tick,offline,beyond,door,history,
   lead:Landmarks.lead,areaLink:Landmarks.areaLink,inn:Landmarks.inn,decorate:Landmarks.decorate}
 })();

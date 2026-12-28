@@ -161,7 +161,7 @@ const riddles=[
  ['Take the short path and keep all allies standing.',p=>p.path==='sand'&&!p.fallen],
  ['Finish with no potion used.',p=>!p.pots],
  ['Block three heavy hits.',p=>p.blocks>=3],
- ['Cast two different spells or job skills.',p=>(p.casts||[]).length>=2],
+ ['Cast two different spells or class skills.',p=>(p.casts||[]).length>=2],
  ['Interrupt a foe twice.',p=>p.interrupts>=2],
  ['Use a Link attack.',p=>p.links>=1],
  ['Bring a pair of heroes, no third member.',p=>p.units.length===2],
@@ -423,15 +423,15 @@ function talents(h){
  talentRows.map(([lv,a,desc,c,text],i)=>card(title('Level '+lv)+grid([a,c].map((t,j)=>
  action('talent:'+h.id+':'+i+':'+(j+1),'<span>'+t+'<br>'+note(j?text:desc)+'</span>',-1,chosen(h,i,j+1)?'on':'',(h.lv<lv||!!h.away)&&(h.away?unavailable(h):'Reach level '+lv+' first.'))).join('')))).join(''),4)
 }
-function calling(h,jobs){
- return panel(h.name+' · Callings','<div class="picks">'+b('tab:A:mastery:'+h.id,'Jobs',2)+b('tab:A:calling:'+h.id,'Callings',21,'on')+'</div>'+card(title(h.calling>=0?callings[h.calling][0]:'Choose a calling')+
- '<p>Advanced jobs need 30 mastery. Hybrids need 60 in both jobs. Bring one extra command into battle alongside your main and borrowed skills.</p>')+
- callings.map(([name,j,q,move,cost,desc,icon],i)=>{
+function syllabus(h,jobs,school){
+ const list=callings.map(([name,j,q,move,cost,desc,icon],i)=>{
+  if(j!==school&&q!==school)return '';
   const req=q===-1?30:60;
   const study=[j,q].filter(v=>v>=0).map(v=>jobs[v]+' '+Math.min(req,h.mastery?.[v]||0)+'/'+req).join(' · ');
-  return card(title(name)+note(study)+'<p>'+move+' · '+cost+' MP · '+desc+'</p>'+
-   action('calling:'+h.id+':'+i,h.calling===i?'Remove':'Choose '+move,icon,'wide '+(h.calling===i?'on':''),(!!h.away||!eligible(h,i))&&(h.away?unavailable(h):'Mastery required · '+study)))
- }).join(''),21)
+  return card('<b>'+name+'</b> · '+note(study)+'<p>'+move+' · '+cost+' MP · '+desc+'</p>'+
+   action('calling:'+h.id+':'+i,h.calling===i?'Remove '+move:'Equip '+move,icon,'wide '+(h.calling===i?'on':''),(!!h.away||!eligible(h,i))&&(h.away?unavailable(h):'Mastery required · '+study)))
+ }).join('');
+ return title('Signature move')+note('Equip one extra command. Combined moves take 60 mastery in each class.')+list
 }
 function shelf(r){
  if(!ready())return sealed();
@@ -532,5 +532,5 @@ function validate(d=S){
  }
  for(const q of [...d.a.plans,...d.a.list].filter(Boolean))good((q.chart===-1||valid(q.chart))&&n(q.rank,3))
 }
-return {ready,sealed,validate,chapters:chaptersById,trails,names,roles,callings,talentRows,multi,learn,chosen,command,eligible,cast,talents,calling,valid,level,won,record,open,progress,migrate,isAtlas,active,track,risks,arrive,threat,encounters,foe,intent,extra,reaction,rewards,win,shelf,preview,orders,draw}
+return {ready,sealed,validate,chapters:chaptersById,trails,names,roles,callings,talentRows,multi,learn,chosen,command,eligible,cast,talents,syllabus,valid,level,won,record,open,progress,migrate,isAtlas,active,track,risks,arrive,threat,encounters,foe,intent,extra,reaction,rewards,win,shelf,preview,orders,draw}
 })();

@@ -84,6 +84,12 @@ function validate(){
  const s=state();
  const ok=cond=>{if(!cond)throw Error('Invalid horizons')};
  ok(validList(s.last,2,1e12));
+ for(const p of [...S.a.list,...S.a.history]){
+  const m=p?.mission;
+  if(!m?.charted)continue;
+  const i=p.horizon>=100&&p.horizon<124?p.horizon-100:-1;
+  ok(m.charted===true&&m.story===i&&int(m.letter,8)&&int(m.gift,4)&&(!m.gift||m.gift===finds[i]))
+ }
  ok(int(s.floor,100)&&validList(s.won,24,1e9)&&validList(s.ends,4,2)&&validList(s.medals,172,2));
  ok(int(s.crowns,1e9)&&validList(s.build,5,4)&&validList(s.ranks,5,1200)&&validList(s.passed,5,1));
  ok(validList(s.gold,24,1)&&Array.isArray(s.mail)&&s.mail.length<=3&&new Set(s.mail).size===s.mail.length&&s.mail.every(i=>int(i,23)&&s.won[i]&&side(i)));
@@ -115,6 +121,224 @@ function unlocked(id){
 }
 const wellPower=[-36,-32,-27,-22,-17,-11,-5,1,7,14,21,29,37,45,53,61,70,79,88,99];
 const powerOf=i=>Math.min(99,Math.floor(i*4.2));
+// A crossing snapshots its discoveries at departure. An older party already
+// at sea keeps its original foes and reward curve until it comes home.
+const patterns=[
+ 'Arc the silk moths. Each gives the Mender +3 damage. Cut both threads to stun it.',
+ 'The shell opens every third round. Flare and a Breaker pierce it while shut.',
+ 'An unblocked pounce steals 3 MP. Block it to return 3 MP to everyone.',
+ 'At half HP the glass cracks. Armor falls away but bites hit 25% harder.',
+ 'Hits chill you and spells cost more. Block a pounce to thaw the party.',
+ 'Storm on turn 3, then every third. Guard it to stun the Collector or use Bash to halt it.',
+ 'The moth resists the first stun. Guard the first pounce to melt its armor.',
+ 'The knight heals after every hit it lands. Poison stops it. Bash buys a turn.',
+ 'Arc the paper towers. Each adds 3 damage. Both down breaks the wall and stuns the General.',
+ 'Hunger hunts the weakest. Heal to change its target or let a Knight cover them.',
+ 'The Duke steals HP on a pounce. Guard it to heal the whole party.',
+ 'The clock strikes every third turn. Guard that pounce to refill Link and recover 5% HP.',
+ 'Pounces poison. Block one to turn the poison on the Root Eater.',
+ 'It dives in armor on odd turns. Guard the dive, strike as it surfaces.',
+ 'Pounces cost you 3 MP. Let it drink or Guard to strip its armor for a turn.',
+ 'Thorns poison. Block a pounce to cut them back and heal the party.',
+ 'At half HP the boiler boils over. Stronger blows, but every other one can be blocked.',
+ 'Block a hammer blow for two rounds without armor. Flare always pierces it.',
+ 'It hunts the weakest. Cover them or block its pounce to send it tumbling.',
+ 'A pounce steals HP. At half HP it lunges twice as often. Save Link for the finish.',
+ 'Poison stops its healing. A blocked pounce drops its plates and stuns it.',
+ 'Hits chill. Ice shields it every other round. Flare can pierce the ice.',
+ 'The first stamp resists stun. Guard a pounce to give everyone 4 MP.',
+ 'Guard the third beat to open the sky. Below half HP the stars fall every other turn.'
+];
+// On floors 65–100 the keeper roles start repeating. Give the returning
+// roles a twist from a crossing, even if the player found the Well first.
+const echoes=[
+ [13,'The crescent shields it on odd turns. Guard then, strike on even turns.'],
+ [9,'It follows the weakest. Heal to move the target. It pounces on turn 1 and every third turn.'],
+ [21,'Hits chill. Its cloud shield lifts on even turns. Flare pierces it.'],
+ [14,'Each open pounce drains 3 MP. Block to dim the lantern and strip its armor for one turn.'],
+ [19,'It drains life. At half HP it pounces twice as often. Save Link for that turn.'],
+ [1,'The comet sheds its shell every third round. Flare and Breaker pierce it.'],
+ [16,'At half HP it hits harder but pounces every other turn. Listen for the windup.'],
+ [8,'Each echo adds 3 damage. Silence both to stun the First Wish.']
+];
+const keeperTip=i=>echoes[i-12]?.[1]||Atlas.roles[i*5%12][1];
+// A small edge on the boss, earned by solving the optional chart. Hints work.
+const gifts=['','The crew starts the boss with full Link.','The boss loses its first turn.',
+ 'Everyone standing recovers 15% HP at the boss.','The letter shows how to bypass the boss’s armor.'];
+const finds=[1,4,1,3,2,3, 2,1,3,2,1,3, 2,1,4,2,1,4, 3,2,1,4,2,3];
+const letters=[
+ ['The ferry crews have painted a moth on every sail. Their whistles wake the watch.','+30 Link at the boss'],
+ ['The first free ferry arrives full of children. One passes up a tin of biscuits.','Recover 10% HP at the boss'],
+ ['The watch marches upside down on the tunnel roof. The miners salute.','+30 Link at the boss'],
+ ['The baker packed six warm loaves. There is a tiny map baked into each crust.','Recover 10% HP at the boss'],
+ ['Green shoots reach through the hull. Even here the miners can find you.','Recover 10% HP at the boss'],
+ ['A line of little lights follows the mail boat. A drowned crew is pulling the oars.','+30 Link at the boss'],
+ ['A lamp burns at the edge of each guild trial. Moss has already been this way.','+30 Link at the boss'],
+ ['A place is set for you at the guild table. Someone has saved you a bowl.','Recover 10% HP at the boss']
+];
+function legacy(a){
+ const choice=a>0?state().ends[a-1]:0;
+ return choice?(a-1)*2+choice:0
+}
+function expedition(m,i,act){
+ m.charted=true;
+ m.story=i;
+ m.letter=legacy(act);
+ m.gift=i>=0&&side(i)?finds[i]:0;
+ if(i>=0)m.tip=patterns[i];
+ return m
+}
+// Crews encounter skirmishers, ambushes and lone sentries in a fixed order.
+// Never change a launched party's enemies in response to gear or levels.
+const escorts=['1231','21','2121','1312','12','2121','1212','12','2112','2211','21','1231',
+ '2121','21','1221','3121','12','1212','2112','12','1321','2121','21','112112121'];
+function pack(p,keys){
+ const m=p.mission;
+ if(!m?.charted||p.w===10||p.w===5)return keys;
+ const k=m.story>=0?m.story:p.horizon%24;
+ const order=m.story>=0?escorts[k]:m.waves===10?'112112121':m.waves===3?'21':['1221','2112','1321','2121'][k%4];
+ return Array(Number(order[p.w+m.waves-11])||1).fill('wing')
+}
+function foe(p,f,j){
+ const m=p.mission;
+ if(!m?.charted)return;
+ const i=m.story,n=rank(m),boss=p.w===10,guard=boss&&j>0;
+ // At high ranks an extra round already costs a party several hits. Keep
+ // the forecasts deterministic and put the largest hits on the boss.
+ if(!boss){
+  const v=(p.w+p.horizon)%4;
+  const role=[[0,3,1],[1,4,0],[6,2,0],[9,10,5]][v][j];
+  f.role=role;f.steady=role===9;
+  f.arm=Math.floor(n/22)+(role===1?3:0);
+  if(role===0)f.clock=1;
+  if(role===2)f.name+=' healer'
+ }
+ if(i===8&&guard)f.name=j===1?'East tower':'West tower';
+ const pressure=i<0?1+Math.max(0,n-65)/700:[11,17,18,23].includes(i)?.92:1;
+ const hit=4+Math.min(n,38)*.58+Math.max(0,n-38)*.54;
+ f.dmg=Math.round((hit+(boss?3:0))*pressure*(guard?.44:boss?1.15:1));
+ if(n>30){
+  const cut=Math.min(.20,(n-30)*.0015);
+  f.hp=f.max=Math.ceil(f.max*(1-cut*(boss?.65:1)))
+ }
+}
+function intent(p,f,team){
+ const m=p.mission;
+ if(!m?.charted||p.w!==10||p.foes[0]!==f||!f.hp)return;
+ const r=p.round,i=echoes[p.horizon-12]?.[0]??m.story,half=f.hp<=f.max/2;
+ const opened=f.blocks==null;
+ const blocked=!opened&&p.blocks>f.blocks;
+ f.blocks=p.blocks;
+ const log=text=>{p.log.unshift(text);if(p.log.length>120)p.log.pop()};
+ const link=n=>{p.link=Math.min(100,(p.link||0)+n)};
+ const heal=n=>{for(const u of team)u.hp=Math.min(u.max,u.hp+Math.ceil(u.max*n/100))};
+ const restore=n=>{for(const u of team)u.mp=Math.min(u.mana,u.mp+n)};
+ if(r===1&&opened){
+  if([1,3,6,7].includes(m.letter))link(30);
+  if([2,4,5,8].includes(m.letter))heal(10);
+  if(letters[m.letter-1])log('Moss · '+letters[m.letter-1][1]);
+  if(m.gift===1)link(100);
+  if(m.gift===2)f.stun=true;
+  if(m.gift===3)heal(15);
+  if(m.gift)log('Lost letter · '+gifts[m.gift])
+ }
+ if(i<0)return;
+ const shell=Math.ceil(rank(m)/8)+6;
+ switch(i){
+  case 0:case 8:
+   if(!f.folded&&p.foes.slice(1).every(v=>!v.hp)){
+    f.folded=true;f.stun=true;f.arm=0;
+    log(p.horizon===19?'The echoes fall silent. The First Wish is stunned.':i?'Both towers fall. The paper wall crumples.':'The moths drop their threads. Net Mender is tangled.')
+   }
+   break;
+  case 1:f.arm=r%3===0?0:shell;break;
+  case 2:if(blocked){restore(3);log('The stolen light returns · +3 MP each.')}break;
+  case 3:if(half&&f.arm){f.arm=0;log('The glass cracks · no armor, bites hit harder.')}break;
+  case 4:if(blocked){for(const u of team)u.chill=false;log('Hot tea · everyone thaws.')}break;
+  case 5:case 11:case 23:{
+   const storm=r%3===0;
+   f.heavy=r===1||storm||i===23&&half&&r%2===0;
+   if(blocked&&(r-1)%3===0&&r>1){
+    if(i===11){link(100);heal(5);log('One minute to dawn · full Link and +5% HP.')}
+    else {f.stun=true;f.arm=0;log(i===5?'Lightning strikes the Collector · stunned.':'The sky opens · stunned.')}
+   }
+   break
+  }
+  case 6:if(r===2&&(blocked||m.gift===2)){f.arm=0;log('Melted wax · armor gone.')}break;
+  case 9:f.heavy=r===1||r%3===0;break;
+  case 10:if(blocked){heal(7);log('The Duke spills his cup · party recovers 7% HP.')}break;
+  case 12:if(blocked){f.venom=3;log('The roots bite back · poison.')}break;
+  case 13:case 21:f.arm=r%2?shell:0;break;
+  case 14:f.arm=blocked?0:shell;break;
+  case 15:if(blocked){heal(8);log('A rust flower opens · party recovers 8% HP.')}break;
+  case 16:case 19:if(half)f.heavy=r%2===1;break;
+  case 17:
+   f.heavy=r===1||r%3===0;
+   if(blocked)f.openThrough=r+1;
+   f.arm=r<=f.openThrough?0:shell;break;
+  case 18:case 20:
+   if(i===18)f.heavy=r===1||r%3===0;
+   if(blocked){f.stun=true;log(i===18?'A tangle of tails · stunned.':'The plates shatter · stunned.')}break;
+  case 22:if(blocked){restore(4);log('A fresh stamp · +4 MP each.')}break
+ }
+ if(m.gift===4)f.arm=0
+}
+function tell(p){
+ const f=p.foes[0],m=p.mission,i=m.story;
+ if(!f.hp)return i===8?'The General fell. Clear the paper towers.':'Finish the remaining guards.';
+ if(f.stun){
+  if(f.folded)return (i?'The wall folds.':'The net falls.')+' Stunned and unarmored this turn.';
+  return 'Stunned · strike now or heal safely.'
+ }
+ if(i===8||i===0){
+  const n=count(p.foes.slice(1),v=>v.hp>0);
+  return n?'+'+n*3+' damage. Clear the '+(i?'towers':'moths')+' to stun '+f.name+'.':'No guards left. The boss lost its armor and attack bonus.'
+ }
+ if([1,13,14,17,21].includes(i)){
+  if(!f.arm)return m.gift===4?'Moss found a gap · every hit pierces armor.':'Armor open · strike now or spend Link.';
+  if(f.heavy&&[14,17].includes(i))return 'Guard this pounce to open the armor. Flare pierces it now.'
+ }
+ if(p.round%3===0&&[5,11,23].includes(i))return 'Third beat · Guard the target to '+(i===11?'refill Link.':'stun the boss.');
+ if(i===3&&f.hp<=f.max/2)return 'Cracked · +25% damage, no armor. Try Link.';
+ return m.tip
+}
+// A short crossing should still prepare the crew for the next one. Fixed XP
+// per route, weighted toward the finish. Earlier waves still pay on a loss.
+function reward(p){
+ const m=p.mission;
+ if(!m?.charted)return 1;
+ if(p.horizon<20)return Math.max(1,Math.min(5,rank(m)/20));
+ if(m.story<0)return 5;
+ const first=!state().won[m.story],budget=first?67+Math.floor(m.power*.23):40;
+ const wave=m.waves===10?3:5;
+ return p.w===10?(budget-(m.waves===10?9.5:m.waves-1)*wave)/3:wave
+}
+function findHelp(p){
+ const i=p?.horizon-100;
+ if(!p?.failure||!available(i)||side(i))return null;
+ return {title:'Find the lost letter',text:nameOf(102+i*3)+' before facing '+sites[i][1]+'. '+gifts[finds[i]]+' Hints still earn this help.',
+  to:'go:H:play:'+(102+i*3),verb:'Explore',icon:11}
+}
+function training(p){
+ if(!p?.mission||p.done==='Victory'||!p.units?.length||!state())return null;
+ const lv=Math.floor(total(p.units.map(u=>S.heroes.find(h=>h.id===u.id)?.lv||u.end||u.lv))/p.units.length);
+ const target=rank(p.mission);
+ if(lv>=target)return null;
+ const s=state(),options=[];
+ function allow(id){
+  if(id===p.horizon||S.a.list.some(q=>q&&!q.done&&q.horizon===id))return;
+  const m=battle(id);
+  if(m&&rank(m)<target&&rank(m)<=lv)options.push({name:m.name,lv:rank(m),waves:m.waves,to:'X:send:'+id+':'+p.i})
+ }
+ s.won.forEach((wins,i)=>{if(wins)allow(100+i)});
+ for(let i=0;i<20&&s.floor>=(i+1)*5;i++)allow(i);
+ const routes=[1,6,15,24,30];
+ for(const [r,n] of routes.entries())if(n<=lv&&n<target&&A.open(r)&&A.cleared(r))options.push({name:A.routes[r],lv:n,waves:10,to:'A:route:'+p.i+':'+r});
+ options.sort((a,b)=>b.lv-a.lv||a.waves-b.waves);
+ const pick=options[0];
+ if(!pick)return null;
+ return {title:'Train at '+pick.name,text:'Party Lv '+lv+' · '+p.mission.name+' suggests Lv '+target+'. Earn XP on '+pick.waves+' familiar waves at '+pick.name+'.',to:pick.to,verb:'Train',icon:2}
+}
 function battle(id){
  const s=state();
  if(!s||!int(id,99999))return null;
@@ -123,23 +347,25 @@ function battle(id){
  }
  if(id<20&&S.flags.bell&&s.floor>=id*5+4){
   const [name,boss]=depths[id];
-  return make('Well '+(id+1)*5+' · '+name,boss,id%9,wellPower[id],(id*5)%12,'H:well',id%2?5:3)
+  const m=make('Well '+(id+1)*5+' · '+name,boss,id%9,wellPower[id],(id*5)%12,'H:well',id%2?5:3);
+  m.tip=keeperTip(id);
+  return expedition(m,-1,0)
  }
  const i=id-100;
  if(available(i)&&(s.won[i]||grid(i)&&s.medals[101+i*3])){
   const [name,boss,,,,role,zone]=sites[i];
-  return make(name,boss,zone,powerOf(i),role,route(i),i%6===5?10:i%3===1?3:5)
+  return expedition(make(name,boss,zone,powerOf(i),role,route(i),i===23?10:i%3===1?3:5),i,arcIndex(i))
  }
  const j=id-124;
  if(available(j)&&s.won[j]&&side(j)){
   const [name,boss,,,,role,zone]=sites[j];
-  return make('Night mail · '+name,'Shadow '+boss,zone,Math.min(100,powerOf(j)+10),(role+5)%12,route(j),j%3?5:10)
+  return expedition(make('Night mail · '+name,'Shadow '+boss,zone,Math.min(100,powerOf(j)+10),(role+5)%12,route(j),j%3?5:10),-1,arcIndex(j))
  }
  if(id>=200&&arc()===6){
   const h=(id-200)%5,r=Math.floor((id-200)/5);
   if(s.ranks[h]!==r||r>=1200||!s.passed[h])return null;
   const [,boss,,,,role,zone]=sites[(h*7+r*5)%24];
-  return make(houses[h][0]+' · '+(r+1),boss,zone,Math.min(100,84+Math.floor(r*1.5)),(role+r+2*h)%12,'H:beyond',r%4===3?10:5)
+  return expedition(make(houses[h][0]+' · '+(r+1),boss,zone,Math.min(100,84+Math.floor(r*1.5)),(role+r+2*h)%12,'H:beyond',r%4===3?10:5),-1,4)
  }
  return null
 }
@@ -534,9 +760,9 @@ function solvedTrial(p,next){
    const i=Math.floor((id-100)/3),j=(id-100)%3;
    if(!prev){
     reward=pay([2,3,5][j]+(clean?1:0));
-    if(j===2)story=sites[i][3]+' '+(s.won[i]?addStamp(i):'Win this chapter to earn its stamp.');
+    if(j===2)story=sites[i][3]+' '+(s.won[i]?addStamp(i):gifts[finds[i]]+' Win to keep the stamp.');
     else story=j===0?'The main passage is open.':'Moss has a safe place to land.';
-    if(j!==2&&grid(i)&&s.medals[101+i*3])story+=' The way to '+sites[i][1]+' is clear.'
+    if(j!==2&&grid(i)&&s.medals[101+i*3])story+=' '+sites[i][1]+' awaits. '+patterns[i]
    }else if(clean&&prev===1)reward=pay(1)
   }else if(clean&&prev===1)reward=pay(1)
  }
@@ -560,9 +786,14 @@ function reset(id){
 }
 function act(cmd){
  const [,action,a,d,e]=cmd.split(':'),i=+a,j=+d,s=state();
- if(action==='end'&&int(i,3)&&s.won[i*6+5]&&!s.ends[i]&&[1,2].includes(j)){
+ if((action==='end'||action==='choose')&&int(i,3)&&s.won[i*6+5]&&!s.ends[i]&&[1,2].includes(j)){
+  if(action==='choose'){
+   pop('Send Moss your answer?',card('<b>'+acts[i][3+j]+'</b>'+note(acts[i][5+j])+perks(i,j))+
+    '<p>This decision is permanent.</p><div class="grid">'+b('close','Go back')+b('H:end:'+i+':'+j,'Send letter',11,'primary')+'</div>');
+   return
+  }
   s.ends[i]=j;pay(10);sound('win');
-  report(acts[i][1],acts[i][5+j]+' '+bonuses[i*2+j-1],'H:end:'+i);
+  report(acts[i][1],acts[i][5+j]+' '+bonuses[i*2+j-1]+'. '+letters[i*2+j-1][1]+' on the next crossing.','H:end:'+i);
   go('H:end:'+i);return
  }
  if(action==='mail'&&int(i,23)&&activeStamp(i)){
@@ -595,12 +826,41 @@ function act(cmd){
  if(action==='tap'&&int(j,p.all.length-1)&&+e===log.length){
   if(log.length>=120)return toast('Out of moves. Undo or restart.');
   const t=step(p,s0,j);
+  if(!t&&p.k===1&&s0.towers.length===p.budget)return toast('All towers placed. Tap a tower to take it back.');
   if(!t)return toast(['Choose a neighboring open square.','Place on open ground in range. Tap a tower to take it back.','Tap two or more touching gems of one color.','Turn a star.'][p.k]);
   if(solved(p,t)){solvedTrial(p,t);return}
   log.push(j);
-  sound(p.k===2?'coin':'step')
+  sound(p.k===2||p.k===0&&s0.bits!==t.bits?'coin':'step');
+  render();
+  markTurn(p,j,s0,t);
+  return
  }
  render()
+}
+// Repaint only the effect of the latest input. Motion never carries over into
+// saved boards, hints, retries or an unrelated redraw of the harbor.
+function markTurn(p,i,before,after){
+ const tiles=$('.hz-grid')?.children;
+ if(!tiles?.[i])return;
+ const light=j=>tiles[j].classList.add('hz-flash');
+ if(p.k===0){
+  const dx=before.at%p.n-after.at%p.n,dy=Math.floor(before.at/p.n)-Math.floor(after.at/p.n);
+  const boat=tiles[i].querySelector('svg');
+  boat.style.setProperty('--dx',dx*120+'%');boat.style.setProperty('--dy',dy*120+'%');
+  tiles[i].classList.add('hz-sail');
+  if(before.bits!==after.bits)light(i)
+ }else if(p.k===1){
+  const changed=cover(p,before.towers)^cover(p,after.towers);
+  p.all.filter(j=>isSet(changed,j)).forEach(light);
+  tiles[i].classList.add('hz-place')
+ }else if(p.k===2){
+  pocket(p,before.cells,i).forEach(light);
+  p.all.filter(j=>before.cells[j]!==after.cells[j]&&after.cells[j]).forEach(j=>tiles[j].classList.add('hz-place'))
+ }else{
+  const old=lit(p,before.cells);
+  lit(p,after.cells).filter(j=>!old.includes(j)).forEach(light);
+  tiles[i].classList.add('hz-spin')
+ }
 }
 
 // Tiny cut-paper vistas. Drawn on a 128 by 31 pixel grid. Animation is
@@ -613,7 +873,38 @@ const [ink,sun,mint,cream,red]=inks;
 const boat=shape('M1 10h14v2h-2v2H4v-1H2v-1H1z',ink)+rect(3,11,10,1,red)+rect(7,1,1,10,ink)+shape('M8 2h1v1h1v1h1v2h1v1h1v2H8z',cream)+rect(4,1,4,2,red)+shape('M6 5v4H2V8h1V7h1V6h1V5z',sun);
 const fort=shape('M1 2h3v2h2V2h4v2h2V2h3v5h-2v6h1v2H2v-2h1V7H1z',ink)+rect(4,6,8,8,cream)+rect(7,10,2,4,ink)+rect(3,4,10,2,sun)+rect(9,6,3,4,'#d39f77')+rect(4,8,2,1,'#d39f77');
 const spark=shape('M7 1h2v4h2v2h4v2h-4v2H9v4H7v-4H5V9H1V7h4V5h2z',sun)+rect(6,6,4,4,cream);
-function picture(a,seed){
+// The previous letter leaves a mark on each view of the next route.
+function landmark(letter){
+ let art='';
+ const lamp=(x,y)=>rect(x,y,3,5,ink)+rect(x+1,y+1,1,3,sun);
+ switch(letter){
+  case 1:case 2:{
+   const color=letter===1?mint:sun;
+   for(const x of letter===1?[39,78]:[78]){
+    art+=rect(x,23,16,2,ink)+rect(x+2,25,12,1,ink)+rect(x+1,23,14,1,color)+rect(x+3,19,1,4,ink)+rect(x+4,19,4,2,color);
+    for(let j=0;j<(letter===1?2:4);j++)art+=rect(x+5+j*2,21,1,2,j%2?cream:red)
+   }
+   break
+  }
+  case 3:case 4:
+   for(const x of [9,20,31,103,118]){
+    art+=rect(x,16,1,7,ink);
+    art+=letter===3?rect(x+1,16,4,3,red)+rect(x+1,16,1,3,sun):lamp(x-1,14)
+   }
+   break;
+  case 5:
+   for(const [x,y] of [[6,16],[18,11],[34,17],[103,14],[117,10]]){
+    art+=rect(x,y,1,22-y,mint)+rect(x-2,y,2,2,mint)+rect(x+1,y-2,3,2,mint)+rect(x,y-3,1,2,sun)
+   }
+   break;
+  case 6:case 7:
+   for(let i=0;i<6;i++)art+=lamp(69+i*5,22-i%2*2);
+   break;
+  case 8:art+=rect(78,24,18,1,cream)+rect(80,25,2,3,red)+rect(92,25,2,3,red)+rect(84,22,6,2,sun)+lamp(80,19)
+ }
+ return art
+}
+function picture(a,seed,letter=0){
  const rand=rng(724+seed),[sky,middle,front,water]=[
   ['#396c9d','#5da2af','#13495e','#277692'],['#655287','#b8798b','#403352','#59426d'],
   ['#172d46','#375361','#092536','#11435c'],['#241e50','#554488','#1e2858','#34346f']
@@ -646,7 +937,7 @@ function picture(a,seed){
  if(a===2)for(let i=0;i<28;i++)art+=rect(rand(128),0,3+rand(6),2+rand(8),front);
  for(let i=0;i<8;i++)art+=rect(mx+rand(7)-1,23+rand(8),rand(4)+1,1,sun);
  art+='<g transform="translate('+(45+rand(14))+' 11)"><g class="hz-bob">'+boat+'</g></g>';
- return svg(art,128,31,'hz-scene')
+ return svg(art+landmark(letter),128,31,'hz-scene')
 }
 const gemNames=['','Amber diamond','Blue drop','Pink square','Green triangle'];
 function gem(i){
@@ -658,7 +949,7 @@ function gem(i){
 }
 const quick=['Pick up every parcel and sail to the flag.','Place towers to cover all red invaders.','Clear groups of touching gems.','Turn each tile. Link all stars to the sun.'];
 const controls=[
- 'Sail one tile at a time. Take every parcel to the flag. Each move costs 1, or 2 if you enter an arrow against the current.',
+ 'Sail one tile at a time. Take every parcel to the flag. Move with an arrow for 1 sail. Enter it from any other direction for 2.',
  'Cover every red invader. Tap a number to place a tower. It reaches two tiles in each straight direction. Rocks block it. Tap again to remove.',
  'Tap groups of matching gems that touch along an edge. Clear them all. Gems fall down. Undo if you leave one alone.',
  'Tap a star to turn its lines clockwise. Connect every star to the central sun. Lit lines glow green.'
@@ -718,14 +1009,17 @@ function play(id){
   p.k===1?count(p.all,i=>isSet(p.enemies&~glow,i))+' invaders left':p.k===2?count(s.cells)+' gems':glow.length+' / '+p.all.length+' lit';
  const unit=['sails','towers','taps','turns'][p.k];
  const stuck=p.k===2&&!p.all.some(i=>pocket(p,s.cells,i).length>1);
- const assist=stuck||hint&&aim<0?'Undo or restart to free the remaining gems.':
-  hint?'Tap the gold border. Restart to try for gold.':
-  p.k===1?'Numbers count new targets. Gold for no hints.':'Gold for '+p.budget+' '+unit+' or fewer without hints.';
+ const blocked=stuck||hint&&aim<0;
+ const guide=blocked?'Undo or restart to free the gems.':hint?(
+  p.k===1&&s.towers.includes(aim)?'Remove the marked tower.':'Tap the gold border.'):
+  p.k===1&&s.cost===p.budget?'Move a tower by tapping it first.':
+  s.cost>p.budget?'Over gold target. Undo or finish for silver.':'Gold for '+p.budget+' '+unit+' or fewer without hints.';
+ const assist=guide+(hint&&!blocked?' Restart to try for gold.':p.k===1&&!hint?' Numbers count new targets.':'');
  return panel(trials[p.k],
-  '<div class="hz-trial"><div class="row"><b class="grow">'+status+'</b><b class="gold">'+s.cost+' / '+p.budget+' '+unit+'</b></div>'+
+  '<div class="hz-trial"><div class="row" aria-live="polite"><b class="grow">'+status+'</b><b class="gold">'+s.cost+' / '+p.budget+' '+unit+'</b></div>'+
   '<p class="hz-full">'+controls[p.k]+'</p><p class="hz-short">'+quick[p.k]+'</p><div class="hz-grid" style="--hz-n:'+p.n+'">'+p.all.map(i=>tile(p,s,i,glow,aim)).join('')+'</div>'+
   '<p class="hz-help hz-full" aria-live="polite">'+assist+'</p><p class="hz-short hz-help">'+
-  (stuck||hint&&aim<0?'Undo or restart to finish.':hint?'Tap the gold border.':'Gold for '+p.budget+' '+unit+' or fewer without hints.')+'</p></div>',1,
+  guide+'</p></div>',1,
   '<div class="hz-turns">'+action('how:'+id,'Rules','hz-short')+action('undo:'+id,'Undo','',!n&&'Take a turn first.')+action('reset:'+id,'Restart')+
   action('hint:'+id,hint?'Hints on':'Hint',hint?'on':'',hint&&'Restart for a fresh attempt without hints.')+
   jump(target(id),'Save & exit')+'</div>')
@@ -761,13 +1055,13 @@ function send(id,label='Plan battle',cls='wide primary'){
  return m?b('X:send:'+id,live?'Join party':label,2,cls):''
 }
 function support(){
- return '<h3>Strengthen your party</h3>'+note('Train a career and add runes to a weapon. Improve the foundry for attack and the lamplighters for defense.')+
-  '<div class="grid">'+jump('C:home','Career paths','',2)+jump('F:home','Homestead','',23)+jump('X:town','Townscape','',12)+nav('work','Charter hall','',false,13)+'</div>'
+ return '<h3>Strengthen your party</h3>'+note('Pick a class and fit runes in Heroes. Build up the town or spend crowns on permanent bonuses.')+
+  '<div class="grid">'+jump('C:home','Classes','',2)+jump('F:home','Willowbank','',23)+jump('X:town','Townscape','',12)+nav('work','Charter hall','',false,13)+'</div>'
 }
 function home(){
  const s=state(),a=arc()-2;
  return panel('Beyond Starfall',
-  picture(Math.min(Math.max(a,0),3),count(s.won))+
+  picture(Math.min(Math.max(a,0),3),count(s.won))+pill('Beyond Starfall')+
   (a<0?card('<b>The coast is only the beginning.</b>'+note('Defeat the dragon on Starfall Peak to receive a wet envelope with six stamps.')+jump('map','Return to the Sound','wide primary',1)):lead())+
   '<div class="hz-list">'+acts.map((entry,i)=>{
    const n=count(s.won.slice(i*6,i*6+6));
@@ -777,15 +1071,25 @@ function home(){
   '<h3>Other routes</h3><div class="hz-list">'+row('well','Ancient Well',s.floor+' / 100 floors saved · +1 HP every 10')+
   row('work','Charter hall',s.crowns+' crowns · '+goldCount()+' gold charts')+
   row('post','Night Post',count(sequence(24),activeStamp)+' / 24 stamps · '+s.mail.length+' equipped')+'</div>'+
-  support(),1,jump('X:home','World journal','wide',1))
+  support(),1)
+}
+function reply(a){
+ const letter=legacy(a);
+ if(!letter)return '';
+ const [story,perk]=letters[letter-1];
+ return '<div class="hz-letter">'+postage((a-1)*6+5)+'<div>'+pill('Mail from '+acts[a-1][1])+story+'<p>'+perk+' on this route.</p></div></div>'
+}
+function perks(a,choice){
+ const i=a*2+choice-1;
+ return '<p class="gold">Permanent · '+bonuses[i]+'</p><p>'+letters[i][1]+' in '+(a<3?acts[a+1][1]:'guild ascensions')+'.</p>'
 }
 function actBook(a){
  const s=state(),i=a*6;
- return panel(acts[a][1],picture(a,i)+card(pill('Act '+acts[a][0])+'<p>'+acts[a][2]+'</p>')+
+ return panel(acts[a][1],picture(a,i,legacy(a))+card(pill('Act '+acts[a][0])+'<p>'+acts[a][2]+'</p>')+reply(a)+
   '<div class="hz-list">'+sequence(6).map(k=>{
    const j=i+k,m=battle(100+j);
    return row('site:'+j,(k+1)+'. '+sites[j][0],s.won[j]?'Crossed · '+(s.gold[j]?'Gilded stamp':side(j)?'Stamp found':'Optional find remains'):
-    !available(j)?'Finish '+sites[j-1]?.[0]:m?'Defeat '+m.boss+' · '+tip(m):'Survey '+(grid(j)?1:0)+' / 2',!available(j)&&'Finish the previous chapter.')
+    !available(j)?'Finish '+sites[j-1]?.[0]:m?'Defeat '+m.boss+' · '+tip(m):'Surveys · '+count(s.medals.slice(100+j*3,102+j*3))+' / 2',!available(j)&&'Finish the previous chapter.')
   }).join('')+'</div>'+
   (s.won[i+5]?nav('end:'+a,s.ends[a]?'Read ending':'Choose the ending',s.ends[a]?'wide':'wide primary'):'')+
   (a===0?jump('G:sea','Visit the six partner ports','wide',1):''),
@@ -800,47 +1104,54 @@ function site(i){
  const s=state(),a=arcIndex(i),[name,boss,intro,find,outcome]=sites[i],m=battle(100+i),j=100+i*3;
  const won=!!s.won[i],newAct=i%6===0,done=i%6===5;
  const nextPage=done?'end:'+a:'site:'+(i+1);
- const port=i<6&&G.open(i);
- let body=picture(a,i)+pill(chapter(a)+' · '+(i%6+1)+' / 6');
- if(newAct&&!won)body+='<p>'+acts[a][2]+'</p>';
- body+=card('<p>'+(won?outcome:intro)+'</p>'+
-  (won?nav(nextPage,done?s.ends[a]?'Read ending':'Choose ending':'Next · '+sites[i+1][0],'wide primary'):
-  m?'<h3>'+boss+'</h3><p class="gold">'+tip(m)+'</p>'+note(m.tip)+send(100+i):
-  '<b>Complete both surveys to face '+boss+'.</b>'));
- if(!m)body+='<div class="hz-list">'+[0,1].map(n=>trialButton(j+n,surveyNames[a][n],!s.medals[j+n]&&(!n||s.medals[j]))).join('')+'</div>';
- body+='<h3>Optional find</h3>'+card((side(i)?'<p>'+find+'</p>':note('Unlock a delivery stamp by finding the lost letter and winning the crossing.'))+
+ const port=i<6&&G.open(i),focus=s.medals[j]?1:0;
+ const main=won?nav(nextPage,done?s.ends[a]?'Read ending':'Choose ending':'Next · '+sites[i+1][0],'wide primary'):
+  m?send(100+i,'Plan battle · '+boss):
+  '<div class="grid hz-surveys">'+[0,1].map(n=>trialButton(j+n,surveyNames[a][n],n===focus)).join('')+'</div>';
+ let body=picture(a,i,legacy(a))+pill(chapter(a)+' · '+(i%6+1)+' / 6');
+ if(won)body+=card('<p>'+outcome+'</p>');
+ else if(m)body+=card('<h3>'+boss+'</h3><p class="gold">'+tip(m)+'</p>'+note(m.tip)+
+  (m.letter?'<small class="hz-gift">Moss · '+letters[m.letter-1][1]+'</small>':'')+
+  (m.gift?'<small class="hz-gift">Found · '+gifts[m.gift]+'</small>':''));
+ else{
+  if(newAct)body+='<p>'+acts[a][2]+'</p>'+reply(a);
+  body+=card('<p>'+intro+'</p><b>Complete both surveys to face '+boss+'.</b>'+note(patterns[i]))
+ }
+ body+='<h3>Lost letter · Optional</h3>'+card((side(i)?'<p>'+find+'</p>':(won?'':'<p class="gold">'+gifts[finds[i]]+'</p>')+note('Find the letter and win this crossing for a delivery stamp. Hints are welcome.'))+
   trialButton(j+2,surveyNames[a][2])+(activeStamp(i)?'<p class="gold">'+(s.gold[i]?'Gilded stamp':'Stamp')+' · '+lootText(Object.fromEntries([letter(i)]))+' per victory when pinned</p>'+
   nav('post','Manage stamps','wide')+(s.gold[i]?'':note('Win the night crossing to double this stamp’s delivery. '+tip(battle(124+i)))+send(124+i,'Plan night crossing','wide good')):''));
  if(i<6)body+=note(linked(i)?'Restored port · Double deliveries from this stamp.':'Restore '+G.islands[i].name+' in the Islands to double this stamp’s deliveries.')+
   jump(port?'G:port:'+i:'G:sea',port?'Visit '+G.islands[i].name:'Partner ports','wide',1);
  body+=support();
- if(m)body+='<h3>Replay</h3><div class="hz-list">'+[0,1].map(n=>trialButton(j+n,surveyNames[a][n])).join('')+'</div>'+
+ if(m)body+='<h3>Replay</h3>'+note(intro)+'<div class="hz-list">'+[0,1].map(n=>trialButton(j+n,surveyNames[a][n])).join('')+'</div>'+
   (won?send(100+i,'Fight '+boss+' again','wide')+(s.gold[i]?send(124+i,'Night crossing','wide'):''):'');
- return panel(name,body,1,'<div class="grid">'+nav('act:'+a,'Chapters')+nav('home','All crossings')+'</div>')
+ return panel(name,'<div class="grid hz-chapters">'+nav('act:'+a,'Chapters')+nav('home','All crossings')+'</div>'+body,1,main)
 }
 function end(a){
  const s=state(),v=acts[a],choice=s.ends[a];
- return panel(v[1],picture(a,81+a)+pill('Act '+v[0]+' · Last letter')+'<p>'+v[3]+'</p>'+
-  (choice?card('<b>'+v[3+choice]+'</b><p>'+v[5+choice]+'</p><span class="gold">'+bonuses[a*2+choice-1]+'</span>')+
+ return panel(v[1],picture(a,81+a,choice?2*a+choice:legacy(a))+pill('Act '+v[0]+' · Last letter')+'<p>'+v[3]+'</p>'+
+  (choice?card('<b>'+v[3+choice]+'</b><p>'+v[5+choice]+'</p>'+perks(a,choice))+
    (a<3?nav('act:'+(a+1),'Next · '+acts[a+1][1],'wide primary'):nav('beyond','Beyond · Five guilds','wide primary'))+
    (a===3?note('The last letter has arrived. Your crew, your home and every chart stay with you. The five guilds have opened their doors.'):''):
-   '<h3>What would you tell Moss?</h3>'+note('Choose once. Both paths grant 10 crowns and open the next crossing. The bonus is permanent.')+
-   [1,2].map(k=>card('<p>'+v[5+k]+'</p><p class="gold">'+bonuses[a*2+k-1]+'</p>'+action('end:'+a+':'+k,v[3+k],'wide good'))).join('')),11,foot())
+   '<h3>What would you tell Moss?</h3>'+note('Choose once. Both paths grant 10 crowns. Moss will bring help on your next journey.')+
+   [1,2].map(k=>card('<p>'+v[5+k]+'</p>'+perks(a,k)+action('choose:'+a+':'+k,v[3+k],'wide good'))).join('')),11,foot())
 }
 function well(){
  const s=state(),id=s.floor,k=Math.min(Math.floor(id/5),19),[name,boss,story]=depths[k],fight=id%5===4;
- if(!S.flags.bell)return panel('Ancient Well',picture(2,6)+card('<b>The rope is missing.</b>'+note('Recover the ferry bell on Gull Beach to borrow a rope from the ferryman.')+jump('A:route:0','Gull Beach','wide primary')),22,jump('X:home','World journal','wide'));
- const m=battle(k);
- return panel('Ancient Well',picture(2,k)+pill('Floor '+Math.min(100,id+1)+' of 100 · +'+Math.floor(s.floor/10)+' HP earned')+
+ if(!S.flags.bell)return panel('Ancient Well',picture(2,6)+card(pill('Ancient Well')+'<b>The rope is missing.</b>'+note('Recover the ferry bell on Gull Beach to borrow a rope from the ferryman.')+jump('A:route:0','Gull Beach','wide primary')),22);
+ const m=battle(k),level=rank({power:wellPower[k]});
+ const bank=action('bank','Bank '+s.cache+' crowns','wide good');
+ const keeper=s.cache?'<div class="grid">'+bank+send(k,'Fight · Risk '+s.cache)+'</div>':send(k,'Face '+boss);
+ return panel('Ancient Well',picture(2,k)+pill('Ancient Well · Floor '+Math.min(100,id+1)+'/100 · +'+Math.floor(s.floor/10)+' HP')+
   '<h3>'+name+'</h3>'+bar(id,100)+
   (id===100?card('<b>All 100 floors cleared</b><p>Wishes still come down the well. Now you know where to send the answers.</p>'):
-   card('<p>'+story+'</p>'+(fight?'<h3>'+boss+'</h3><p class="gold">'+tip(m)+'</p>'+note(m.tip)+send(k,'Face the keeper'):
-    trialButton(id,'Descend · Floor '+(id+1),true))))+
-  (s.cache?card('<b>'+s.cache+' crowns at risk</b>'+note(fight?'Win to double your haul. Lose and it goes to the keeper.':'Leave them in the haul to add '+Math.min(s.streak+1,4)+' next floor. Bank now to keep them safe and restart at +1.')+action('bank','Bank '+s.cache+' crowns','wide good')):'')+
+   card(fight?'<h3>'+boss+'</h3><p class="gold">'+tip(m)+'</p>'+note(m.tip)+'<p>'+story+'</p>':
+    '<p>'+story+'</p>'+note('Floor '+(k*5+5)+' · '+boss+' · Suggested Lv '+level+'. '+keeperTip(k))))+
+  (s.cache?card('<b>'+s.cache+' crowns at risk</b>'+note(fight?'Win for '+(2*s.cache)+' crowns. Lose and keep '+Math.floor(s.cache*s.build[3]/5)+'. The floor is always saved.':'Leave them in the haul to add '+Math.min(s.streak+1,4)+' next floor. Bank now to keep them safe and restart at +1.')+(fight?'':bank)):'')+
   note('Each floor saves. Every fifth floor has a keeper. Every ten, all heroes gain 1 HP permanently. Beat the keeper with a haul to double it.')+
   nav('work','Spend crowns · '+s.crowns,'wide',false,13)+
   (id?'<h3>Return to a floor</h3><div class="hz-list">'+depths.map(([n],j)=>j*5>=id?'':row('deep:'+j,(j*5+1)+'–'+(j*5+5)+' · '+n,count(s.medals.slice(j*5,j*5+4),x=>x===2)+' / 4 gold')).reverse().join('')+'</div>':''),
-  22,jump('X:home','World journal','wide',1))
+  22,id===100?'':fight?keeper:trialButton(id,'Descend · Floor '+(id+1),true))
 }
 function deep(j){
  const id=j*5,s=state();
@@ -880,7 +1191,7 @@ function post(){
 }
 function beyond(){
  const s=state(),mastered=count(s.ranks,x=>x>=12);
- return panel('Beyond',picture(3,100)+card(pill(mastered+' / 5 guild crests')+
+ return panel('Beyond',picture(3,100,legacy(4))+reply(4)+card(pill(mastered+' / 5 guild crests')+
   '<h3>'+(mastered===5?'The Last Post':'Five ways home')+'</h3>'+
   (mastered===5?'<p>Five crests fly above a kitchen table with one extra chair. Your name is on the place card. Beside it lies a blank sheet of paper and a new pen.</p>':'')+
   note('Pick any guild. Solve its trial, then win the voyage to ascend. Keep all your heroes and buildings. Ranks 4, 8 and 12 grant permanent bonuses. At 12 the guild flies its crest. Later ranks pay crowns and trade XP.'))+
@@ -904,5 +1215,5 @@ function view(){
  if(k==='beyond'&&arc()===6)return beyond();
  return home()
 }
-return {view,act,migrate,validate,finish,battle,boost,arc,next}
+return {view,act,migrate,validate,finish,battle,boost,arc,next,training,pack,foe,intent,reward,tell,findHelp}
 })();

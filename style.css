@@ -257,9 +257,31 @@ button.next{width:100%;justify-content:flex-start;text-align:left;gap:9px;min-he
 .g-goals{display:grid;gap:6px}.g-goals button{text-align:left;gap:9px}.g-goals .meter{margin-top:6px;display:block}
 .a-roster{margin-top:8px}
 /* Keep the lowest buildings above the next step on short screens. */
-@container (max-height:520px){#harbor .anch{top:calc(39px + (100% - 100px)*var(--y))!important}}
-@container (max-height:350px){#harbor .anch{top:calc(34px + (100% - 92px)*var(--y))!important}#harbor>.next{min-height:46px;bottom:2px}}
+#harbor .ribbon .place{min-height:44px}
+@container (max-height:600px){#harbor .anch{top:calc(39px + (100% - 104px)*var(--y))!important}}
+/* In landscape the same lots occupy three rows between the ribbon and the route card. */
+@container (max-height:390px){
+ #harbor .anch{top:calc(69px + (100% - 167px)*var(--tier)/2)!important}
+ #harbor .pin{width:44px;height:44px}
+ #harbor .pin span{padding-inline:3px}
+ #harbor .pin .dot{top:5px;right:0;width:11px;height:11px}
+ #harbor .next{min-height:46px;bottom:2px;padding-block:4px}
+}
 @media(max-width:370px){.rooms button{font-size:12px;padding:4px 3px}}
 details.card>summary{min-height:44px;display:flex;align-items:center;font-weight:800}
 /* Notes keep clear of whatever sits in the top strip of each kind of page. */
 .at-town #toast{right:50px}.at-hero #toast{right:100px}.at-map #toast{top:50px;left:8px}
+/* Keep the whole chart below its navigation, including short phones. */
+.mapPane{height:100%;display:flex;flex-direction:column}
+.mapPane .worldMap{min-height:0;flex:auto}
+.rooms button,details>summary{min-height:44px;min-width:44px}
+details>summary{align-content:center;cursor:pointer}
+@container (max-width:430px) and (min-height:290px){
+ .rooms.many{flex-wrap:wrap}
+ .rooms.many button{flex:1 0 24%}
+}
+@container (max-height:289px){
+ .rooms.many button{padding:4px 2px;font-size:12px}
+}
+.worldMap .pin.goal span{color:#22203a;background:#ffda75}
+.worldMap .pin.goal .tile{background:#ffd569;outline:2px solid #ffeec9}

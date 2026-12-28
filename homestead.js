@@ -65,7 +65,7 @@ const Homestead=(()=>{
  const path=(d,c)=>'<path d="'+d+'" fill="'+c+'"/>';
  const svg=(x,w,h,cl='')=>'<svg class="'+cl+'" aria-hidden="true" viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges">'+x+'</svg>';
  const mirror=x=>x+'<g transform="translate(20 0) scale(-1 1)">'+x+'</g>';
- function sprite(i,t=f().kin[i],size=54){
+ function sprite(i,t=f().kin[i],size=54,asleep=false){
   const n=family(i),[shade,body,light,accent]=pigments[color(i)],ink='#15203c',e=ears[n];
   const wing='M5 15H2V13H1V10H0V8H2V9H4V10H6Z';
   let art=rect(4,18,12,1,'#14243a66');
@@ -79,7 +79,7 @@ const Homestead=(()=>{
   art+=path('M4 9H5V7H7V6H13V7H15V9H16V13H14V15H6V13H4Z',body);
   art+=rect(7,13,6,3,light)+rect(8,12,4,1,light)+rect(9,12,2,1,ink);
   const mask=[2,3,6,10].includes(n);
-  art+=mirror((mask?rect(5,9,4,4,light):'')+rect(6,10,2,3,ink)+rect(6,10,1,1,'white')+rect(5,13,2,1,accent));
+  art+=mirror((mask?rect(5,9,4,4,light):'')+(asleep?rect(5,11,3,1,ink):rect(6,10,2,3,ink)+rect(6,10,1,1,'white'))+rect(5,13,2,1,accent));
   if([0,2,3,11].includes(n))art+=rect(9,12,2,2,'#ffad48');
   if(n===1)art+=mirror(rect(5,3,1,4,accent))+rect(9,13,2,2,'white')+rect(9,12,2,1,'#ed9293');
   if(n===3)art+=mirror(rect(5,8,4,1,shade)+rect(5,9,1,3,light));
@@ -124,10 +124,19 @@ const Homestead=(()=>{
   const ribbon=count()===240?'<div class="hs-award">★ Keeper of all 240</div>':'';
   return '<div class="hs-vista">'+svg(s,144,47)+sprite(Math.max(0,f().pet))+ribbon+'</div>'
  }
+ const newcomers=new WeakMap();
  const owned=()=>times(48,i=>i).filter(i=>f().kin[i]),count=()=>sum(f().kin);
  function discover(i){
-  if(!f().kin[i]){f().kin[i]=1;return true}
+  if(!f().kin[i]){f().kin[i]=1;newcomers.set(f(),{day:S.day,i});return true}
   return false
+ }
+ // A working companion cannot simultaneously turn up at the inn.
+ function visitor(){
+  const g=f(),free=owned().filter(i=>!busy(i)&&!S.a.list.some(p=>p&&!p.done&&p.familiar?.i===i));
+  const found=newcomers.get(g);
+  if(found?.day===S.day&&free.includes(found.i))return found.i;
+  if(free.includes(g.pet))return g.pet;
+  return free.length?free[(S.day-1)%free.length]:-1
  }
  const fruits=['grain','herb','nectar','silk'];
 
@@ -224,10 +233,10 @@ const Homestead=(()=>{
   const txt=[combat+' for both parties.','Finds missing colors of a local family. Brings feed if all are home.','Gathers '+label(q[2],forage(t))+' after each win.'];
   return box(row(sprite(i,t,90)+'<div>'+title(name(i))+note(stages[t-1]+' · '+skills[q[1]]+' specialist')+'<i>'+q[3]+'</i></div>')+
    '<div class="hs-line">'+times(5,j=>'<div class="'+(j<t?'':'hs-shadow')+'">'+sprite(i,j+1,48)+'</div>').join('')+'</div>')+
-   title('Travel role · next expedition')+txt.map((x,j)=>cmd('travel:'+i+':'+j,'<b>'+['Fight','Scout','Forage'][j]+'</b> · '+x,'entry'+(active&&g.role===j?' on':''),busy(i)?'Collect this worker’s project first.':'')).join('')+
+   title('Travel role · next expedition')+note('Pick a role to bring '+name(i)+'. You can switch freely.')+txt.map((x,j)=>cmd('travel:'+i+':'+j,'<b>'+['Fight','Scout','Forage'][j]+'</b> · '+x,'entry'+(active&&g.role===j?' on':''),busy(i)?'Collect this worker’s project first.':'')).join('')+
    (active?cmd('stay','Stay home','wide'):'')+
    (t<5?box(title('Grow into '+stages[t])+'Bond '+g.bonds[i]+' / '+growth(i)+bar(g.bonds[i],growth(i))+note('Wins and completed work build bond. Give 1 feed for 2 bond. Evolution also costs '+list(evolve(i))+'.')+
-   '<div class="grid">'+cmd('feed:'+i,'Give 1 · '+g.feed+' feed','',need({feed:1}))+cmd('evolve:'+i,'Evolve','primary',care(i))+'</div>'+
+   '<div class="grid">'+cmd('feed:'+i,'Give 1 feed · '+g.feed+' in pantry','',need({feed:1}))+cmd('evolve:'+i,'Evolve','primary',care(i))+'</div>'+
     (help>1?cmd('full:'+i,'Fill bond · '+help+' feed','wide mini',need({feed:help})):'')+note('In the pantry · '+Object.keys(evolve(i)).map(k=>label(k,g[k])).join(', '))):note('Fully grown.'))+
    '<div class="grid">'+link('kitchen','Make supplies',24)+link('ranch','Ranch')+'</div>'
  }
@@ -278,7 +287,7 @@ const Homestead=(()=>{
   const wet=flow(w.tiles);
   return title('Spring → garden · '+wet.length+' / 9')+note('Tap to turn a channel clockwise. Bring water in from the left at the top. Fill every channel and drain to the right at the bottom.')+
    '<div class="hs-board hs-canal">'+w.tiles.map((m,i)=>cmd('pipe:'+i,pipe(m,wet.includes(i)),wet.includes(i)?'hs-flow':'','','Turn channel '+(i+1)+' · '+(wet.includes(i)?'wet':'dry'))).join('')+'</div>'+
-   box(row('<span class="grow">'+w.moves+' turns · '+(w.help||w.moves>14?'Full harvest':'Nectar bonus ≤ 14')+'</span>'+cmd('assist','Fit one channel')))+
+   box(row('<span class="grow">'+w.moves+' turns · '+(w.help||w.moves>14?'Full harvest':'Nectar bonus ≤ 14')+'</span>'+cmd('assist',w.help||w.moves>14?'Fit a channel':'Fit one · skip bonus','mini')))+
    link('farm','Return to garden',-1,'wide')
  }
  function irrigate(i,help){
@@ -340,11 +349,12 @@ const Homestead=(()=>{
   return row('<strong class="grow">'+sky()+' · '+sum(g.plants)+' harvests</strong>'+link('seeds','Seed book',-1,'mini'))+
    '<div class="hs-beds">'+times(plots(),n=>{
     const q=g.beds[n];
-    return cmd('bed:'+n,q?sprout(q.seed,!q.left)+'<b>'+crops[q.seed][0]+'</b><span data-bed="'+n+'">'+(q.left?display(q.left):'Harvest')+'</span>':'+ Plant<br>'+k[0],'vertical mini '+(!q?'hs-empty':q.left?'':'hs-ripe'),q?.left?'Let it grow or open the sluice.':'')
+    return cmd('bed:'+n,q?sprout(q.seed,!q.left)+'<b>'+crops[q.seed][0]+'</b><span data-bed="'+n+'">'+(q.left?display(q.left):'Harvest')+'</span>':'+ Plant<br>'+k[0],'vertical mini '+(!q?'hs-empty':q.left?'':'hs-ripe'),q?.left?'Let it grow or tap Water now.':'')
    }).join('')+'</div>'+
    '<div class="grid">'+cmd('plant','Fill beds','',g.beds.slice(0,plots()).every(Boolean)?'Harvest to make room.':'')+
    (r?cmd('gather','Harvest '+r,'primary'):cmd('water','Water now',growing?'primary':'',growing?'':'Plant a crop first.'))+'</div>'+
-   note(growing?'Water by hand to ripen everything now, or come back later.':'Pick a seed below. Seeds are free. New beds open every 12 harvests or 4 inn upgrades.')+
+   (sum(g.plants)&&!g.recipes[0]&&!g.bench&&g.pet<0&&!need(recipeCost(0))?b('tab:F:kitchen','Bake feed · '+list(recipeCost(0)),24,'wide good'):'')+
+   note(growing?'Seeds are free. Water now to solve a pipe puzzle and ripen your crops, or wait.':'Pick a seed below. Seeds are free. New beds open every 12 harvests or 4 inn upgrades.')+
    '<div class="hs-list">'+crops.map(([c,k,col],n)=>seedOpen(n)?cmd('seed:'+n,'<b style="color:'+col+'">'+c+'</b>'+k+(n%4===season()?' +1':''),'vertical mini'+(n===i?' on':'')):'').join('')+'</div>'+
    note(k[0]+' · '+(2+div(i,4)+(i%4===season()?1:0)+(g.exhibits>=5?1:0)+(g.fest[0]?1:0))+' '+k[1]+(i>=8?' and amber':'')+'. Plant next to '+fruits[(i+1)%4]+' for one extra '+k[1]+'.')+
    stock('grain herb nectar silk')+'<div class="grid">'+link('kitchen','Make supplies',24)+link('work','Hire help',2)+'</div>'
@@ -417,14 +427,14 @@ const Homestead=(()=>{
   const heading=title(strata[Math.min(5,div(g.depth,10))]+' · Floor '+(g.depth+1));
   const rules=note('Tap a neighboring tile to move. Collect both gold seals and reach the ladder before your pick wears out. You keep everything you dig, even if you reset.');
   const key='<div class="hs-key">'+geology.slice(1).map((n,i)=>'<span>'+rock(i+1)+' '+({'Fuel':'+3 swings','Stone':'2 swings','Steam vent':'Needs oil'}[n]||n)+'</span>').join('')+'</div>';
-  if(!m)return heading+rules+cmd('enter','Enter mine','wide primary')+key+stock('ore crystal fossil amber oil')+'<div class="grid">'+link('dig','Restore relics')+link('kitchen','Refine ore')+'</div>';
-  return heading+row('<span class="grow">'+m.fuel+' swings · '+m.seals+' / 2 seals</span>'+cmd('oil','Oil · '+g.oil,'mini'+(m.tools?' on':''),need({oil:1})))+
+  if(!m)return heading+rules+cmd('enter','Enter mine','wide primary')+key+stock('ore crystal fossil amber oil')+'<div class="grid">'+link('dig','Restore relics')+link('kitchen:1','Make oil')+'</div>';
+  return heading+row('<span class="grow">'+m.fuel+' swings · '+m.seals+' / 2 seals</span>'+cmd('oil',(m.tools?'Oil on · ':'Oil off · ')+g.oil,'mini'+(m.tools?' on':''),need({oil:1})))+
    '<div class="hs-board hs-mine">'+m.map.map((v,i)=>{
     const me=m.at===i,near=nearby(m.at,5).includes(i);
-    const why=!near?'Move one square at a time.':v===4&&!(m.tools&&g.oil)?'Craft oil, then tap Oil to cross steam.':v===8&&m.seals<2?'Collect both seals.':m.fuel<(v===5?2:1)?'Reset this floor to refill your pick.':'';
+    const why=!near?'Move one square at a time.':v===4&&!(m.tools&&g.oil)?'Make cave oil in the still. Turn Oil on to cross steam.':v===8&&m.seals<2?'Collect both seals.':m.fuel<(v===5?2:1)?'Reset this floor to refill your pick.':'';
     return cmd('dig:'+i,me?sprite(Math.max(0,g.pet),undefined,38):rock(v),me?'hs-here':near?'hs-near':'',why,(me?'You':geology[v])+' · row '+(1+div(i,5))+' column '+(1+i%5))
    }).join('')+'</div>'+
-   box(row('<span class="grow">Kept · '+(list(m.bag)||'Nothing yet')+'</span>'+cmd('enter','Reset floor','mini')))+rules+key+
+   box(row('<span class="grow">Kept · '+(list(m.bag)||'Nothing yet')+'</span>'+cmd('enter','Restart floor','mini')))+rules+key+
    '<div class="grid">'+link('dig','Restore relics')+link('kitchen:1','Make oil')+'</div>'
  }
 
@@ -537,6 +547,7 @@ const Homestead=(()=>{
   add(payout);g.recipes[i]++;g.bench=null;
   gain(recipes[i][1],perfect?7:3);stamp(perfect?3:1);win((perfect?'Perfect · ':'Made · ')+list(payout)+(g.recipes[i]===12?' · Recipe mastered!':''))
  }
+ const price=(cost,missing)=>'<p>Costs '+list(cost)+(missing?'<br><span class="gold">'+missing+'</span>':'')+'</p>';
  function kitchen(j){
   const g=f(),q=g.bench;
   if(q){
@@ -544,18 +555,19 @@ const Homestead=(()=>{
    return title(n+' · '+skills[k])+note('Reach exactly '+q.target+'° in '+q.left+' moves for '+list(reward(q.i,true))+'. A normal batch still earns '+list(reward(q.i,false))+'.')+
     '<div class="hs-pot"><div class="hs-flame">'+ico(24,60)+'</div><strong>'+q.heat+'° → '+q.target+'°</strong></div>'+
     '<div class="hs-list">'+q.steps.map((v,i)=>cmd('heat:'+i,(['Stir','Stoke','Cool'][i])+'<b>'+(v>0?'+':'')+v+'°</b>','vertical')).join('')+'</div>'+
-    note('You may repeat a move. Cooling below zero is safe.')+cmd('settle','Finish normal batch','wide')
+    note('You can repeat moves and cool below zero. Your ingredients are already paid for.')+cmd('settle','Finish normal batch','wide')
   }
   if(!inRange(j,3))j=0;
   const k=recipes[4*j][1];
-  return '<div class="hs-list">'+stations.map((s,i)=>link('kitchen:'+i,s,-1,i===j?'on':'')).join('')+'</div>'+
+  return (j===0&&g.recipes[0]&&g.feed&&!busy(0)&&g.pet<0&&!g.bonds[0]?link('pet:0','Visit Moss Pipfin · '+g.feed+' feed',-1,'wide good'):'')+
+   '<div class="hs-list">'+stations.map((s,i)=>b('tab:F:kitchen:'+i,s,-1,i===j?'on':'')).join('')+'</div>'+
    note(skills[k]+' '+rank(k)+' · '+(rank(k)>=7||P.perk(trades[k],4)?'Ingredient discount active.':'Reach rank 7 to save one ingredient.')+' Play for a bonus or make a quick batch. Master after 12 batches.')+
    stock(['grain herb nectar fish','herb crystal nectar silk fossil','crystal silk amber ore oil wood'][j])+
    times(4,n=>{
     const i=4*j+n,[name,,,out,why]=recipes[i],cost=recipeCost(i),lock=need(cost);
     return box(row('<b class="grow">'+name+'</b><span class="gold">'+list(reward(i,false))+'</span>')+
      note(why+' '+(g.recipes[i]<12?g.recipes[i]+' / 12':'✓ Mastered'))+
-     '<p>'+list(cost)+'</p><div class="grid">'+cmd('cook:'+i,'Play','good',lock)+cmd('quick:'+i,'Quick batch','',lock)+'</div>'+
+     price(cost,lock)+'<div class="grid">'+cmd('cook:'+i,'Play for bonus','good',lock)+cmd('quick:'+i,'Quick batch','',lock)+'</div>'+
      (g.recipes[i]>=12?cmd('batch:'+i,'Make 5 · '+list(batchCost(i)),'wide mini',need(batchCost(i))):''))
    }).join('')+'<div class="grid">'+link('farm','Grow crops')+link('mine','Mine')+link('ranch','Ranch')+b('go:P:home','Professions')+'</div>'
  }
@@ -725,30 +737,48 @@ const Homestead=(()=>{
   if(r)return r===1?'A crop is ready':r+' crops ready';
   return sky()+' · '+count()+' / 240 forms'
  }
+ // A first crop gives you feed, a friend and a reason to leave the farm.
+ // Returning keepers see a saved activity or an earned reward instead.
+ function welcome(){
+  const g=f(),pick=(i,t,desc,to,label)=>box(row(sprite(i,undefined,44)+'<div class="grow"><b>'+t+'</b>'+note(desc)+'</div>'+link(to,label,-1,'mini good')));
+  if(g.egg)return link('ranch','Hatch a lantern egg',-1,'wide good');
+  if(g.bench)return link('kitchen','Finish '+recipes[g.bench.i][0],24,'wide good');
+  if(g.crew.some(w=>w.done))return link('work','Collect crew deliveries',2,'wide good');
+  if(!sum(g.plants)&&readyBeds())return pick(0,'Your first harvest','Pick ripe oats to make feed for Moss Pipfin.','farm','Garden');
+  if(!g.recipes[0]&&!need(recipeCost(0))&&g.pet<0)return pick(0,'Bake Nest crumble','Turn grain into feed at the workshop.','kitchen','Bake');
+  if(g.pet<0&&!busy(0))return pick(0,'Meet Moss Pipfin','Feed your friend and pick a role for the next trip.','pet:0','Meet');
+  if(g.pet>=0){
+   const i=g.pet,t=g.kin[i];
+   return pick(i,name(i)+' · '+['Fight','Scout','Forage'][g.role],t===5?'Fully grown':care(i)?'Bond '+g.bonds[i]+' / '+growth(i):'Ready to evolve','pet:'+i,'Visit')
+  }
+  return ''
+ }
  function home(){
   const g=f();
-  return vista()+row(title(sky()+' · Willowbank')+'<span class="grow"></span>'+link('calendar',claimable()?'Claim ribbon':'Day '+S.day,-1,claimable()?'mini good':'mini'))+
-   (g.egg?link('ranch','Hatch lantern egg',-1,'wide good'):count()===1&&g.pet<0&&!busy(0)?
-    box(row(sprite(0)+'<div class="grow"><b>Meet Moss Pipfin</b>'+note('Take a friend into battle or put it to work.')+'</div>'+link('pet:0','Meet',-1,'mini good'))):'')+
+  return vista()+row(title(sky()+' · Day '+S.day)+'<span class="grow"></span>'+link('journal',count()+' / 240 forms',-1,'mini'))+
+   welcome()+
    '<div class="grid hs-rooms">'+[
-    ['farm','Garden',18,readyBeds()?readyBeds()+' ready to pick':plots()+' beds'],
-    ['ranch','Ranch',4,count()+' / 240 forms'],
-    ['mine','Mine',17,'Floor '+(g.depth+1)],
-    ['kitchen','Workshop',24,sum(g.recipes)+' batches'],
     ['dig','Museum',1,g.exhibits+' / 20 relics'],
     ['work','Crews',2,g.crew.some(w=>w.done)?'Collect shifts':g.crew.length+' / '+capacity()+' at work'],
     ['neighbors','Neighbors',8,sum(g.favors)+' / 40 favors'],
-    ['calendar','Festivals',23,sum(g.fest)+' / 20 ribbons']
+    ['calendar','Festivals',23,claimable()?'Claim ribbon':sum(g.fest)+' / 20 ribbons']
    ].map(([a,n,ic,txt])=>link(a,'<span><strong>'+n+'</strong><small>'+txt+'</small></span>',ic)).join('')+'</div>'+
-   title('Pantry')+stock(supplies.join(' '))+note('Garden crops become feed. Mine for crystals, fossils and amber. Craft tonics and prisms to breed and evolve companions.')+
-   '<div class="grid">'+b('go:P:home','Professions',6)+b('go:X:home','World journal',1)+b('go:C:home','Career paths',2)+b('go:H:home','Beyond Starfall',1)+'</div>'
+   '<details class="card"><summary>Pantry · supplies and uses</summary>'+
+   note('Garden · Grow ingredients for the workshop.')+stock('grain herb nectar silk')+
+   note('Mine · Restore relics at the museum or craft supplies.')+stock('crystal fossil amber')+
+   note('Workshop · Bake feed in the kitchen. Make tonic for breeding, ink for evolution and oil for steam vents at the still. Cast prisms in the kiln for breeding and evolution.')+
+   stock('feed tonic ink oil prism')+'</details>'
  }
  const rooms={home:['Willowbank',home],ranch:['Ranch',ranch],farm:['Garden',garden],mine:['Mine',quarry],pet:['Companion',pet],breed:['Nursery',nursery],seeds:['Seed book',seeds],canal:['Mill stream',canal],kitchen:['Workshop',kitchen],dig:['Museum',museum],work:['Work crews',work],hire:['Contracts',hire],neighbors:['Neighbors',favors],calendar:['Festivals',calendar],parade:['Parade',parade],journal:['Collection',journal]};
  function view(){
   const [,a,n]=page.split(':'),i=Number(n);
   const [heading,body]=Object.hasOwn(rooms,a)&&(!['pet','hire'].includes(a)||inRange(i,48)&&f().kin[i])?rooms[a]:rooms.home;
-  const foot=a==='home'?'':'<div class="hs-nav">'+[['home','Home'],['farm','Grow'],['mine','Mine'],['kitchen','Make'],['ranch','Ranch']].map(([key,n])=>link(key,n,-1,'mini'+(a===key?' on':''))).join('')+'</div>';
-  return panel(a==='home'?heading:'Willowbank · '+heading,'<div class="hs">'+body(i)+'</div>',-1,foot)
+  const tabs=[['home','Farm','calendar parade work hire neighbors journal'],['farm','Garden','canal seeds'],['mine','Mine','dig'],['kitchen','Workshop',''],['ranch','Ranch','pet breed']];
+  const attention={farm:readyBeds()&&a!=='farm',kitchen:f().bench&&a!=='kitchen',ranch:f().egg&&a!=='ranch'};
+  const nav='<nav class="rooms hs-nav" aria-label="Willowbank">'+tabs.map(([key,n,group])=>
+   b('tab:F:'+key,n+(attention[key]?Places.dot:''),-1,key===a||group.split(' ').includes(a)?'on':'')).join('')+'</nav>';
+  return '<section class="panel">'+head(a==='home'?heading:'Willowbank · '+heading)+nav+
+   '<div class="scroll"><div class="hs'+(S.reduce?' hs-still':'')+'">'+body(i)+'</div></div></section>'
  }
  function act(action){
   const [,a,x,y]=action.split(':'),i=Number(x),j=Number(y),g=f();
@@ -778,7 +808,7 @@ const Homestead=(()=>{
     }break;
    case 'settle':if(g.bench)serve(g.bench.i,false);break;
    case 'egg':if(g.egg>0&&inRange(i,4)&&discover(36+i)){g.egg--;win(name(36+i)+' hatched!')}break;
-   case 'travel':if(g.kin[i]&&!busy(i)&&inRange(j,3)){g.pet=i;g.role=j;toast(name(i)+' will join the next trip.')}break;
+   case 'travel':if(g.kin[i]&&!busy(i)&&inRange(j,3)){g.pet=i;g.role=j;newcomers.delete(g);toast(name(i)+' will join the next trip.')}break;
    case 'stay':g.pet=-1;break;
    case 'parent':if(g.kin[j]&&inRange(i,2)){g[i?'dam':'sire']=j;if(g.sire===g.dam)g.dam=-1}break;
    case 'shift':g.prismatic=!g.prismatic;break;
@@ -808,7 +838,12 @@ const Homestead=(()=>{
   render();save()
  }
  let day=0,elapsed=0;
- function mounted(){day=S.day}
+ function mounted(){
+  day=S.day;
+  // Farm is the front door. Returning to it from a workshop or pet card
+  // should leave the next Back press pointing out of Willowbank.
+  while(trail.at(-1)===page||page==='F:home'&&trail.at(-1)?.startsWith('F:'))trail.pop()
+ }
  function advance(seconds){
   const g=f(),dt=seconds*(S.weather==='Rain'||S.weather==='Storm'?1.5:1);let refreshed=false;
   for(const q of g.beds)if(q?.left){q.left=Math.max(0,q.left-dt);if(!q.left)refreshed=true}
@@ -871,5 +906,5 @@ const Homestead=(()=>{
    const v=p?.familiar;if(v!=null)ok(obj(v)&&exists(v.i)&&uint(v.role,2)&&uint(v.t,5))
   }
  }
- return {migrate,validate,act,view,mounted,tick,offline,egg,sky,news,companion,boost,finish}
+ return {migrate,validate,act,view,mounted,tick,offline,egg,sky,news,companion,boost,finish,sprite,name,visitor}
 })();

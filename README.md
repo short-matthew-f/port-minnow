@@ -13,7 +13,7 @@ The tide is late and your first recruit has borrowed your shield. Teach Pip to f
 - Tap a party portrait to check on a fight, then tap it again to go back. The house always takes you home. The arrow at the top left goes back to the exact spot you left. A × closes or removes something. Icons show their names. Tap Aa in town if you prefer pictures alone.
 - You keep XP and loot after a defeat. Restore the smithy and practice yard with the hammer. Your first pier, market or watchtower is free. You can sample all three before spending the grant.
 - Tap the goal at the top for **Quest & updates**. You can check the story, answer a waiting crew or return to a task. The report stays available when you leave a fight. Open it from a party portrait or tap **Mark report read**. An exclamation mark on a party signals a decision or report.
-- **Guild → Log** records all activity. Its numbered badge counts new highlights. Open an individual highlight or choose **Mark news read** in the quest panel to clear it there. Use Settings to change the two shortcuts beside your parties.
+- **Guild → Log** records all activity. A dot marks new decisions. The Log count groups updates that lead to the same room. Open an individual highlight or choose **Mark news read** in the quest panel to clear it there. Use Settings to change the two shortcuts beside your parties.
 - Tap a dimmed action to see its requirements. A hero can change equipment once they return home. For a manual fight, tap **Run info** to recall the crew or use a potion.
 - Rescue Tansy on the cliffs at Gull Beach. Go to **Heroes → Tansy → Tactics → Preview Ambush rule**. Review or edit her sample, then add it before Always. It checks the first round of waves 6 through 9.
 - The first bell brings back the ferry. The next crossing can be made four ways. Each one has its own rewards. You only need one.
@@ -26,14 +26,21 @@ Set **Camp** in a party’s orders before departure. **Ask me** waits at the for
 
 Go to **Map → Briar Wood → Cider Vale** after the crossing. For an older guild, open any bell destination on the map to play the new chapters. Destinations you have already attempted stay open.
 
-- **Choose a road.** Each of the nine chapters opens with a story, offers two roads in either order and ends with a keeper. Clear three chapters before taking on each of the three bell bosses. A local guide of the indicated class gives everyone 5 extra HP. From a victory report, Plan lets you review the next trip. Depart repeats your crew and orders there if your supplies are ready.
-- **Choose a banner.** Each keeper unlocks one. Equip one per party in the plan. Collect local thread to weave it twice, for 14 and 32 thread. Full trips earn 2, starts at camp earn 1, and each first win adds 1. On the middle roads, the optional favor adds another thread when you start at wave 1. The first four wins plus both favors can pay for your first upgrade.
+- **Choose a road.** Each of the nine chapters has an opening, two routes to choose from and a keeper. Clear either middle route. One makes blocks open a counterattack and one makes them heal the crew. Come back for the other to bring both effects. Clear three chapters before taking on each of the three bell bosses. A local guide of the indicated class gives everyone 5 extra HP. From a victory report, Plan lets you review the next trip. Depart repeats your crew and orders there if your supplies are ready.
+- **Choose a banner.** Each keeper unlocks one. Both crews equip the first banner when they earn it. Change it in the party plan. Collect local thread to weave it twice, for 14 and 32 thread. Full trips earn 2, starts at camp earn 1, and each first win adds 1. On the middle roads, the optional favor adds another thread when you start at wave 1. The first four wins plus both favors can pay for your first upgrade.
 - **Take another shot.** Tempest and Midnight open one road at a time. Their enemies change tactics. They pay 1 and 2 additional thread per win respectively. Win every Tempest road in a chapter to add 4 max HP to all parties. The same feat on Midnight adds 1 attack. Bonuses apply when a crew leaves.
-- **Check your potions.** New crews allow up to two per trip. Pick Off, 1, 2 or 3 in party orders. Auto uses them below 30% HP when a hero has no custom potion rule and isn't guarding. The no-potions challenge and offline travel never spend potions. Existing limits stay as saved. Buy a refill in the plan or ten at once in the Bag.
+- **Check your potions.** New crews allow up to two per trip. Pick Off, 1, 2 or 3 in party orders. Auto uses them below 30% HP when a hero has no custom potion rule and isn't guarding. The no-potions challenge and offline travel never spend potions. Existing limits stay as saved. Refill beside Depart or buy ten at once in the Bag. If the crew runs out, you can still choose Go without.
 - **Learn from a loss.** Your report shows the final hit, remaining enemy health, supplies and rewards. If a tested rule saves someone on the last round, you can teach it and undo it. Retry from camp starts at wave 6 with everyone restored where that checkpoint is available. A full attempt earns more XP and loot.
 - **Try a matching set.** On a report or item page choose Compare & equip. Preview the full stat change including lost bonuses. Matching equipment, locked pieces and designated heirlooms stay on the hero. Replaced pieces go back to the Bag.
 
 **Nightfall** interrupts your first Sky Dragon fight when the dragon reaches half health. Choose one of three bells. Crews that reached Starfall before this update can turn Nightfall on for a single outing in the Starfall Peak party plan.
+
+## Around the Sound
+
+- **Map → Stories** opens nine communities. At Cider Mill your first free provision gets an improvement after three victories. See what Nib made at the inn. Finish the mill to get all three improvements. The two crews can pack different supplies.
+- **Town → Farm** takes you to Willowbank. Tend the garden, bake feed and bring a companion. Open the hammer for town services, upgrades and the outrider board. Check the Almanac to see what the people on the quay are doing.
+- **Heroes → Classes** shows each hero’s training. Use Browse classes to see the other schools. Master advanced paths, carry one into another class and hand down skills to a successor. Requests and family ties are on the hero’s own page. Relics and runes are under Gear.
+- **Map → Well** opens when the ferry bell comes home. Bank a haul or risk the next floor. **Map → Beyond** opens after Starfall. Read the keeper’s plan, bring back a lost letter for help and decide each act’s ending. Those decisions change later crossings.
 
 ## The school atlas
 
@@ -42,7 +49,7 @@ Go to **Map → Briar Wood → Cider Vale** after the crossing. For an older gui
 Clear Starfall Peak to open the atlas, then choose **Map → Atlas**. A guild that had already started it keeps it. The voyages, the Reef and the atlas share a roster. Your regular expedition records and Pip’s lighthouse ending stay separate from the Atlas.
 
 - **Start at Crumb Beach.** Twelve illustrated regions each have nine routes. Earn a seal at each difficulty, find the secret on each route and escort a traveler from wave one. You can choose the safer encounter before leaving instead. Find a torn page after each region in **Map → Atlas → Missing pages**. Recover three pieces to complete its story and add 1% expedition gold.
-- **Train to level 200.** Choose between two talents at eight milestones starting at level 5. In Heroes, use Callings to learn an advanced command at 30 mastery or a hybrid command at 60 mastery in both jobs. Save three sets of tactics per hero. Test a lost turn in the yard. A replay keeps the equipment values from that fight.
+- **Train to level 200.** Choose between two talents at eight milestones starting at level 5. In **Heroes → Classes**, equip a signature move at 30 mastery or a combined move at 60 mastery in both classes. Save three sets of tactics per hero. Test a lost turn in the yard. A replay keeps the equipment values from that fight.
 - **Build a loadout.** Inspect finds on expedition reports or visit **Bag → Equipment**. Each hero can wear nine pieces in addition to their original gear. Equipment never replaces a piece automatically after a drop. Two, four and six matching pieces grant set bonuses. Target a particular slot, socket gems, refine, enchant, reforge or salvage. Wins on the same source guarantee Legendary every sixth clear and Mythic every eighteenth. For example, The Undertow can echo a hit. A retirement can turn one chosen piece into a locked Heirloom.
 - **Work around town.** **Guild → Trades** tracks eight trades with 30 ranks each, 56 skills, 32 recipes, 40 favors and eight keepsakes. Four prepaid recipes can finish while away. Tag 90 additional wild fish in nine habitats, track weights and find the local experts. Tags add no saleable fish. The watch has tower research and captain ranks.
 - **Grow the east quay.** Improve seven buildings five times each. Atlas seals prove progress and stay in your collection. Put a hero in an apprentice bunk for a prepaid lesson of 15 minutes, two hours or a long stay. The longest stay starts at eight hours and rises to 24 with housing. The first three graduations per hero add 1% expedition XP each up to a combined 12%. Retired heroes can tutor another pupil, and later generations give additional XP.
@@ -55,7 +62,7 @@ Rooms appear when they are ready. Restore the smithy for its Workshop and the ya
 
 - Guard halves normal hits. Blocking a telegraphed pounce negates it and lets a Buckler counter. The Tower Shield covers one vulnerable ally. Try **Heavy hit targets me → Guard** above healing if poison keeps getting through.
 - Visit the practice yard after a defeat to replay the decisive round with a revised program. The saved fight stays intact. Use the Lesson Book for discovered tactics and first rescues. Pip can pass individual rules to another recruit.
-- Each job has two paths. Unlock a specialization at 30 mastery, carry a passive to another job at 75 and improve it at 150. Bonded partners learn Link after eight shared waves. Put **Link ready → Link** above ordinary attacks to use it on Auto.
+- Each class has two specialties. Choose one at 30 mastery, carry a passive to another class at 75 and improve it at 150. Bonded partners learn Link after eight shared waves. Put **Link ready → Link** above ordinary attacks to use it on Auto.
 - Spend reputation rewards, train between outings, invest in town, forge island relics and temper a hero’s gear. Letters give recruits their own reasons to revisit a route.
 - Ring a bell before leaving to change the hazards and rewards. The Ferry bell alternates with the town clock. The Hedge, Drowned and Sky bells follow the main quest. The Deep bell under the pier is optional. At Starfall Peak, pair two bells and visit the lighthouse.
 - The six islands open one at a time. A party can sail to a different destination from the pier and watch. Win the local expedition, send building materials, then dispatch a trade fleet. Legendary catches and watch defenses are optional. At the end of a career a veteran can stay in town and teach a successor. Retirement is permanent.
@@ -90,6 +97,8 @@ Town, battle scenery, portrait and icon assets come from the supplied Port Minno
 
 ### Route balance
 
+Bell captains use fixed stats and different counters. Run `node pacing.mjs` to compare guided, shop-only and prepared crews. The simulator advances combat between decisions and records extra trips separately.
+
 Sunken Keep sets the difficulty baseline. Starfall Peak and the Reef now follow it by one strength step each, so leveling through a sudden jump is no longer the main route to victory. The route test compares starting tactics with a Knight, Medic and Mage taught to guard heavy hits first, using only expedition purchases. The older checkpoint run remains a separate check.
 
 The swarm tide adds a half-health flier to small packs. Only the extra flier is weaker. This gives a crew arriving straight from the Peak a fair chance at Marigold Cay without rearranging the islands in saved games.
@@ -102,9 +111,9 @@ The swarm tide adds a half-health flier to small packs. Only the extra flier is 
 
 - Menus used to link to each other. Equipment sat in five of them, and 95 of 150 pages in a mid-game save had no main button. Pages that only listed other pages are gone: the old More screen, the guild hall menu, the equipment lobby and the quay lobby. Old saves, pins and log links that name them open the room that took over.
 - Each page now has one home and at most one gold button. `interface-test.mjs` walks every page a player can reach and fails if either stops being true. Progress lines on the charter and links in the log still jump to the room they describe.
-- A hero’s stats, tactics, gear, jobs and talents are five rooms of one page. The arrows step to the next hero without leaving the room.
+- A hero has four rooms. Hero includes requests and relationships, Tactics sets up Auto, Gear shows total stats, and Classes includes talents, signature moves and advanced training. The arrows step to the next hero without leaving the room.
 - Changing rooms does not add to Back. Back leaves the place.
-- The next step coaches before it says go. A test player who followed the first version sent Pip out alone about twenty times. Now it fills an empty seat, teaches Guard and suggests an upgrade after a loss. Following only that button finished all five main routes in a fresh game.
+- The loss report and Town use the same advice. The game compares the current crew with a snapshot at defeat. A meaningful change brings the rematch to the front. A low-level crew can see a training target on later expeditions.
 - Dots compare what is ready with what you last saw. Notices about price show once per item, because a purse hovering near 50 gold would otherwise light the same shop all day. Counting every idle bench and unspent coin was rejected for the same reason.
 - Fishing keeps Cast as its gold button after a haul, with “Take fish to market” beside the haul. Selling at once is often the worst price.
 

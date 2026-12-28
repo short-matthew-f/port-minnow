@@ -65,7 +65,7 @@ const Chronicle=(()=>{
  }
  function orders(){
   return panel('Tide challenges',place(1,'bells','GUILD CHALLENGES',Object.keys(g().honors).length+' of 5 complete')+
-   '<p>Depart under the matching tide to take on a charter automatically. Each first win also earns 12 reputation and a grant for 30 job mastery.</p>'+
+   '<p>Depart under the matching tide to take on a charter automatically. Each first win also earns 12 reputation and a grant for 30 class mastery.</p>'+
    G.orders.map(([name,k,,r,note,,story],i)=>{
     const won=g().honors[i],active=G.tide().includes(k),area=A.routes[r];
     return card(row(token([20,8,6,22,3][i])+grow('<b>'+name+'</b><br>'+small(area+' · '+G.bells[i][1]+' bell')))+
@@ -164,7 +164,7 @@ const Chronicle=(()=>{
  function training(){
   if(!S.built.includes('yard'))return panel('Practice sessions','<p>Restore the practice yard first.</p>'+nav('build','Town works',12,'wide primary'),7);
   const school=g().study;
-  return panel('Practice · '+school.length+' / '+G.berths()+' places','<p>Reserve a hero to study their current job. Training continues while away.'+(G.hasRole(0)?' Your mentor adds 4 mastery.':'')+'</p>'+
+  return panel('Practice · '+school.length+' / '+G.berths()+' places','<p>Reserve a hero to study their current class. Training continues while away.'+(G.hasRole(0)?' Your mentor adds 4 mastery.':'')+'</p>'+
    school.map((t,i)=>card('<b>'+G.heroes(t.id).name+' · +'+t.xp+' mastery</b>'+wait('study',i,t))).join('')+
    '<p class="gold">'+num(S.gold)+' gold · '+num(S.shells)+' shells</p>'+
    S.heroes.filter(h=>!h.retired&&!school.some(t=>t.id===h.id)).map(h=>card(row(face(h.face)+grow('<b>'+h.name+' · '+h.job+'</b><br>'+small(A.jobXP(h)+' / 150 mastery')))+
@@ -211,7 +211,7 @@ const Chronicle=(()=>{
   const list=S.heroes.filter(h=>h.retired);
   return panel('Generations',place(0,'workshop','GENERATION   '+g().generation,'Those who stayed')+
   talk(0,'Founder','They all ask me what I missed most about adventuring. I tell them it was the walk back.')+
-  '<p>After Starfall Peak, level 10 veterans can retire permanently and teach a successor one skill and 25 job mastery. Their relic returns to the guild. One equipped piece becomes a permanent heirloom. Choose it under Equipment. Keep at least three active heroes.</p>'+
+  '<p>After Starfall Peak, level 10 veterans can retire permanently and teach a successor one skill and 25 class mastery. Their relic returns to the guild. One equipped piece becomes a permanent heirloom. Choose it under Equipment. Keep at least three active heroes.</p>'+
   nav('D:houses','Teaching families',7,'wide')+
   G.roles.map(([title,line],i)=>card('<b class="'+(G.hasRole(i)?'gold':'')+'">'+title+'</b> · '+line+
    list.filter(h=>h.away===title).map(h=>row(face(h.face)+grow('<b>'+h.name+' · Day '+h.retired.day+'</b><br>'+small('Taught '+G.skillNames[h.retired.skill]+' to '+G.heroes(h.retired.student).name)))).join(''))).join('')+
@@ -228,13 +228,13 @@ const Chronicle=(()=>{
    choose('student','Successor',students.map(x=>[x.id,x.name+' · '+x.job+' · Lv '+x.lv]))+
    choose('role','Town post',G.roles.map(([name],i)=>[i,name+(G.hasRole(i)?' · filled':'')]))+
    choose('skill','Skill to teach',h.learned.map(k=>[k,G.skillNames[k]]))+
-   '<p>Passes on the skill if new and adds 25 current job mastery. Retiring is permanent.'+(!G.tale(h).done&&!G.tale(h).met?' Their personal quest will stay unfinished.':'')+'</p>'+
+   '<p>Passes on the skill if new and adds 25 current class mastery. Retiring is permanent.'+(!G.tale(h).done&&!G.tale(h).met?' Their personal quest will stay unfinished.':'')+'</p>'+
    btn('confirm:'+h.id,'Review retirement',13,'primary')+'</div>')
  }
  function confirm(h){
   const id=+$('#g-student').value,role=+$('#g-role').value,skill=+$('#g-skill').value,student=G.heroes(id);
   pop('A new generation',row(face(h.face,48)+grow(h.name+' → '+student.name)+face(student.face,48))+
-   '<p>'+h.name+' will permanently leave the expedition roster and serve as '+G.roles[role][0]+'. '+student.name+' will '+(student.learned.includes(skill)?'practice the familiar skill ':'learn ')+G.skillNames[skill]+' and gain up to 25 job mastery. One equipped item passes down as a locked heirloom. Other equipped pieces become available to the guild.</p>'+
+   '<p>'+h.name+' will permanently leave the expedition roster and serve as '+G.roles[role][0]+'. '+student.name+' will '+(student.learned.includes(skill)?'practice the familiar skill ':'learn ')+G.skillNames[skill]+' and gain up to 25 class mastery. One equipped item passes down as a locked heirloom. Other equipped pieces become available to the guild.</p>'+
    grid(b('close','Keep adventuring')+btn('retire:'+[h.id,id,role,skill].join(':'),'Retire '+h.name,-1,'bad')))
  }
  function ending(){

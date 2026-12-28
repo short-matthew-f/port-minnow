@@ -9,13 +9,15 @@ const Places=(()=>{
  const places=[
   {tab:'map',name:'Minnow Sound',icon:1,rooms:[
    ['map','Sound',['A:route','A:roads','cross','hill','village','T:bridge']],
-   ['X:home','World',['X','H'],outing],
+   ['X:stories','Stories',['X:area','X:cellar','X:bag'],outing],
+   ['G:bells','Tides',['G:bell','G:orders'],known('G:bells')],
+   ['H:well','Well',['H:deep'],()=>!!S.flags.bell],
+   ['H:home','Beyond',['H'],()=>A.cleared(4)],
    ['G:sea','Islands',['G:port','G:ending'],known('G:sea')],
-   ['A:atlas','Atlas',['A:trail','D:pages'],()=>Atlas.ready()],
-   ['G:bells','Tides',['G:bell','G:orders'],known('G:bells')]]},
+   ['A:atlas','Atlas',['A:trail','D:pages'],()=>Atlas.ready()]]},
   {tab:'A:heroes',name:'Heroes',icon:2,rooms:[
    ['A:heroes','Roster',['A:hero','A:rules','A:mastery','A:talents','A:calling','A:lessons','K:hero','K:slot','A:plan','A:fight','D:orders']],
-   ['C:home','Paths',['C'],()=>outing()&&typeof Careers!=='undefined'],
+   ['C:home','Classes',['C'],()=>outing()&&typeof Careers!=='undefined'],
    ['G:crew','Legacy',['D:houses'],known('G:crew')]]},
   {tab:'bag',name:'Bag',icon:3,rooms:[
    ['bag','Supplies',[]],
@@ -45,8 +47,8 @@ const Places=(()=>{
   {tab:'town',name:'Garden league',icon:4,site:'track',rooms:[
    ['T:race','Races',[]],['T:stable','Stable',[],()=>S.flags.race],['T:nursery','Nursery',[],()=>S.flags.race],['T:family','Family',[],()=>S.flags.race]]},
   {tab:'town',name:'Town works',icon:12,site:'works',rooms:[
-   ['build','Buildings',['place']],['D:build','East quay',[],outing],
-   ['X:town','Townscape',['X:site','X:crew'],outing],
+   ['build','Build',['place']],['D:build','Quay',[],outing],
+   ['X:town','Town',['X:site','X:crew','X:furnish'],outing],
    ['F:home','Farm',['F'],()=>outing()&&typeof Homestead!=='undefined'],['G:invest','Upgrades',[],known('G:invest')]]},
   {tab:'town',name:'Job board',icon:11,site:'jobs',rooms:[['T:jobs','Jobs',['T:draft']]]},
   {tab:'town',name:'The Brass Kettle',icon:5,site:'inn',rooms:[['inn','Inn',[]]]},
@@ -54,19 +56,15 @@ const Places=(()=>{
  ];
  // Pages that were only menus of other menus. Old saves and log entries still
  // name them, so they lead to whichever room took over.
- const moved={more:'G:home','A:guild':'A:heroes','K:home':'K:bag','D:home':'D:build'};
+ const moved={'X:home':'map',more:'G:home','A:guild':'A:heroes','K:home':'K:bag','D:home':'D:build'};
  const alias=p=>typeof p!=='string'?'town':moved[p]||(p.startsWith('A:bonds:')?p.replace('bonds','hero'):p);
  const within=(p,root)=>p===root||p.startsWith(root+':');
- const heroRooms=[['A:hero','Hero'],['A:rules','Tactics'],['K:hero','Gear'],['A:mastery','Classes'],['A:talents','Talents']];
+ const heroRooms=[['A:hero','Hero'],['A:rules','Tactics'],['K:hero','Gear'],['A:mastery','Classes']];
  function heroAt(p=page){
-  const [m,k,id]=p.split(':'),h=['A:hero','A:rules','K:hero','A:mastery','A:talents','A:calling'].includes(m+':'+k)&&G.heroes(+id);
+  const [m,k,id]=p.split(':'),h=['A:hero','A:rules','K:hero','A:mastery','A:talents','A:calling','C:hero','C:study','C:kin','C:gear'].includes(m+':'+k)&&G.heroes(+id);
   return h&&!h.retired?h:null
  }
  function find(p=page){
-  if(p.startsWith('X:')||p.startsWith('H:')||p.startsWith('C:')||p.startsWith('F:')){
-   const tab=p.startsWith('H:')||/^X:(home|stories|area|cellar)/.test(p)?'map':p.startsWith('C:')?'A:heroes':'town';
-   return {place:{tab,rooms:[]},room:[p]}
-  }
   for(const place of places)for(const room of place.rooms)if(p===room[0]||within(p,room[0])||room[2].some(r=>within(p,r)))return {place,room};
   return null
  }
@@ -107,10 +105,11 @@ const Places=(()=>{
 
  // The rooms of the place you are in. Detail pages keep only the back arrow.
  function strip(){
+  if(page.startsWith('F:'))return '';
   const h=heroAt();
-  const rooms=h?heroRooms.map(([p,name])=>[p+':'+h.id,name,p==='A:mastery'?within(page,p)||within(page,'A:calling'):within(page,p),A.needs(h).some(n=>n.room===p)]):
+  const rooms=h?heroRooms.map(([p,name])=>[p+':'+h.id,name,within(page,p)||p==='A:mastery'&&/^(A:(calling|talents)|C:study):/.test(page)||p==='A:hero'&&/^C:(hero|kin):/.test(page)||p==='K:hero'&&within(page,'C:gear'),A.needs(h).some(n=>n.room===p||p==='A:mastery'&&n.room==='A:talents')]):
    (()=>{const at=find();return !at||!(page===at.room[0]||within(page,'W:folio'))?[]:at.place.rooms.filter(open).map(r=>[r[0],r[1],r===at.room,roomNew(r)&&r!==at.room])})();
-  return rooms.length<2?'':'<nav class="rooms">'+rooms.map(([p,name,on,mark])=>{
+  return rooms.length<2?'':'<nav class="rooms'+(rooms.length>5?' many':'')+'">'+rooms.map(([p,name,on,mark])=>{
    const count=p==='reports'?S.unread:0;
    return b('tab:'+p,name+(count?'<i class="badge">'+Math.min(99,count)+'</i>':mark?dot:''),-1,on?'on':'',false,count?'Log · '+count+' unread':mark?name+' · something new':'')
   }).join('')+'</nav>'

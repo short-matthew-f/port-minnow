@@ -183,7 +183,8 @@ assert.deepEqual(g.plans[0].ids,[0]);
 assert.equal(api.locate(crew[1]),'G:crew');
 assert.equal(api.jobXP(pip),0);
 assert.ok(g.book[0]);
-assert.ok(game.view('mastery:0').includes('Mentor'));
+assert.match(game.view('mastery:0'),/Knight · Bash/);
+assert.ok(game.view('mastery:0:0').includes('Mentor'));
 console.log('Training replay, guard timing, cross-job mastery, offline pauses, objectives, voyages and legacy saves passed.');
 
 // Hundredths are part of the saved battle, even before a trinket can add a

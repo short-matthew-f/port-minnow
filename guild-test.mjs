@@ -101,12 +101,13 @@ for(let i=0;i<6;i++){
  assert.equal(s.g.ports[i].watch,1)
 }
 assert.equal(G.links(),6);
+assert.deepEqual(shell.rooms('map'),['map','X:stories','G:bells','H:well',...(A.cleared(4)?['H:home']:[]),'G:sea',...(shell.ready()?['A:atlas']:[])]);
 const rooms=()=>['map','G:home','A:heroes','A:smith','build'].map(p=>shell.rooms(p).length);
-assert.deepEqual(rooms(),[Number(shell.ready())+4,5,3,3,5]);
+assert.deepEqual(rooms(),[Number(shell.ready())+5+Number(A.cleared(4)),5,3,3,5]);
 assert.match(shell.view('G:home'),/Tide challenges/);
 const previous=JSON.parse(packed());delete previous.data.g.visited;
 shell.restore(JSON.stringify(previous));s=shell.state;
-assert.deepEqual(rooms(),[Number(shell.ready())+4,5,3,3,5],'A save from before room marks opens every room it had');
+assert.deepEqual(rooms(),[Number(shell.ready())+5+Number(A.cleared(4)),5,3,3,5],'A save from before room marks opens every room it had');
 tap('G:freight','G:craft:10','G:craft:10','G:train:4:1');
 assert.equal(s.g.works.length,1);
 assert.equal(s.g.study.length,1);

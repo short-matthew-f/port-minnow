@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const read=file=>readFileSync(new URL(file,import.meta.url),'utf8');
 const source=[...read('index.html').matchAll(/<script src="([a-z]+\.js)">/g)].map(m=>read(m[1])).join('\n').split('try{boot();resume()')[0]
  .replace('return {attention,availableParty,','return {create,launch,first,turn,snapshot,retry,attention,availableParty,')
- .replace('return {migrate,validate,view,act,finish,stats,strike,block,salvage}','return {cost,paths,diaries,entry,skillGate,stars,mastered,migrate,validate,view,act,finish,stats,strike,block,salvage}');
+ .replace('return {schools,track,request,study,migrate,validate,view,act,finish,stats,strike,block,salvage}','return {schools,track,request,study,cost,paths,diaries,entry,skillGate,stars,mastered,migrate,validate,view,act,finish,stats,strike,block,salvage}');
 const game=Function([
  'const no=()=>{},node={querySelector:()=>null,querySelectorAll:()=>[],addEventListener:no,classList:{toggle:no,add:no,remove:no},style:{}};',
  'const document={...node,querySelector:()=>node,documentElement:{dataset:{}}};',

@@ -8,6 +8,22 @@ const Landmarks=(()=>{
  const won=z=>old(z)||!!Roads.won(z*4+3);
  const count=()=>s().done.filter(Boolean).length;
  const bag=['Windfall pie','Rescue line','Sleeve map'];
+ // The kitchen remembers the first order, even after the player changes
+ // the packing list. For an older save the order is unknown.
+ const gifts=[
+  ['Nib has saved the first shield tin. A very small mouse is using it as a boat.','An entire flotilla of tins arrives at breakfast. Each carries a second slice.','Windfall pie heals 60% HP'],
+  ['Nell ties a red knot in the rescue line. A pair of paws ties one back.','The climbing team comes down the chimney. They have woven a seat for the injured.','A rescue restores 60% HP'],
+  ['Tansy leaves a trail of flour on the bar. The mice mark a second route in jam.','The scouts have stitched both routes into the same cuff. Now the crews can signal across the valley.','The sleeve map starts a full road with 20 extra Link']
+ ];
+ const improved=i=>done(0)||l().order?.[0]===i&&l().order[1]===3;
+ const detail=i=>!improved(i)?desc[i]:i<2?'★ '+desc[i].replace('45%','60%'):desc[i]+' ★ '+gifts[i][2]+'.';
+ function keepsake(){
+  const order=l().order;
+  if(!order)return '';
+  const [i,n]=order;
+  return card(row(mouse()+'<b>Nib’s first order · '+bag[i]+'</b>')+'<p>'+gifts[i][n===3?1:0]+'</p>'+
+   (improved(i)?'<b class="gold">'+gifts[i][2]+'.</b>':bar(n,3)+note(n+' of 3 victories · '+gifts[i][2]+'.')))
+ }
  const price=[{fish:2},{ore:4,wood:4},{shells:6}];
  const desc=['The first ally at or below 25% HP recovers 45% for free.','Once from wave 6 onward, pull a fallen ally back with 45% HP.','Slip past wave 3 on full roads, or take the patrol’s chest.'];
  const leads=['Drop a fish through the letter slot. Something sends back a pie in a shield-shaped tin.','The wheel is missing three teeth. Each was filed into a tiny climbing hook.','Tansy traces the trail in flour on her cuff. It leads to a door behind the ovens.'];
@@ -23,7 +39,7 @@ const Landmarks=(()=>{
   ['The home signal','Three moving skies','Turn the inner, middle and outer rings until all three stars point north. Each turn also moves the next ring.']
  ];
  const results=[
-  'The miller measures out a fifth sack. Behind his heel the mouse cook fits a tiny window beside the inn. Every crew can pack two provisions.',
+  'The miller measures out a fifth sack. Behind his heel the mouse cook fits a tiny window beside the inn. Every crew can pack two provisions. All three recipes are improved.',
   'The river unknots. Far below the mill a brass plug gives way. The ferryman leaves a handprint on a parcel of wet flour.',
   'A pair of eyelids flutter under the shell. Carry your lantern egg to the ranch and choose who wakes up.',
   'A row of shadows climbs out of the white walls. The last miner sets her helmet down and fills it with warm rain.',
@@ -65,6 +81,7 @@ const Landmarks=(()=>{
  }
  function validate(ok,vec){
   const a=l();
+  if(a.order!=null)ok(vec(a.order,2,3)&&a.order[0]<3&&a.leads[a.order[0]]===1);
   ok(vec(a.leads,3,1)&&vec(a.choice,9,2)&&Array.isArray(a.packed)&&a.packed.length===2);
   for(const slots of a.packed)ok(Array.isArray(slots)&&slots.length<=1+Number(done(0))&&new Set(slots).size===slots.length&&slots.every(k=>a.leads[k]));
   for(const [k,n] of Object.entries({floor:5,chute:3,opted:1,trail:1,net:4,basket:1,kitchen:3,sequence:4,ferry:15,lights:511,source:3,item:3,hour:1,voice:3,note:5,lift:63,letters:3,signal:2,help:1}))ok(Number.isInteger(a[k])&&a[k]>=0&&a[k]<=n);
@@ -79,9 +96,12 @@ const Landmarks=(()=>{
  function plan(i){return l().leads.some(Boolean)?link('X:bag:'+i,packText(i),'wide mini x-help',5):''}
  function pack(p){
   const slots=l().packed[p.i],q=p.boon;
-  if(slots.includes(0))q.pie=true;
-  if(slots.includes(1))q.rope=true;
-  if(slots.includes(2)&&!p.mission&&!p.skipped)q[l().trail?'chest':'trail']=true;
+  if(slots.includes(0)){q.pie=true;q.extraPie=improved(0)}
+  if(slots.includes(1)){q.rope=true;q.extraRope=improved(1)}
+  if(slots.includes(2)&&!p.mission&&!p.skipped){
+   q[l().trail?'chest':'trail']=true;
+   if(improved(2))p.link=Math.min(100,p.link+20)
+  }
   if(done(5))q.harmony=5;
   if(l().kitchen&2)p.link=Math.min(100,p.link+25)
  }
@@ -92,6 +112,10 @@ const Landmarks=(()=>{
  }
  function win(p){
   const a=l(),c=a.choice.map((j,z)=>done(z)?j:0);
+  if(a.order&&a.order[1]<3&&++a.order[1]===3){
+   const [i]=a.order,note=gifts[i][1]+' '+gifts[i][2]+'.';
+   p.loot.push(note);report('A parcel from Nib',note,'inn',true)
+  }
   if(a.basket&&a.floor===1){a.basket=0;a.floor=2;report('The pantry key','Nell found a climbing hook under the wheel. Read the engraving in the cellar.','X:cellar',true)}
   if(p.boon?.chest){S.gold+=60;S.ore+=5;p.loot.push('Patrol chest · 60 gold and 5 ore.')}
   if(c[1])S[c[1]===1?'shells':'wood']+=3;
@@ -100,7 +124,7 @@ const Landmarks=(()=>{
   if(done(4)&&(p.mission?.waves<10||p.skipped||p.path==='sand'))P.gain('trade',6);
   if(Roads.on(p)&&!p.grade&&p.road%4===0&&Roads.won(p.road)===1){
    const z=Roads.zone(p.road);
-   report(entries[z][0],entries[z][1]+'. Visit '+land(z)+' in the World journal.','X:area:'+z,true)
+   report(entries[z][0],entries[z][1]+'. Visit '+land(z)+' under Map › Stories.','X:area:'+z,true)
   }
   if(Roads.on(p)&&[3,7,23].includes(p.road))checkMill()
  }
@@ -124,12 +148,12 @@ const Landmarks=(()=>{
  function welcome(){
   const available=open(0)&&first()&&!l().opted&&S.flags.outing;
   const next=Places.next();
-  if(!available||next.to==='go:X:area:0')return Places.nextBar(next);
+  if(!available||S.plots[7]||next.to==='go:X:area:0')return Places.nextBar(next);
   return '<div class="x-prompts">'+link('X:area:0',mouse()+'<span>The fifth sack · Free mill gift</span><i class="chevron onward"></i>','wide x-invite',-1)+Places.nextBar(next)+'</div>'
  }
  const areaLink=z=>!open(z)?'':link('X:area:'+z,'<span class="grow"><b>'+entries[z][0]+'</b><small>'+(done(z)?'Restored · '+land(z):z?'Visit '+land(z)+' · '+entries[z][1]:!l().leads.some(Boolean)?'Pick a free provision at the mill':l().floor===5?remaining()[0]||'Return to the mill':'Mill cellar · '+l().floor+' / 5 landings')+'</small></span><i class="chevron onward"></i>','x-line x-drop wide',z?11:5);
  const mouse=()=>'<svg class="x-icon" viewBox="0 0 20 18" shape-rendering="crispEdges" aria-hidden="true"><path fill="#32233b" d="M4 0h10v2h4v4h-2v2h2v6h-3v3H3v-5H1V7h3z"/><path fill="#fff2ce" d="M4 2h12v3H4zM6 5h8v3H6zM6 12h7v4H6z"/><path fill="#c68b6d" d="M3 7h4v5H3zM6 8h9v5H6zM13 10h4v2h-4z"/><path fill="#f79283" d="M4 8h2v3H4zM16 10h2v2h-2zM6 13h8v1H6z"/><path fill="#302035" d="M12 9h1v2h-1z"/></svg>';
- const inn=()=>open(0)?(done(0)?card(row(mouse()+'<b>Cook Nib · two provisions per crew</b>')):'')+areaLink(0):'';
+ const inn=()=>open(0)?keepsake()+(done(0)?card(row(mouse()+'<b>Cook Nib · two provisions per crew</b>')):'')+areaLink(0):'';
  function decorate(){
   const el=$('#harbor');
   if(done(0)&&!el?.querySelector?.('.placeHelp'))el?.insertAdjacentHTML?.('beforeend','<span class="x-mouse'+(S.plots[6]?' moved':'')+'">'+mouse()+'</span>')
@@ -157,9 +181,9 @@ const Landmarks=(()=>{
   const leadCards=bag.map((name,j)=>{
    const ready=a.leads[j],fee=free?'Free':Object.entries(price[j]).map(([k,n])=>n+' '+k).join(' + ');
    return card(row(ico([5,6,1][j],30)+'<b class="grow">'+name+'</b>'+(ready?'<b class="gold">Learned</b>':''))+
-    note(desc[j])+(ready?'<p>'+leads[j]+'</p>':btn('lead:'+j,['Bake','Repair','Follow'][j]+' · '+fee,'wide good',!free&&shortfall(price[j]))))
+    note(detail(j))+(free?'<p class="gold">After 3 wins · '+gifts[j][2]+'.</p>':'')+(ready?'<p>'+leads[j]+'</p>':btn('lead:'+j,['Bake','Repair','Follow'][j]+' · '+fee,'wide good',!free&&shortfall(price[j]))))
   }).join('');
-  return (free?'<p>'+entries[0][2]+'</p>'+note('Your first lead is free. The others stay here. A recipe lasts forever and the mice pack it for both parties.'):
+  return keepsake()+(free?'<p>'+entries[0][2]+'</p>'+note('Your first choice is free for both crews. Nib will improve it after three victories. Finish the cellar and the mill to improve all three. You can learn the others here anytime.'):
    (done(0)?card(row(mouse()+'<b>Supplies for two slots</b>')+'<p>'+results[0]+'</p>'):'')+
    grid([0,1].map(i=>link('X:bag:'+i,A.crews[i]+' · '+packText(i),'mini',5)).join(''))+
    card('<h3>The cellar · '+a.floor+' of 5</h3>'+bar(a.floor,5)+note(a.floor===5?'A lift to Copper Pass.':canDescend()?floors[a.floor]+' · Resume at the landing.':lock())+
@@ -172,7 +196,7 @@ const Landmarks=(()=>{
   return panel(A.crews[i]+' · Provisions',sky(0,'Packed · '+slots.length+' / '+max,'Nib’s kitchen')+
    '<p>Tap a provision to pack or put away. A full bag replaces the oldest choice. Changes affect your next departure.</p>'+
    bag.map((name,j)=>card(btn('pack:'+i+':'+j,(slots.includes(j)?'✓ ':'')+name,'wide '+(slots.includes(j)?'on':''),!a.leads[j]&&'Follow this lead at Cider Mill first.')+
-    note(desc[j])+(j===2&&a.leads[2]?btn('trail',a.trail?'All crews · 60 gold + 5 ore on victory':'All crews · Skip wave 3','wide mini')+note('Tap to switch. Full trips only, outside the Well and later acts.') :''))).join('')+
+    note(detail(j))+(j===2&&a.leads[2]?btn('trail',a.trail?'All crews · 60 gold + 5 ore on victory':'All crews · Skip wave 3','wide mini')+note('Tap to switch. Full trips only, outside the Well and later acts.') :''))).join('')+
     link('X:area:0',done(0)?'Visit Cider Mill':'Second slot · '+remaining().length+' steps left at the mill'),5,b('back','Done',-1,'wide primary'))
  }
  const passage=(n,cell)=>'<div class="x-passage">'+Array.from({length:n},(_,i)=>cell(i)).join('')+'</div>';
@@ -224,29 +248,46 @@ const Landmarks=(()=>{
   if(z===8)game=row(a.stars.map((n,i)=>btn('star:'+i,'<span>'+['Inner','Middle','Outer'][i]+'<br><b style="font-size:24px">'+['↑','→','↓','←'][n]+'</b></span>','grow '+(n===0?'on':''))).join(''));
   return '<p>'+entries[z][2]+'</p>'+game+feedback()+'<div class="row x-help">'+btn('reset:'+z,'Reset','grow mini')+btn('hint','Hint','grow mini')+'</div>'+(a.help?note(hints[z]):'')
  }
+ // Send a returning visitor to the earliest reachable prerequisite. The
+ // crossing to Hillpost only helps before the first arrival there.
+ function directions(z){
+  const start=4*z,target=Roads.route(start);
+  if(!S.flags.bell)return ['Clear Gull Beach to bring back the ferry bell.','A:route:0'];
+  if(!S.flags.hill)return ['Take a crossing to Hillpost.','cross'];
+  let r=target;
+  while(r>2&&!A.open(r))r--;
+  const next=Roads.next(r);
+  if(r===target&&Roads.open(start))return ['Win '+Roads.name(start)+' to begin.','A:roads:'+z];
+  const end=r<target?'Finish '+A.routes[r]+' to open '+A.routes[r+1]+'.':'Reach '+land(z)+' by clearing the earlier keepers.';
+  if(next<0)return [end,'A:route:'+r];
+  const here=Roads.zone(next),where=Roads.branch(next-1)?'Choose either middle road in '+land(here):'Continue with '+Roads.name(next)+' in '+land(here);
+  return [end+' '+where+'.','A:roads:'+here]
+ }
  function view(k,z){
   const a=l();
   if(k==='bag'&&[0,1].includes(z))return packing(z);
   if(k==='cellar'&&open(0))return cellar();
   if(k!=='area'||!entries[z])return panel('Around the Sound',sky(Math.max(0,pick()),count()+' of 9 restored','The bell roads')+
-   note('Each road opens a local story. Discover permanent gifts. You can always come back.')+
+   note('Win the first road in each chapter to open its story. Discover permanent gifts. You can always come back.')+
    entries.map(([title],j)=>open(j)?areaLink(j):link('X:area:'+j,'<span class="grow">'+land(j)+'<small>Complete '+Roads.name(4*j)+'</small></span>','x-line wide',1)).join(''),11);
-  const start=4*z,route=Roads.route(start);
-  const road=A.open(route)?link('A:roads:'+z,'Roads · '+land(z),'wide',1):link('map','Find the crossing');
-  if(!open(z))return panel(land(z),sky(z,land(z),entries[z][0])+'<p>Win '+Roads.name(start)+' to begin. '+(!A.open(route)?'Reach '+A.routes[route]+' first.':'')+'</p>'+road,1);
+  if(!open(z)){
+   const [text,to]=directions(z);
+   return panel(land(z),sky(z,land(z),entries[z][0])+'<p>'+text+'</p>'+link(to,'Show me','wide primary',1),1)
+  }
+  const road=link('A:roads:'+z,'Roads · '+land(z),'wide',1);
   let body=z===0?mill():!done(z)?puzzle(z):card('<b class="gold">Restored · '+land(z)+'</b><p>'+results[z]+'</p>')+
    (sides[z]?sides[z].map((t,i)=>btn('side:'+z+':'+(i+1),t,'wide '+(a.choice[z]===i+1?'on':''))).join(''):'')+
    (z===2?link('F:ranch','Visit the ranch'):z===1||z===5?link('X:area:0',done(0)?'Visit Cider Mill':'Return to Cider Mill'):z===6?link('X:crew','Outriders'):z===8?
     ['Lamplighters · +2 DEF','Kiln crew · +3 ATK','Drowned Choir · +6 MP'].map((t,j)=>btn('signal:'+j,t,'wide '+(a.signal===j?'on':''))).join(''):'');
   return panel(entries[z][0],sky(z,land(z),entries[z][1])+body+'<p></p>'+link('X:stories','All nine stories','wide mini',11),11,
-   z===0&&first()?btn('later',won(0)?'Maybe later · World journal':'Stay on the road','wide'):road)
+   z===0&&first()?btn('later',won(0)?'Maybe later · Stories':'Stay on the road','wide'):road)
  }
  function choose(i){
   const a=l(),free=first();
   if(!bag[i]||a.leads[i]||(!free&&shortfall(price[i])))return;
   if(!free)for(const k in price[i])S[k]-=price[i][k];
   a.leads[i]=1;
-  if(free)for(const slots of a.packed)slots.push(i);
+  if(free){a.order=[i,0];for(const slots of a.packed)slots.push(i)}
   sound('win');toast(bag[i]+(free?' packed for both crews.':' learned. Pack it before departure.'));
   checkMill()
  }
@@ -282,7 +323,7 @@ const Landmarks=(()=>{
  }
  function act(k,i,j){
   const a=l();a.misstep='';
-  if(k==='later'){a.opted=1;go(won(0)?'X:home':'A:roads:0');return}
+  if(k==='later'){a.opted=1;go(won(0)?'X:stories':'A:roads:0');return}
   if(k==='lead'&&open(0))return choose(i);
   if(k==='pack'&&a.leads[j]&&a.packed[i]){
    const slots=a.packed[i];

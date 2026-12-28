@@ -40,7 +40,7 @@ const Juice=(()=>{
   const slots={};
   const attach=(node,key,unit,h)=>{
    if(!unit)return;
-   const a=slots[key]={node,hp:unit.hp,max:unit.max,base:unit.hp,hero:!!h,key,mob:unit.key,guard:unit.guard,lv:h?.lv};
+   const a=slots[key]={node,boss:!h&&p.w===10&&key==='f0',hp:unit.hp,max:unit.max,base:unit.hp,hero:!!h,key,mob:unit.key,guard:unit.guard,lv:h?.lv};
    if(h){
     a.h=actor(h);
     const c=makeCanvas(32,'j-hero');a.ctx=c.getContext('2d');node.querySelector('svg')?.replaceWith(c);
@@ -76,7 +76,7 @@ const Juice=(()=>{
    }
    el.append(sky)
   }
-  arena={el,p,slots,events:[],page}
+  arena={el,p,slots,events:[],page,quick:p.mode===2&&p.turns>9&&p.w%5!==0}
  }
  const visible=p=>arena&&arena.p===p&&arena.page===page&&!G.away;
  function move(p,u,k,f,effect){
@@ -132,7 +132,7 @@ const Juice=(()=>{
    start=e.beat+(e.k<0?115:174)
   }
   old.end=start+(p.done?465:158);
-  old.start=performance.now();old.speed=quiet()?1.8:S.fast?2.1:1;
+  old.start=performance.now();old.speed=quiet()?1.8:S.fast?2.1:old.quick?1.3:1;
   old.c=makeCanvas(1,'j-plane');old.c.width=old.w*2;old.c.height=old.h*2;old.ctx=old.c.getContext('2d');old.ctx.scale(2,2);
   el.querySelectorAll('[id]').forEach(n=>{if(n.id==='a-region')n.classList.add('j-plane','j-region');n.removeAttribute('id')});
   el.querySelectorAll('[data-do]').forEach(n=>n.removeAttribute('data-do'));
@@ -186,7 +186,7 @@ const Juice=(()=>{
   e.played=true;
   cue(e.perfect?'shield':k===1?'wood':heal?'heal':k===9?'boom':k===4?'bash':k===7?'fire':'hit',big?.86:1,1);
   if(e.perfect){
-   word(m,b,'PERFECT',colors[1],t,16);spray(m,b.x+14,b.y,25,1,t,1);b.guard=true;b.skid=t
+   word(m,b,'BLOCK '+Math.ceil(e.dmg),colors[1],t,18);spray(m,b.x+14,b.y,25,1,t,1);b.guard=true;b.skid=t
   }else if(k===1){a.guard=true;word(m,a,'GUARD',colors[4],t)}
   else if(e.blocked)word(m,b,'BLOCK',colors[4],t,18);
   if(e.hit)(e.deltas??=[]).push([e.dst,-Math.min(b.hp,e.hit)]);
@@ -194,12 +194,27 @@ const Juice=(()=>{
    const d=slots[key];if(!d)continue;
    const good=delta>0,ret=e.perfect&&!d.hero;
    d.hp=Math.min(d.max,Math.max(0,d.hp+delta));d.bar.style.setProperty('--hp',d.hp/d.max*100+'%');
-   if(!good){d.hit=t;d.push=(d.hero?-1:1)*(big?14:8)}
+   if(!good){
+    d.hit=t;d.push=(d.hero?-1:1)*(big?14:8);
+    if(d.boss&&!d.hp){
+     m.finishAt=t;m.center=d;d.push=19;
+     cue('boom',.74,.85)
+    }
+   }
    word(m,d,(ret?'Counter ':'')+(good?'+':'')+(delta<0?'−':'')+Math.ceil(Math.abs(delta)),colors[good?3:ret||k===9?1:d.hero?6:0],t);
    spray(m,d.x,d.y,good?9:big?24:13,good?3:k===7?2:k===9?5:1,t,good?0:d.hero?-1:1);
    if(ret)cue('swing',1.2)
   }
-  if(big&&!e.perfect&&!heal)m.shock=t
+  // Only the presentation clock pauses. The simulation and tap handlers
+  // keep running, and a fresh command can always skip the follow-through.
+  if(!quiet()&&!S.fast){
+   const final=m.finishAt===t;
+   if(final||e.perfect||k===9||k===4||e.heavy){
+    m.holdUntil=t+(final?85:e.perfect?50:30);
+    m.holdAt=t;
+    if(final||!e.perfect&&!heal)m.shock=t
+   }
+  }
  }
  function paintFight(m,t){
   const {ctx:c,slots,w,h}=m;
@@ -250,6 +265,16 @@ const Juice=(()=>{
    }
    if(e.perfect&&u>=0)ring(c,b.x+12,b.y,16+u/7,Math.max(1,6-u/45),'#ffe078')
   }
+  if(!calm&&m.center&&t-m.finishAt<390){
+   const v=(t-m.finishAt)/390,x=m.center.x,y=m.center.y;
+   c.globalAlpha=1-v;
+   ring(c,x,y,9+88*Math.sqrt(v),Math.max(1,8-7*v),'#ffda72');
+   for(let j=0;j<8;j++){
+    const dx=Math.cos(j*.7854),dy=Math.sin(j*.7854),r=14+v*66;
+    line(c,x+r*dx,y+r*dy,x+(r+14)*dx,y+(r+14)*dy,3,'#fffce1')
+   }
+   c.globalAlpha=1
+  }
   for(const a of Object.values(slots)){
    const hit=t-a.hit,skid=t-a.skid;
    if(!calm&&hit<230){
@@ -290,7 +315,7 @@ const Juice=(()=>{
   const host=$('#harbor');if(!host)return;
   const c=makeCanvas(32,'j-town');c.width=Math.max(1,Math.round(host.clientWidth*.86));c.height=Math.max(1,Math.round(host.clientHeight*.86));
   host.insertBefore(c,host.querySelector('.anch'));
-  const active=S.heroes.filter(h=>!h.away||h.retired||['Training','Apprentice'].includes(h.away)).slice(0,6);
+  const active=S.heroes.filter(h=>(!h.away||h.retired||['Training','Apprentice'].includes(h.away))&&!HarborLife.busy?.(h.id)).slice(0,6);
   const people=active.map(actor);
   for(const p of S.a.list)if(p&&!p.done&&p.turns<4)for(const u of p.units)people.push({...actor(G.heroes(u.id)),out:true});
   if(!founder)founder={x:S.walk?.x||45,y:S.walk?.y||65};
@@ -357,16 +382,25 @@ const Juice=(()=>{
  }
  function frame(t){
   if(movie){
-   const elapsed=(t-movie.start)*movie.speed;
+   let elapsed=(t-movie.start)*movie.speed;
+   if(movie.holdUntil){
+    if(elapsed<=movie.holdUntil)return;
+    movie.start+=(movie.holdUntil-movie.holdAt)/movie.speed;
+    elapsed=(t-movie.start)*movie.speed;delete movie.holdUntil
+   }
    paintFight(movie,elapsed);
    if(elapsed>movie.end){finish(movie);movie=null}
   }
   if(t-lastDraw<48)return;
   lastDraw=t;
   if(!movie&&arena&&!quiet())for(const a of Object.values(arena.slots))if(a.hero){
-   Players.actor(a.ctx,a.h,t/1000,!a.hp?'down':a.guard?'brace':a.hp<a.max*.22?'tired':'')
+   Players.actor(a.ctx,a.h,t/1000+a.h.id*.37,!a.hp?'down':a.guard?'brace':a.hp<a.max*.22?'tired':'')
   }
   if(town)paintTown(town,t)
  }
- return {cue,prime,tap,before,mounted,frame,move,strike,hurt,burst,get turning(){return !!arena?.events.length}}
+ function denied(el){
+  if(quiet()||!el.animate)return;
+  el.animate([{transform:'translateX(0)'},{transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'translateX(0)'}],{duration:150})
+ }
+ return {cue,prime,tap,denied,before,mounted,frame,move,strike,hurt,burst,get turning(){return !!arena?.events.length}}
 })();

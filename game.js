@@ -3,11 +3,11 @@ const shortcuts=[
  ['G:home','Charter',13],['G:bells','Bells',10],['G:shelf','Shelf',23],['G:workshop','Works',6],['G:training','Study',7],['G:sea','Sea',1],
  ['G:orders','Tide challenges',11],['G:tales','Letters',11],['G:crew','Legacy',13],['G:invest','Improve town',12],['G:morning','Last report',5],
  ['W:defense','Watch',10],['build','Build',12],['W:guide','Fish log',13],['inn','Inn',5],['almanac','Calendar',4],['reports','Reports',11],['T:race','League',23],
- ['X:home','World',1],['X:town','Townscape',12],['F:home','Farm',23],['C:home','Paths',2],['H:well','Well',22],['A:atlas','Atlas',1],['P:home','Professions',7],['K:home','Equipment',22],['D:home','East quay',12],['A:heroes','Heroes',2],['K:bag','Equipment',22],['D:build','East quay',12]
+ ['map','Map',1],['X:stories','Stories',11],['H:home','Beyond',1],['X:town','Townscape',12],['F:home','Farm',23],['C:home','Classes',2],['H:well','Well',22],['A:atlas','Atlas',1],['P:home','Professions',7],['K:home','Equipment',22],['D:home','East quay',12],['A:heroes','Heroes',2],['K:bag','Equipment',22],['D:build','East quay',12]
 ];
 // Kept for old saves that pinned them. New pins use the pages that replaced them.
 const retiredPins=['A:guild','K:home','D:home'];
-const canPin=p=>(S.flags.outing||!['X:home','X:town','F:home','C:home','H:well','A:atlas','P:home','K:home','D:home'].includes(p))&&!retiredPins.includes(p)&&(p!=='A:atlas'||Atlas.ready())&&G.visible(p)&&(p!=='T:race'||S.flags.race);
+const canPin=p=>(S.flags.outing||!['X:stories','H:home','X:town','F:home','C:home','H:well','A:atlas','P:home','K:home','D:home'].includes(p))&&(p!=='H:home'||A.cleared(4))&&(p!=='H:well'||S.flags.bell)&&!retiredPins.includes(p)&&(p!=='A:atlas'||Atlas.ready())&&G.visible(p)&&(p!=='T:race'||S.flags.race);
 const label=s=>S.labels?'<span>'+s+'</span>':'';
 const shortNumber=v=>v>=100000?Math.floor(v/1000)+'k':num(v);
 function chrome(){
@@ -28,7 +28,7 @@ function chrome(){
   p=Places.alias(p);const [dest,text,icon]=shortcuts.find(s=>s[0]===p&&canPin(p))||shortcuts[i];
   return b('go:'+dest,label(text),icon,'favorite clear',false,text)
  }).join(''));
- set('#tabs',[['town','Town'],['map','Map'],['A:heroes','Heroes'],['bag','Bag'],['G:home','Guild']].map(([p,t],i)=>b('root:'+p,label(t)+(i===4&&S.unread?'<i class="badge">'+Math.min(99,S.unread)+'</i>':here!==p&&Places.tabNew(p)?Places.dot:''),[0,1,2,3,13][i],'clear'+(here===p?' chosen':''),false,t)).join(''))
+ set('#tabs',[['town','Town'],['map','Map'],['A:heroes','Heroes'],['bag','Bag'],['G:home','Guild']].map(([p,t],i)=>b('root:'+p,label(t)+(i===4&&S.unread?Places.dot:here!==p&&Places.tabNew(p)?Places.dot:''),[0,1,2,3,13][i],'clear'+(here===p?' chosen':''),false,t)).join(''))
 }
 function action(cmd){
  if(Guide.handle(cmd))return;
@@ -64,7 +64,7 @@ for(const e of ['pointerup','pointercancel','pointermove'])document.addEventList
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-do]');if(!el||el.disabled||e.defaultPrevented)return;
  if(blockClick&&e.detail!==0){blockClick=false;return}
- if(el.dataset.reason){Guide.explain(el.dataset.reason);return}
+ if(el.dataset.reason){Juice.denied(el);Guide.explain(el.dataset.reason);return}
  if(el.closest('#toast'))hush();
  Juice.tap(el);sound('tap');action(el.dataset.do);chrome();save();audioStarted=true;score()
 });
@@ -78,9 +78,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&page!=
 function paused(){return [ ...W.pendings?.()||[W.pending()], ...T.pendings?.()||[T.pending()] ].filter(Boolean)}
 function upgrade(){
  for(const mod of [A,W,T,G,Kit,P,District])mod.migrate?.();
- Saga.init();
+ Saga.init();A.rememberPrep();
  S.favorites=S.favorites.map(Places.alias);
- S.unread=S.log.filter(o=>o.pin&&!o.seen).length;
+ groupNews();
  // Names under icons are now on by default. Turn them on once for older saves,
  // which never recorded a choice, then leave the switch alone.
  if(!S.labelsSet){S.labelsSet=true;S.labels=true}

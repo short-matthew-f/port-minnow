@@ -66,7 +66,10 @@ function clear(r,n,g=0){
   kit();
   if(n===1&&!g&&!i){
    const prev=crew();tap('A:onward:0:3');assert.equal(crew(),prev,'Cannot jump to the keeper');
-   assert.match(show('A:fight:0'),/A:onward:0:1/);tap('A:onward:0:1')
+   const fork=show('A:fight:0');
+   assert.match(fork,/go:A:roads:0/);
+   assert.match(fork,/A:onward:0:1/);assert.match(fork,/A:onward:0:2/);
+   tap('A:onward:0:1')
   }else{
    tap(n<0||n===0&&!g?'A:route:0:'+r:'A:road:0:'+n+':'+g);
    assert.doesNotMatch(show('A:plan:0'),/NaN|undefined/);
@@ -87,15 +90,30 @@ function clear(r,n,g=0){
 const extras=Array(9).fill(0);
 for(let r=2;r<=4;r++){
  for(let n=(r-2)*12;n<(r-1)*12;n++){
-  assert.equal(R.next(r),n);assert.ok(!R.open(n,1));
+  // Take the optional detour before the keeper in this full-collection run.
+  assert.equal(R.next(r),n%4===2?n+1:n);assert.ok(!R.open(n,1));
   const p=clear(r,n);
   if(p.favor)extras[R.zone(n)]++;
   assert.equal(S.a.stats[r].win,0);assert.ok(R.open(n,1));
-  if(n%4===0){assert.match(show('A:fight:0'),/Which road first/);assert.ok(R.open(n+1)&&R.open(n+2));assert.ok(!R.open(n+3))}
-  if(n%4===1)assert.ok(!R.open(n+2));
+  if(n%4===0){
+   assert.ok(R.branch(n));
+   assert.match(show('A:fight:0'),/Win either to face the keeper/);
+   assert.ok(R.open(n+1)&&R.open(n+2));assert.ok(!R.open(n+3))
+  }
+  if(n%4===1){
+   assert.ok(!R.branch(n-1));
+   assert.ok(R.open(n+2));assert.equal(R.next(r),n+2);
+   assert.match(show('A:fight:0'),new RegExp('Optional · '+R.name(n+1)));
+   assert.match(show('A:roads:'+R.zone(n)),new RegExp('Optional · '+R.name(n+1)))
+  }
   if(n%4===3){
    const z=R.zone(n);assert.equal(S.roads.stars[z],1);assert.equal(S.roads.thread[z],12+extras[z]);
    assert.equal(p.pagePrize,R.land(n)[7]);assert.equal(restore(S).roads.stars[z],1);
+   if(!z){
+    assert.deepEqual(S.a.plans.map(q=>q.flag),[0,0]);
+    S.a.plans[1].flag=-1;
+    assert.match(R.banner(S.a.plans[1]),/No banner packed/)
+   }else assert.equal(S.a.plans[1].flag,-1,'Leave a deliberate empty banner slot alone');
    if(extras[z]<2){tap('A:weave:'+z);assert.equal(S.roads.stars[z],1)}
   }
  }

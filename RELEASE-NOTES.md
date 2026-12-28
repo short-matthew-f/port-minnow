@@ -1,4 +1,24 @@
-# Port Minnow · The bell roads
+# Port Minnow · A way back
+
+## After a defeat
+
+The report names what happened, offers one change and keeps a rematch available. Town follows the same plan. Recovery can offer a free fit in an open gear slot, a rule tested against that round, a smithy preview, a trip for help or a reachable training route. Review each item and the total before buying. A dry bag shows the refill cost beside Depart.
+
+## Choosing a road
+
+Twenty-seven of the 36 Bell Roads take you through the story. Choose either route through each chapter and revisit the other for an additional advantage. All first wins, favors, camps and higher-rank rewards keep their original IDs. Guide and favor checks now follow the actual heroes you send.
+
+Read the captain’s next attack and watch for openings. Ordinary strikes, a clean block and a boss’s last hit have distinct feedback. The first three later act finales have five waves. Later expeditions grant XP according to the crossing and its length. Optional letters and past choices can change how those encounters play.
+
+## Coming home
+
+Open Stories, the Well and Beyond from Map. The Farm is in town, and the class screen puts a hero’s advanced training beside their base moves. Old World shortcuts open Map. The pier changes through the day and the Almanac describes the current scene. Nib remembers the first provision ordered in this version. Guilds that already chose one can still earn every upgrade by restoring the mill.
+
+## Checking this build
+
+Run `node test.mjs` for the regression suite and `node pacing.mjs` for the branch and camp comparisons. The simulations use earned resources and accelerated combat. They test whether a party can progress. A real-time player may choose different routes, strategies or places to spend time.
+
+## Earlier · The bell roads
 
 **Finding the way.** Pounce rules now match every pounce. Auto stays on when you tap Link. Camp restores the party when you arrive. The party screen shows its healing budget and available supplies. Reports reveal bell stories, let you try on drops and lead to the next goal. The fishing hook follows short downward drags. New customer prices, tower refund descriptions, the first race and the quest list have been revised.
 

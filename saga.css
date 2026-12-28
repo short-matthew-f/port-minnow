@@ -38,7 +38,7 @@
 @media(prefers-reduced-motion:reduce){.x-blades{animation:none}}
 #harbor>.x-prompts{position:absolute;bottom:5px;left:5px;right:5px;z-index:3;pointer-events:none}
 #harbor>.x-prompts button{pointer-events:auto}
-.x-invite{background:#155855;border:1px solid #b2f7c0;box-shadow:0 2px #0a213c;width:max-content;max-width:100%;min-height:42px;font-size:13px;padding:2px 13px 2px 3px;gap:7px;margin:0 auto 5px;color:#ffecb0}
+.x-invite{background:#155855;border:1px solid #b2f7c0;box-shadow:0 2px #0a213c;width:max-content;max-width:100%;min-height:44px;font-size:13px;padding:2px 13px 2px 3px;gap:7px;margin:0 auto 5px;color:#ffecb0}
 @container (max-height:430px){.x-invite{display:none}}
 .x-check{margin:11px 0 4px;color:var(--sun)}
 .x-check .meter{margin:6px 0}

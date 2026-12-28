@@ -1,5 +1,5 @@
-// Every three improvements raise the roof. The selected civic service can be
-// changed at home, with its effect fixed when the next expedition sets out.
+// Every three improvements raise the roof. Stats are fixed at departure,
+// while deliveries use the service in place at the time of victory.
 'use strict';
 const Borough=(()=>{
  const sites=[
@@ -47,7 +47,7 @@ const Borough=(()=>{
   const u=t();
   for(const p of [...u.teams]){
    const before=Math.ceil(p.left/60);p.left-=dt;
-   if(page==='X:crew'&&before!==Math.ceil(p.left/60)){const cell=$('[data-rider="'+p.h+'"]');if(cell)cell.textContent=Math.max(0,before-1)}
+   if(page==='X:crew'&&before!==Math.ceil(p.left/60)){const cell=$('[data-rider="'+p.h+'"]');if(cell)cell.textContent=Math.max(0,Math.ceil(p.left/60))}
    if(p.left>0)continue;
    const h=G.heroes(p.h),[name,k,,job,skill]=jobs[p.j],n=yieldOf(h,p.j,p.m);
    S[k]+=n;u.work++;h.away='';u.teams.splice(u.teams.indexOf(p),1);
@@ -127,31 +127,31 @@ const Borough=(()=>{
  function site(i){
   const a=sites[i],n=lv(i),fee=cost(i);
   return panel(a[0],skyline('Townscape · '+n+' / 12',a[0])+bar(n,12)+
-   '<p>'+a[3]+'</p><div class="card"><b>Choose a service</b><p>Switch freely. Strength rises at levels 1, 4, 7 and 10. Every level earns trade XP.</p>'+
+   '<p>'+a[3]+'</p><div class="card"><b>'+(n?'Active service':'Choose a service for when you restore')+'</b><p>Switch freely. Stats apply on departure. Deliveries arrive on victory.</p>'+
    [0,1].map(j=>b('X:policy:'+i+':'+j,service(i,j),a[1],'wide '+(t().policy[i]===j?'on':''))).join('')+'</div>'+
    (n===12?'<div class="card"><b class="gold">Letter from the street</b><p>'+a[6]+'</p></div>':
-   '<p class="gold">Next · '+format(fee)+'</p><p>'+shortfall(fee)+'</p>')+
+   '<p>'+(n%3===0?(n?'Stronger service':'Start service')+' · ':'')+'+'+(n+1)*25+' trade XP. Services improve at levels 1, 4, 7 and 10.</p><p class="gold">'+shortfall(fee)+'</p>')+
    '<div class="grid">'+b('go:X:crew','Send outriders',11)+b('go:P:tree:'+a[2],'Trade tree',7)+'</div>',a[1],
-   n===12?'':b('X:raise:'+i,(n?'Improve':'Restore')+' · '+num(fee.gold)+' gold',12,'wide primary',shortfall(fee)))
+   n===12?'':b('X:raise:'+i,(n?'Improve':'Restore')+' · '+format(fee),12,'wide primary',shortfall(fee)))
  }
  function crew(){
   const u=t(),m=u.hours,j=u.route,why=u.teams.length>=crewCap()?'All outriders are out. Recall one or wait for their return.':'';
   return panel('Outriders',skyline('Active · '+u.teams.length+' / '+crewCap(),'Shore patrols')+
    '<p>Works while away. Each expedition victory saves three minutes. Shipwright levels 6 and 12 add riders.</p>'+
-   u.teams.map(p=>'<div class="row card">'+face(G.heroes(p.h).face,38)+'<div class="grow"><b>'+G.heroes(p.h).name+'</b><br>'+jobs[p.j][0]+' · <span data-rider="'+p.h+'">'+Math.ceil(p.left/60)+'</span>m</div>'+b('X:return:'+p.h,'Recall',-1,'mini')+'</div>').join('')+
+   u.teams.map(p=>'<div class="row card">'+face(G.heroes(p.h).face,38)+'<div class="grow"><b>'+G.heroes(p.h).name+'</b><br>'+jobs[p.j][0]+' · <span data-rider="'+p.h+'">'+Math.ceil(p.left/60)+'</span>m</div>'+b('X:recall:'+p.h,'Recall',-1,'mini')+'</div>').join('')+
    '<div class="grid">'+jobs.map(([name],i)=>b('X:work:'+i,name,-1,j===i?'on':'')).join('')+'</div><div class="row">'+minutes.map((n,i)=>b('X:length:'+i,['10 min','90 min','8 hours'][i],-1,'grow '+(i===m?'on':''))).join('')+'</div>'+
-   '<p>'+jobs[j][3]+' specialists bring back 50% extra. Recall early to forfeit the haul.</p>'+
+   '<p>Tap a hero to send them for '+minutes[m]+' minutes. '+jobs[j][3]+' specialists bring home 50% more '+jobs[j][1]+'.</p>'+
    (A.freeHeroes().map(h=>b('X:out:'+h.id,face(h.face,32)+'<span class="grow">'+h.name+' · '+h.job+'</span>+'+yieldOf(h,j,m)+' '+jobs[j][1],-1,'wide x-line',why)).join('')||'<p>All heroes are away.</p>'),11)
  }
  function view(k,i){
   const u=t(),n=sum();
   if(k==='crew')return crew();
   if(k==='site'&&sites[i])return site(i);
-  return panel('Townscape',skyline(n+' / 96 improvements','The upper harbour')+
+  return panel('Townscape',skyline(n+' / 96 improvements','The upper harbor')+
    b('go:X:crew','Send outriders · '+u.teams.length+' / '+crewCap(),11,'wide good')+
    '<p>Pick a building to fund. Each can supply the town or strengthen your party.</p><div class="grid">'+sites.map(([name,icon],j)=>
     b('go:X:site:'+j,'<span class="grow">'+name+'<small>'+lv(j)+' / 12'+(!shortfall(cost(j))&&lv(j)<12?' · Ready':'')+'</small>'+bar(lv(j),12)+'</span>',icon,'x-line')).join('')+'</div>'+
-   '<h3>Harbour festival</h3><div class="grid">'+decorations.map((a,i)=>b('X:decor:'+i,a,-1,u.decor===i?'on':'',i*16>n&&'Make '+i*16+' improvements first.')).join('')+'</div>',12)
+   '<h3>Harbor festival</h3><p>Every 16 improvements unlocks new decorations for the waterfront. Switch for free.</p><div class="grid">'+decorations.map((a,i)=>b('X:decor:'+i,a+(i*16>n?' · '+i*16:''),-1,u.decor===i?'on':'',i*16>n&&'Make '+i*16+' improvements first.')).join('')+'</div>',12)
  }
  function act(k,i,j){
   const u=t();
@@ -162,13 +162,18 @@ const Borough=(()=>{
    if(lv(i)===12)report(sites[i][0],sites[i][6],'X:site:'+i,true);
    sound('win');toast(sites[i][0]+' · Level '+lv(i))
   }else if(k==='policy'&&sites[i]&&[0,1].includes(j))u.policy[i]=j;
-  else if(k==='decor'&&decorations[i]&&sum()>=16*i)u.decor=i;
+  else if(k==='decor'&&decorations[i]&&sum()>=16*i){u.decor=i;toast(decorations[i]+' on the waterfront.')}
   else if(k==='length'&&minutes[i])u.hours=i;
   else if(k==='work'&&jobs[i])u.route=i;
   else if(k==='out'&&u.teams.length<crewCap()&&A.freeHeroes().some(h=>h.id===i)){
-   G.heroes(i).away='Outrider';u.teams.push({h:i,j:u.route,m:u.hours,left:minutes[u.hours]*60})
-  }else if(k==='return'&&u.teams.some(p=>p.h===i)){
-   G.heroes(i).away='';u.teams=u.teams.filter(p=>p.h!==i)
+   G.heroes(i).away='Outrider';u.teams.push({h:i,j:u.route,m:u.hours,left:minutes[u.hours]*60});
+   toast(G.heroes(i).name+' set off for '+jobs[u.route][0]+'.')
+  }else if(k==='recall'&&u.teams.some(p=>p.h===i)){
+   const {j,m}=u.teams.find(p=>p.h===i),h=G.heroes(i);
+   pop('Recall '+esc(h.name)+'?', '<p>Returning early gives up '+yieldOf(h,j,m)+' '+jobs[j][1]+' and the XP for this trip.</p><div class="grid">'+b('close','Keep working')+b('X:return:'+i,'Recall now',-1,'bad')+'</div>')
+  }else if(k==='return'){
+   closePop();
+   if(u.teams.some(p=>p.h===i)){G.heroes(i).away='';u.teams=u.teams.filter(p=>p.h!==i)}
   }else return false;
   return true
  }

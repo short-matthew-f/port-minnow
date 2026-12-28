@@ -235,7 +235,7 @@ const Careers=(()=>{
  const task=(h,choice=0)=>tasks[(h.id+(choice===1?5:0))%8];
  const pacts=[
   ['Sworn siblings','Perfect guard heals your companion for 9 HP, then 18.'],
-  ['Rivals','Separate crews teach each other 5 more career XP per victory, then 10.'],
+  ['Rivals','Separate crews teach each other 5 more path XP per victory, then 10.'],
   ['Sweethearts','With your companion standing, gain 10% damage, then 20%.']
  ];
  const pact=q=>q.pacts?.[q.friend]??-1;
@@ -255,7 +255,7 @@ const Careers=(()=>{
   if(xp(q,i)>0||i===q.track||inheritance(h).includes(i))return '';
   const s=Math.floor(i/6),r=i%6,from=s*6,level=job(h,s);
   const need=[30,30,75,75,120,150][r];
-  if(level<need)return (s<6?schools[s]:'Any job')+' mastery · '+level+' / '+need;
+  if(level<need)return (s<6?schools[s]:'Any class')+' mastery · '+level+' / '+need;
   if(s===6&&q.wins<10)return 'Win outings · '+q.wins+' / 10';
   if(s===7&&Math.min(...q.crews)<3)return 'Win 3 with each crew · '+q.crews.join(' & ');
   if(r>=2&&!mastered(q,from+r%2))return 'Master '+paths[from+r%2].name;
@@ -263,8 +263,8 @@ const Careers=(()=>{
   if(r===5){
    if(q.house<0)return 'Finish this hero’s request and found a house.';
    const other=[7,2,4,5,0,6,1,3][s];
-   if(!stars(q).some(j=>Math.floor(j/6)===other))return 'Also master any '+schools[other]+' career.';
-   if(stars(q).length<5)return 'Master any 5 careers · '+stars(q).length+' / 5'
+   if(!stars(q).some(j=>Math.floor(j/6)===other))return 'Also master any '+schools[other]+' path.';
+   if(stars(q).length<5)return 'Master any 5 paths · '+stars(q).length+' / 5'
   }
   return ''
  };
@@ -379,7 +379,7 @@ const Careers=(()=>{
   }
   if(notes.length){
    p.loot?.push(notes.join(' · '));
-   report('Hero careers',notes.join(' · '),'C:home')
+   report('Classes',notes.join(' · '),'C:home')
   }
  }
  function stats(h,base={}){
@@ -538,22 +538,22 @@ const Careers=(()=>{
  const seal=(i,n=34,relic=false)=>'<svg aria-hidden="true" viewBox="0 0 14 15" fill="'+colors[i]+'" shape-rendering="crispEdges" width="'+n+'" height="'+n+'" class="cc-seal"><path fill="#102239" d="M1 1h12v11h-2v1H9v1H5v-1H3v-1H1z"/><path fill-rule="evenodd" d="'+(relic?relicSeals:seals)[i]+'"/></svg>';
  const bestSchool=h=>order.slice(0,6).sort((a,b)=>job(h,b)-job(h,a))[0];
  const current=(h,q)=>q.track>=0?Math.floor(q.track/6):bestSchool(h);
- const summary=(h,q)=>h.retired?'Mentor · '+esc(h.away):storyReady(h,q)?gold(q.choice<0?'Choose an answer':'Found a house'):q.track<0?job(h,bestSchool(h))<30?'Earn 30 job mastery':gold('Pick a career'):paths[q.track].name+' · '+(mastered(q,q.track)?'★ Mastered':xp(q,q.track)+' / '+cost(q.track));
+ const summary=(h,q)=>h.retired?'Mentor · '+esc(h.away):storyReady(h,q)?gold(q.choice<0?'Choose an answer':'Found a house'):q.track<0?job(h,bestSchool(h))<30?'Earn 30 class mastery':gold('Pick a path'):paths[q.track].name+' · '+(mastered(q,q.track)?'★ Mastered':xp(q,q.track)+' / '+cost(q.track));
  function home(){
   const list=S.heroes.slice().sort((a,b)=>Number(!!a.retired)-Number(!!b.retired)||Number(storyReady(b,entry(b)))-Number(storyReady(a,entry(a))));
   const total=new Set(list.flatMap(h=>stars(entry(h)))).size;
-  return panel('Hero careers','<div class="cc">'+card(
+  return panel('Classes','<div class="cc">'+card(
    row(seal(0,48)+col(head('The guild register')+small(list.length+' of 45 heroes · '+list.filter(h=>entry(h).house>=0).length+' houses')))+
-   para('Fight to master a job, then choose a career. Help each hero keep a promise and pass their craft to a new generation.')+
-   progress(total,48,'Careers mastered by the guild'),'cc-cover')+
-   stack(list.map(h=>{const q=entry(h);return link('C:hero:'+h.id,face(h.face,44)+col('<b>'+esc(h.name)+'</b> · '+esc(h.job)+'<br>'+small(summary(h,q)))+seal(current(h,q)),'cc-list')}).join(''))+
+   para('Fight to master a class, then choose a path. Help each hero keep a promise and pass their craft to a new generation.')+
+   progress(total,48,'Paths mastered by the guild'),'cc-cover')+
+   stack(list.map(h=>{const q=entry(h);return link((h.retired||storyReady(h,q)?'C:hero:':'A:mastery:')+h.id,face(h.face,44)+col('<b>'+esc(h.name)+'</b> · '+esc(h.job)+'<br>'+small(summary(h,q)))+seal(current(h,q)),'cc-list')}).join(''))+
    para(link('A:heroes','Recruit more heroes'))+'</div>',4)
  }
  function story(h,q){
   const [trait,dream,left,right]=diaries[h.id],ready=storyReady(h,q),busy=unavailable(h),end=ending(h,q);
   let body='<div class="cc-quote">'+gold(trait)+'<p>“'+dream+'”</p></div>';
   if(q.choice<0){
-   body+=progress(firstGoal(h,q),25,'Clear 25 waves or earn 50 job mastery')+
+   body+=progress(firstGoal(h,q),25,'Clear 25 waves or earn 50 class mastery')+
     para('Choose how to help. This answer stays in the family journal and grants a permanent bonus.')+
     stack([left,right].map((s,i)=>btn(h,'answer:'+i,col(s+' · '+gold(prize(h,i)[1])+'<br>'+small(task(h,i)[0]+' × '+task(h,i)[1])),'cc-list',busy||(!ready&&'Clear 25 waves or earn 50 mastery with one job.'))).join(''))
   }else{
@@ -567,46 +567,45 @@ const Careers=(()=>{
       para(small('Earn trust by sending these companions out together or leading separate crews.'))+b('party:0','Prepare an outing',-1,'wide'))
    }else body+=para('“'+end+'”')+head('House of '+houses[q.house][0])+para(houses[q.house][1])+link('C:kin:'+h.id,'See the family tree')
   }
-  const jobLink=link('A:mastery:'+h.id,'Base jobs',''),kitLink=link('K:hero:'+h.id,'Equip gear','');
+  const jobLink=link('A:mastery:'+h.id,'Classes',''),kitLink=link('K:hero:'+h.id,'Equip gear','');
   return card(head(q.choice<0?'A favour':q.house<0?'Keep the promise':'Family journal')+body)+grid(jobLink+kitLink)
  }
- function training(h,q,s){
+ const track=h=>paths[entry(h).track]?.name;
+ const request=h=>storyReady(h,entry(h))?'Answer '+h.name:entry(h).choice<0?'A favour':'Family journal';
+ function study(h,s){
+  const q=entry(h);
   const i=q.track,mentors=inheritance(h),known=[...new Set([...stars(q),...mentors])],busy=unavailable(h);
-  const prompt=i<0?'Choose one career. You keep your job and all its moves. Switch freely at home.':paths[i].text;
-  const desc=i<0?head('Train beside your job'):head(paths[i].name+(mastered(q,i)?' ★':''))+progress(xp(q,i),cost(i),'Career XP');
-  const currentCard=card(desc+para(prompt)+
-   (known.length?row(col('Carry a second career<br>'+small(q.echo<0?'Choose a mastered or inherited path.':paths[q.echo].name+' · '+paths[q.echo].text))+btn(h,'echoes','Change','mini',busy)):'')+
-   para(small('Every wave earns 1 career XP, even on defeat. Win for 3 more. Master a career to carry it alongside your next one.'))+
-   (i<0&&job(h,s)<30?link('A:mastery:'+h.id,'Train a job to 30 mastery','good wide'):''));
-  const nav='<div class="cc-schools">'+schools.map((name,j)=>tab('study:'+h.id+':'+j,seal(j,26)+name,s===j)).join('')+'</div>';
-  const top=row(col(head(schools[s]))+link('A:mastery:'+h.id,'Jobs','mini'));
-  return currentCard+nav+top+para(small((s<6?schools[s]:'Highest job')+' mastery · '+job(h,s)+' / 150 · '+stars(q).filter(n=>Math.floor(n/6)===s).length+' of 6 careers'))+
+  const desc=i<0?'Choose a path to train. Keep every move when switching at home.':paths[i].name+' · '+paths[i].text;
+  const currentCard=card(head('Advanced training')+para(desc)+
+   (known.length?row(col('Carry a second path<br>'+small(q.echo<0?'Choose a mastered or inherited path.':paths[q.echo].name+' · '+paths[q.echo].text))+btn(h,'echoes','Change','mini',busy)):'')+
+   para(small('Gain 1 XP per wave and 3 extra on a win. Master a path to carry it alongside your next one.')));
+  return '<div class="cc">'+currentCard+para(small((s<6?schools[s]:'Highest class')+' mastery · '+job(h,s)+' / 150 · '+stars(q).filter(n=>Math.floor(n/6)===s).length+' of 6 paths'))+
    paths.slice(s*6,s*6+6).map(({name,text},j)=>{
     const id=s*6+j,reason=skillGate(h,q,id),on=id===i,star=mastered(q,id),secret=j===5&&reason;
-    const label=on?'Training':q.echo===id?'Swap careers':star?'Use career':'Train';
-    return card(row(col('<b>'+(star?'★ ':'')+(secret?'Hidden career':name)+'</b><br>'+small(mentors.includes(id)?'Inherited · double XP':(['First path','Second path','First path II','Second path II','Master','Secret'][j])))+
-      btn(h,'train:'+id,label,'mini '+(on?'on':reason?'':'good'),busy||reason||(on&&'Already training this career.')))+
+    const label=on?'Training':q.echo===id?'Swap paths':star?'Use path':'Train';
+    return card(row(col('<b>'+(star?'★ ':'')+(secret?'Hidden path':name)+'</b><br>'+small(mentors.includes(id)?'Inherited · double XP':(['First path','Second path','First path II','Second path II','Master','Secret'][j])))+
+      btn(h,'train:'+id,label,'mini '+(on?'on':reason?'':'good'),busy||reason||(on&&'Already training this path.')))+
       para(secret?'A secret shared with another school. '+text:text)+
-      (reason?gold(reason):progress(xp(q,id),cost(id),star?'Mastered':'Career XP')),on?'cc-focus':'')
-   }).join('')
+      (reason?gold(reason):progress(xp(q,id),cost(id),star?'Mastered':'Path XP')),on?'cc-focus':'')
+   }).join('')+'</div>'
  }
  function kin(h,q){
   const friend=hero(q.friend),tutors=family(h),v=inheritance(h),busy=unavailable(h);
   const active=S.heroes.filter(a=>a!==h&&!a.retired).sort((a,b)=>bond(h.id,b.id)-bond(h.id,a.id));
   const familyCard=card(head('Family tree')+
    (tutors.length?stack(tutors.map(m=>{
-    const z=entry(m);return row(face(m.face)+col(esc(m.name)+' → '+esc(hero(m.retired.student)?.name||'Student')+'<br>'+small((z.house>=0?'House of '+houses[z.house][0]+' · ':'')+stars(z).length+' careers')))
-   }).join(''))+para('Inherited careers earn double XP and can be carried immediately. Each distinct family house also gives a gift.')+
+    const z=entry(m);return row(face(m.face)+col(esc(m.name)+' → '+esc(hero(m.retired.student)?.name||'Student')+'<br>'+small((z.house>=0?'House of '+houses[z.house][0]+' · ':'')+stars(z).length+' paths')))
+   }).join(''))+para('Inherited paths earn double XP and can be carried immediately. Each distinct family house also gives a gift.')+
     (q.studied?gold('Family gifts active'):btn(h,'study','Accept family gifts','wide good',busy))+
-    (v.length?para(link('C:study:'+h.id,'Use an inherited career')):''):
-    para('After Starfall Peak, retiring heroes can teach a student every career they mastered. Found a house to pass a gift to each generation.'))+
+    (v.length?para(link('A:mastery:'+h.id,'Use an inherited path')):''):
+    para('After Starfall Peak, retiring heroes can teach a student every path they mastered. Found a house to pass a gift to each generation.'))+
     para(link('G:crew','Retirement & students')));
   const desc=friend?row(face(friend.face,42)+col(head(esc(friend.name))+small('Shared waves · '+bond(h.id,q.friend)))):'';
   const deal=friend&&!friend.retired&&q.trust>=90?card(head('What are we to each other?')+
    para(small('Choose a bond for '+esc(h.name)+'. Switch freely. Its effect doubles at 360 trust.'))+
    stack(pacts.map(([name,text],i)=>btn(h,'pact:'+i,col(name+'<br>'+small(text)),'cc-list '+(pact(q)===i?'on':''),busy)).join(''))):'';
   return card(head('Companion')+desc+
-   para('Fight together for 25% extra career XP and 1 trust per wave. Win with separate crews within four outings for 50% extra, double trust and 5 career XP for your partner.')+
+   para('Fight together for 25% extra path XP and 1 trust per wave. Win with separate crews within four outings for 50% extra, double trust and 5 path XP for your partner.')+
    progress(q.trust,q.trust>=90?360:90,'Trust')+para(small('At 30 trust, moves together add 4 Link. At 90, add 8 and choose your relationship. Switching partners keeps your old trust.'))+
    (q.lessons?para(gold(q.lessons+' XP received from other crews')):''))+
    deal+familyCard+(active.length?card(head('Pick a companion')+stack(active.map(a=>btn(h,'friend:'+a.id,face(a.face)+col(esc(a.name)+'<br>'+small('Bond '+bond(h.id,a.id)+' · '+(a.away?esc(a.away):esc(a.job))))+(friend===a?gold('Chosen'):'Choose'),'cc-list '+(friend===a?'on':''),busy||(friend===a&&'Already chosen.'))).join(''))):link('A:heroes','Recruit a partner'))
@@ -668,17 +667,18 @@ const Careers=(()=>{
   const q=entry(h),pupil=hero(h.retired.student);
   return card(head('Retired · '+esc(h.away))+
    para(q.house>=0?'House of '+houses[q.house][0]+' · '+ending(h,q):'Serving the town.')+
-   para('Taught '+esc(pupil?.name||'a student')+' '+stars(q).length+' careers.')+
+   para('Taught '+esc(pupil?.name||'a student')+' '+stars(q).length+' paths.')+
    (pupil?link('C:kin:'+pupil.id,'Visit '+esc(pupil.name)):''))
  };
  function view(){
   const [,room,id,school]=page.split(':'),h=hero(id);if(!h)return home();
   const q=entry(h),s=schools[school]?+school:current(h,q);
-  const tabs='<div class="cc-tabs">'+[['hero','Request'],['study','Careers'],['kin','Family'],['gear','Runes']].map(([slug,t])=>tab(slug+':'+h.id,t,room===slug)).join('')+'</div>';
+  if(room==='study'&&!h.retired)return A.classes(h,s);
+  const tabs=room==='gear'?'':grid(tab('hero:'+h.id,'Request',room==='hero')+tab('kin:'+h.id,'Family',room==='kin'));
   const top=card(row(face(h.face,52)+col(head(esc(h.name)+' · Lv '+h.lv)+small(summary(h,q)))+seal(current(h,q),42))+
    (h.away&&!h.retired?para(small(esc(unavailable(h)))):''),'cc-cover');
-  const body=h.retired?retired(h):tabs+(room==='study'?training(h,q,s):room==='kin'?kin(h,q):room==='gear'?gear(h,q):story(h,q));
-  return panel('Hero careers','<div class="cc">'+top+body+para(link('C:home','All heroes'))+'</div>',4)
+  const body=h.retired?retired(h):tabs+(room==='kin'?kin(h,q):room==='gear'?gear(h,q):story(h,q));
+  return panel('Classes','<div class="cc">'+top+body+para(link('C:home','All heroes'))+'</div>',4)
  }
  function offer(h,a,key,i){
   const z=piece(a),existing=filled(z,key),cost=charge(z,key,i);
@@ -688,7 +688,7 @@ const Careers=(()=>{
     seal(j,34,key==='relic')+col(name+'<br>'+small(text)),'cc-list '+(existing[i]===j?'on':''),existing.includes(j)?'Already active. Choose a different one.':'')).join(''))+'</div>')
  }
  function announce(h,s){
-  report(h.name+' · '+s,'Visit Hero careers to see your choices.','C:hero:'+h.id)
+  report(h.name+' · '+s,'Visit Classes to see your choices.','C:hero:'+h.id)
  }
  function act(cmd){
   const [,verb,id,one,two,three,four]=cmd.split(':'),h=hero(id);
@@ -708,12 +708,12 @@ const Careers=(()=>{
     if(q.echo===i)q.echo=options.includes(q.track)?q.track:-1;
     q.track=i;msg='Training · '+paths[i].name;break;
    case 'echoes':
-    return pop('Carry a second career',para('Add its whole effect alongside your current career.')+stack(
-     options.map(n=>btn(h,'echo:'+n,col(paths[n].name+'<br>'+small(paths[n].text)),'cc-list '+(n===q.echo?'on':''),n===q.track?'Already training. Start a different career first.':'')).join('')+
+    return pop('Carry a second path',para('Add its whole effect alongside your current path.')+stack(
+     options.map(n=>btn(h,'echo:'+n,col(paths[n].name+'<br>'+small(paths[n].text)),'cc-list '+(n===q.echo?'on':''),n===q.track?'Already training. Start a different path first.':'')).join('')+
      btn(h,'echo:-1','Carry none')));
    case 'echo':
     if(i===q.track||!(options.includes(i)||i===-1))return;
-    q.echo=i;msg=i>=0?'Carrying '+paths[i].name:'Second career cleared';break;
+    q.echo=i;msg=i>=0?'Carrying '+paths[i].name:'Second path cleared';break;
    case 'friend':
     if(!hero(i)||hero(i).retired||i===h.id||q.friend===i)return;
     q.trustBy??={};
@@ -764,5 +764,5 @@ const Careers=(()=>{
   }
   closePop();save();render();sound('coin');if(msg)toast(msg)
  }
- return {migrate,validate,view,act,finish,stats,strike,block,salvage}
+ return {schools,track,request,study,migrate,validate,view,act,finish,stats,strike,block,salvage}
 })();

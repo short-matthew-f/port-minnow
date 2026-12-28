@@ -29,7 +29,7 @@ const District=(()=>{
   ['Use a Link attack and bring everyone home.',p=>p.links&&!p.fallen],
   ['Take the short path with no potions.',p=>p.path==='sand'&&!p.pots],
   ['Bring a pair of heroes and take the long path.',p=>p.units.length===2&&p.path==='cliff'],
-  ['Use two different job skills or spells.',p=>p.casts?.length>=2],
+  ['Use two different class skills or spells.',p=>p.casts?.length>=2],
   ['Win without losing a hero or using a potion.',p=>!p.fallen&&!p.pots]
  ];
  const state=()=>S.d,lv=i=>state()?.levels?.[i]||0;
@@ -116,7 +116,7 @@ const District=(()=>{
  }
  // Paid sessions are one finite task, never a chain of new actions on resume.
  const hours=()=>[8,10,12,16,20,24][lv(4)];
- const program=focus=>['Fieldwork','Job practice','Research'][focus];
+ const program=focus=>['Fieldwork','Class practice','Research'][focus];
  function terms(h,minutes,focus){
   const teacher=veterans().find(x=>state().patrons[x.id]===h.id);
   const rate=Math.sqrt(minutes/15)*(teacher?1.5:1);

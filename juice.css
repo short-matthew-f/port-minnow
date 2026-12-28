@@ -22,7 +22,7 @@
 @keyframes j-squish{30%{transform:scale(1.08,.87)}65%{transform:translateY(-6%) scale(.96,1.04)}}
 @keyframes j-flap{50%{transform:translateY(-16%) rotate(6deg)}}
 @keyframes j-puff{50%{transform:scale(1.09,1.16);filter:drop-shadow(0 -3px 1px #ff5747) brightness(1.32)}}
-@keyframes j-find{0%{transform:scale(.82);filter:brightness(2.2)}60%{transform:scale(1.03)}}
+@keyframes j-find{0%{filter:brightness(1.8)}65%{filter:brightness(1.16)}}
 #app.j-reduced *,#app.j-reduced *:after,#app.j-reduced *:before{animation:none!important;transition:none!important}
 @container (max-height:140px){.j-meter{bottom:-6px}}
 .j-plane.j-region{z-index:auto}
