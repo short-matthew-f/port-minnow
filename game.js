@@ -71,10 +71,12 @@ if(typeof window!=='undefined'&&window.visualViewport){
   if(document.hidden)return;
   if(viewport.scale===1&&(scrollX||scrollY||viewport.offsetTop||viewport.offsetLeft))window.scrollTo(0,0);
   if(innerWidth<=innerHeight){view.scrollLeft=0;view.scrollTop=0}
-  // Reattach the native layer without replacing controls or losing scroll.
-  body.style.position='fixed';
-  void body.offsetHeight;
-  body.style.removeProperty('position')
+  // Bound the fixed frame by the area accepting taps. WebKit can report
+  // a taller visual viewport before the document accepts touches there.
+  if(html.clientWidth&&html.clientHeight){
+   body.style.maxWidth=html.clientWidth+'px';
+   body.style.maxHeight=html.clientHeight+'px'
+  }
  }
  function layout(){
   clearTimeout(held);outside=false;

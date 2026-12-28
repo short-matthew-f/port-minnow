@@ -1,5 +1,11 @@
 # Port Minnow · Harbor and Road
 
+### iPhone status bar · `ad0bf333d7198122`
+
+A phone screenshot of the first camp showed the Gull Beach title blurred below the clock after the rotation update. The fixed frame stays in place during rotation again. On portrait phones with a top inset, a solid strip gives the first line up to 28 extra CSS pixels of clearance. The game limits its frame to the document’s touch area during a resize.
+
+With simulated 59 and 34 pixel insets at 393 × 852, the title starts at y = 94 in both Chromium and WebKit. Rotating to 852 × 393 and back preserved the camp, and taps on Nell’s invitation, Harbor and Settings worked. These tests measure placement and touch targeting. The system effect itself needs a physical iPhone to verify.
+
 ### Phone rotation · `80487f434d26a824`
 
 A WebKit touch test of the previous build hit the boat at the former position of Road during a viewport change. The game now shares one layout frame with its controls. Rotating clears any old combat overlay and rechecks the frame as the screen settles. Repeated portrait, landscape and portrait taps passed in WebKit and Chromium on the Harbor, party setup, settings, map and assignments screens. These are emulated phone checks.
