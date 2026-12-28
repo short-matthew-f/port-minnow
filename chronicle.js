@@ -33,7 +33,7 @@ const Chronicle=(()=>{
   return place(0,'','WHILE YOU WERE AWAY',m.seconds>=3600?Math.floor(m.seconds/3600)+'h '+Math.floor(m.seconds/60%60)+'m':time(m.seconds))+
   (changes?'<div class="g-summary">'+changes+'</div>':'')+
   (m.events.length?m.events.map(e=>card('<strong class="gold">'+esc(e.title)+'</strong><p>'+esc(e.text)+'</p>'+(e.link?nav(e.link,'Inspect',-1,'wide mini'):''))).join(''):'<p>Your crews are still at work.</p>')+
-  grid(nav('reports','Guild log',11)+link('home','Charter',13))+'<p class="muted">Only scheduled work advances. Time, weather and active minigames wait for you.</p>'
+  '<p class="muted">Only scheduled work advances. Time, weather and active minigames wait for you.</p>'
  }
  function welcome(){
   if(!g()?.morning?.pending||modal.open)return;
@@ -49,7 +49,7 @@ const Chronicle=(()=>{
     const cost=G.budget(i),n=g().projects[i];
     return card(row(ico(icon,32)+grow('<b>'+title+'</b>')+'<b class="gold">'+n+' / 4</b>')+
     bar(n,4,'#ffc675')+'<p>'+note+'</p>'+(cost?btn('invest:'+i,G.rank()<=n?'Reach rank '+(n+2):price(cost),12,'wide',!G.afford(cost)||G.rank()<=n):small('Fully restored')))
-   }).join('')+link('home','Charter',13,'wide'),12)
+   }).join(''),12)
  }
  function temper(){
   const ready=G.known('drowned')&&S.built.includes('smith');
@@ -73,24 +73,27 @@ const Chronicle=(()=>{
       (active?nav('A:route:'+r,area,2,'wide primary'):link(G.known(k)?'bells':'bell:'+i,G.known(k)?i===0?'Check for high water':'Choose a tide':'Find the bell',10,'wide'))))
    }).join('')+
    '<h3>Training grants · '+g().tickets+'</h3>'+(g().tickets?'<div class="stack">'+S.heroes.filter(h=>!h.retired).map(h=>btn('ticket:'+h.id,face(h.face)+grow(h.name+' · '+h.job+' · '+A.jobXP(h)+'/150')+' +30',-1,'',!!h.away||A.jobXP(h)>=150)).join('')+'</div>':'')+
-   link('home','Charter',13,'wide'),11)
+   '',11)
  }
+ // Long-term progress in one list. Each line goes to the room it measures.
  function home(){
-  const level=G.rank(),goal=G.thresholds[level+1],s=g(),tales=S.heroes.filter(h=>{const t=G.tale(h);return t.met&&!t.done}).length;
-  const choices=[
-   ['bells','Tide bells',10,s.bells.length+' / 5 recovered'],['shelf','Trinkets',23,Object.keys(s.shelf).length+' / 28 found'],
-   ['workshop','Workshop',6,s.works.length+' / '+G.benches()+' busy'],['training','Practice',7,s.study.length+' / '+G.berths()+' busy'],
-   ['tales','Letters',11,tales?tales+' ready':'Hero stories'],['crew','Legacy',13,'Generation '+s.generation],
-   ['invest','Improve town',12,g().projects.reduce((a,b)=>a+b,0)+' / 16 ranks'],['orders','Tide challenges',11,Object.keys(s.honors).length+' / 5 complete'],
-   ['sea','Uncharted Sea',1,G.known('sky')?G.links()+' / 6 partners':'After Starfall'],['morning','Last report',5,'Away activity']
+  const level=G.rank(),goal=G.thresholds[level+1],s=g(),made=P.keys.reduce((n,k)=>n+P.rank(k),0),tales=S.heroes.filter(h=>G.tale(h).done).length;
+  const goals=[
+   ['G:bells','Tide bells',10,s.bells.length,5],['G:orders','Tide challenges',11,Object.keys(s.honors).length,5],
+   ['G:shelf','Trinkets',23,Object.keys(s.shelf).length,28],['G:tales','Letters',11,tales,S.heroes.length],
+   ['G:invest','Town upgrades',12,s.projects.reduce((a,b)=>a+b,0),16],
+   ...(S.flags.outing?[['P:home','Trade ranks',7,made,P.keys.length*P.cap]]:[]),
+   ['G:sea','Island partners',1,G.links(),6],
+   ...(Atlas.ready()?[['A:atlas','Atlas roads',1,Atlas.progress().cleared,108]]:[])
   ];
   return panel('Guild charter',place(6,'bells','RANK '+(level+1)+'   /   '+G.titles.length,G.titles[level])+
    card(row(grow('<b>'+s.rep+(goal?' / '+goal:'')+' reputation</b>')+ico(4))+bar(s.rep,goal||s.rep,'#ffcf6d')+
-   '<p class="muted">'+(goal?'Next rank · '+['second training place','second workbench','veteran supply stipend','third training place','third workbench'][level]:'All guild facilities available.')+'</p>'+
-   (s.rep>=105?btn('stipend',s.stipend===S.day?'Day '+S.day+' stipend collected':'Collect daily supplies · 2 lunches, 2 potions',24,'wide',s.stipend===S.day):''))+
-   (s.ending?link('ending',s.finaleSeen?'Reread Pip’s letter':'A letter at the lighthouse',11,s.finaleSeen?'wide':'wide primary'):'')+
-   '<div class="g-menu">'+choices.filter(([dest])=>G.visible('G:'+dest)).map(([dest,t,n,sub])=>link(dest,grow('<b>'+t+'</b><br>'+small(sub)+(s.visited[dest]?'':' <small class="gold">New</small>')),n)).join('')+'</div>'+
-   '<p class="muted">Earn reputation on expeditions, even after a hard loss. Crossings, letters, bells, keepsakes and island projects also count.</p>'+nav('A:guild','Visit the guild hall',2,'wide'),13)
+   '<p class="muted">'+(goal?'Next rank · '+['second training place','second workbench','veteran supply stipend','third training place','third workbench'][level]+'.':'All guild facilities available.')+' Expeditions, crossings, letters, bells and trinkets all earn reputation.</p>'+
+   (s.rep>=105?btn('stipend',s.stipend===S.day?'Day '+S.day+' stipend collected':'Collect daily supplies · 2 lunches, 2 potions',24,'wide good',s.stipend===S.day):''))+
+   Places.nextBar()+
+   (s.finaleSeen?link('ending','Reread Pip’s letter',11,'wide'):'')+
+   '<h3>Progress</h3><div class="g-goals">'+goals.filter(([to])=>G.visible(to)).map(([to,name,icon,have,all])=>
+    nav(to,'<span class="grow"><span class="row"><b class="grow">'+name+'</b><small>'+have+' / '+all+'</small></span>'+bar(have,all,'#ffcf6d')+'</span>',icon,'wide')).join('')+'</div>'+World.milestones(),13)
  }
  const hazards=['Chill raises skill costs.','Extra foes join small packs.','Heavy hits steal MP.','A bolt strikes every third round.','Pounces make enemies stronger.'];
  function bells(){
@@ -100,11 +103,11 @@ const Chronicle=(()=>{
    card('<b>Ring '+(max===2?'up to two bells':'one bell')+'</b><p>Each active danger adds 15% expedition gold and XP. Your crew keeps the conditions it set out in. Ringing another bell replaces the oldest.</p>'+
     (s.ring.length?btn('quiet','Silence all',-1,'wide'):'')+
     (s.ring.includes('ferry')?'<p class="gold">Ferry · '+(G.high()?'high':'low')+' water for <span id="g-clock">'+time(90-S.clock%90)+'</span>. Low water is calm.</p>':''))+
-   link('orders','Tide charters',11,'wide')+G.bells.map(([key,name,area,desc],i)=>{
+   link('orders','Tide challenges · '+Object.keys(s.honors).length+' / 5',11,'wide')+G.bells.map(([key,name,area,desc],i)=>{
     const yes=G.known(key),selected=s.ring.includes(key);
     return card(row(token([20,8,6,22,3][i],yes?'':'g-grey')+grow('<b>'+name+' bell</b><br>'+small(area))+(yes?btn('ring:'+i,selected?'Silence':'Ring',-1,selected?'on':'good'):link('bell:'+i,'Find')))+
      '<p>'+desc+'</p>'+(yes?'<p class="gold">'+hazards[i]+'</p>'+link('bell:'+i,'Read the story',13,'wide mini'):''))
-   }).join('')+(max===1?'<p class="muted">Restore the Sky bell to combine tides.</p>':'')+link('home','Guild charter',13,'wide'),10)
+   }).join('')+(max===1?'<p class="muted">Restore the Sky bell to combine tides.</p>':''),10)
  }
  function bell(i){
   const [k,name,area,desc,story,dest]=G.bells[i],yes=G.known(k);
@@ -121,7 +124,7 @@ const Chronicle=(()=>{
    const list=G.treasures.filter(t=>t.group===j);
    return '<div class="g-cabinet">'+row(grow('<strong>'+label+' · '+list.filter(t=>s[t.key]).length+'/'+list.length+'</strong>')+nav(linkTo,'Visit',icon,'mini clear'))+
    '<div class="g-slots">'+list.map(t=>b('go:G:item:'+t.id,token(t.id),-1,s[t.key]?'g-owned':'g-empty',false,t.name+' · '+(s[t.key]?'earned':t.goal))).join('')+'</div></div>'
-  }).join('')+link('home','Charter',13,'wide'),23)
+  }).join(''),23)
  }
  function item(i){
   const t=G.treasures[i],won=g().shelf[t.key],[title,dest,icon]=G.groups[t.group];
@@ -137,7 +140,7 @@ const Chronicle=(()=>{
    const r=G.recipe(i),locked=r.bell&&!G.known(r.bell),gear=r.item==='gear',a=G.artifacts[r.n];
    if(gear&&s.gear.includes(r.n)){
     const holder=S.heroes.find(h=>G.gear(h)===r.n);
-    return card(row(token(i)+grow('<b>'+r.name+'</b><br>'+small(holder?'Held by '+holder.name:'In the armory'))+link('equip:'+r.n,'Assign',7))+'<p>'+a.effect+'</p>')
+    return card(row(token(i)+grow('<b>'+r.name+'</b><br>'+small(holder?'Held by '+holder.name:'Spare'))+link('equip:'+r.n,'Assign',7))+'<p>'+a.effect+'</p>')
    }
    if(gear&&!G.blueprintKnown(r.n))return card('<b>'+r.name+'</b><p class="muted">Find the design at '+G.islands[r.n].name+' or the night auction.</p>');
    const underway=gear&&busy.some(t=>t.i===i);
@@ -145,10 +148,10 @@ const Chronicle=(()=>{
     (locked?'<p>Restore the '+r.bell+' bell.</p>':'<p class="gold">'+price(r.cost)+'</p>'+btn('craft:'+i,underway?'In progress':'Start · '+time(r.time),12,'wide',underway||!G.afford(r.cost)||busy.length>=G.benches())))
   };
   return panel('Workshop',place(0,'workshop','BENCHES   '+busy.length+' / '+G.benches(),G.known('drowned')?'The sunken forge':'Harbor smithy')+
-   grid(link('temper','Tempering',6)+link('invest','Improve town',12))+contents+'<p>'+num(S.gold)+'g · '+num(S.wood)+' wood · '+num(S.ore)+' ore · '+num(S.shells)+' shells</p>'+
+   contents+'<p>'+num(S.gold)+'g · '+num(S.wood)+' wood · '+num(S.ore)+' ore · '+num(S.shells)+' shells</p>'+
    '<p class="muted">Orders finish while you are away. Materials are reserved up front.'+(G.hasRole(3)?' Shipwright · 25% faster.':'')+'</p>'+
    G.recipes.map((_,i)=>make(i)).join('')+'<h3>Relics · '+s.gear.length+' / 6</h3><p>Each hero can carry one. Transfer freely between expeditions.</p>'+
-   G.artifacts.map(a=>make(10+a.id)).join('')+link('sea','Find blueprints',1,'wide'),6)
+   G.artifacts.map(a=>make(10+a.id)).join(''),6)
  }
  function equip(n){
   const owner=S.heroes.find(h=>G.gear(h)===n);
@@ -158,10 +161,10 @@ const Chronicle=(()=>{
  function training(){
   if(!S.built.includes('yard'))return panel('Practice sessions','<p>Restore the practice yard first.</p>'+nav('build','Town works',12,'wide primary'),7);
   const school=g().study;
-  return panel('Practice · '+school.length+' / '+G.berths(),'<p>Reserve a hero to study their current job. Training continues while away.'+(G.hasRole(0)?' Your mentor adds 4 mastery.':'')+'</p>'+
+  return panel('Practice · '+school.length+' / '+G.berths()+' places','<p>Reserve a hero to study their current job. Training continues while away.'+(G.hasRole(0)?' Your mentor adds 4 mastery.':'')+'</p>'+
    school.map((t,i)=>card('<b>'+G.heroes(t.id).name+' · +'+t.xp+' mastery</b>'+wait('study',i,t))).join('')+
-   nav('A:yard','Tactics and lessons',13,'wide')+'<p class="gold">'+num(S.gold)+' gold · '+num(S.shells)+' shells</p>'+
-   S.heroes.filter(h=>!h.retired&&!school.some(t=>t.id===h.id)).map(h=>card(row(face(h.face)+grow('<b>'+h.name+' · '+h.job+'</b><br>'+small(A.jobXP(h)+' / 150 mastery'))+nav('A:hero:'+h.id,'Skills'))+
+   '<p class="gold">'+num(S.gold)+' gold · '+num(S.shells)+' shells</p>'+
+   S.heroes.filter(h=>!h.retired&&!school.some(t=>t.id===h.id)).map(h=>card(row(face(h.face)+grow('<b>'+h.name+' · '+h.job+'</b><br>'+small(A.jobXP(h)+' / 150 mastery')))+
    (h.away?'<p>'+h.away+'</p>':A.jobXP(h)>=150?'<p>Mastered</p>':grid([0,1].map(long=>btn('train:'+h.id+':'+long,'<span>+'+((long?16:6)+(G.hasRole(0)?4:0)+2*g().projects[0])+' · '+(long?'8m':'1m 40s')+'<br>'+small(price(G.studyCost(long)))+'</span>',-1,'mini',school.length>=G.berths()||!G.afford(G.studyCost(long)))).join(''))))).join(''),7)
  }
  function sea(){
@@ -176,7 +179,7 @@ const Chronicle=(()=>{
    return '<div class="g-isle">'+poster(i)+b('go:G:port:'+i,grow('<b>'+a.name+'</b><br>'+small(p.home?'Trade partner':p.wins?'Charted · help the settlement':G.open(i)?'New waters · '+a.trait:'Clear '+G.islands[i-1].name))+'<span class="gold">'+[p.wins,p.home,p.fish,p.watch].map(x=>x?'◆':'◇').join(' ')+'</span>',-1,'wide',!G.open(i))+'</div>'
   }).join('')+
   (G.links()===6?talk(10,'The last light','When I was little, the sea ended here. I can see all the way home now.'):'')+
-  nav('map','Minnow Sound',1,'wide'),1)
+  '',1)
  }
  const islandHints=['Bring a sweeping attack.','Pierce armor or bring a Mage.','Guard heavy hits to save MP.','Interrupt pounces before rage builds.','Chill makes your skills cost more.','Guard every third round.'];
  function port(i){
@@ -184,14 +187,14 @@ const Chronicle=(()=>{
   const s=g(),p=s.ports[i],a=G.islands[i],here=G.island()?.id===i;
   return panel(a.name,place(i,'','ISLAND   0'+(i+1)+'   /   06',a.name)+
    card('<h3>'+a.enemy+' · '+a.trait+'</h3><p>'+islandHints[i]+' First clear · '+G.artifacts[i].name+' blueprint.</p>'+
-    grid([0,1].map(j=>btn('sail:'+i+':'+j,'Party '+(j+1),2,'primary',A.status(j).busy)).join('')))+
+    grid([0,1].map(j=>btn('sail:'+i+':'+j,'Send '+A.crews[j],2,j===[0,1].find(n=>!A.status(n).busy)?'primary':'',A.status(j).busy)).join('')))+
    card('<h3>'+a.title+'</h3>'+talk(5+i%8,'Harbormaster',p.home?a.after:a.before)+
     '<p>Trade cargo · '+G.cargo(i).reverse().join(' ')+'</p>'+
-    (p.home?link('sea','Fleet · trade partner',1,'wide good'):p.wins?btn('settle:'+i,'Supply '+price(a.needs),12,'wide primary',!G.afford(a.needs)):'<p class="gold">Win an expedition to deliver supplies.</p>'))+
+    (p.home?link('sea','Fleet · trade partner',1,'wide good'):p.wins?btn('settle:'+i,'Supply '+price(a.needs),12,'wide good',!G.afford(a.needs)):'<p class="gold">Win an expedition to deliver supplies.</p>'))+
    card('<h3>Local waters</h3><p>'+(p.fish?'◆':'◇')+' '+a.fish+' · dive beyond 150 m from the deep pier and charge the blue beacon. Keep the catch.</p><p>'+(p.watch?'◆':'◇')+' Defend this island on any watch map.</p><p class="muted">Each first success earns 25 shells and 6 reputation.</p>'+
-    (here?grid(nav('W:pier','Fish',9,'primary')+nav('W:defense','Defend',10,'primary'))+btn('anchor','Return to Minnow Sound',0,'wide'):btn('anchor:'+i,'Move the pier and watch here',1,'wide good'))+
+    (here?grid(nav('W:pier','Fish',9)+nav('W:defense','Defend',10))+btn('anchor','Return to Minnow Sound',0,'wide'):btn('anchor:'+i,'Move the pier and watch here',1,'wide good'))+
     '<p class="muted">Travel affects new casts and defenses. Expedition parties choose their own destination.</p>')+
-   link('sea','All islands',1,'wide'),1)
+   '',1)
  }
  function tales(){
   return panel('Letters from the guild','<p>Take each hero on a journey they care about. Read their letter to earn 55 gold, 4 ore and 5 reputation.</p>'+
@@ -204,13 +207,13 @@ const Chronicle=(()=>{
   const list=S.heroes.filter(h=>h.retired);
   return panel('Generations',place(0,'workshop','GENERATION   '+g().generation,'Those who stayed')+
   talk(0,'Founder','They all ask me what I missed most about adventuring. I tell them it was the walk back.')+
-  '<p>After Starfall Peak, level 10 veterans can retire permanently and teach a successor one skill and 25 job mastery. Their relic returns to the guild. One equipped piece becomes a permanent heirloom. Choose it in the Armory. Keep at least three active heroes.</p>'+
+  '<p>After Starfall Peak, level 10 veterans can retire permanently and teach a successor one skill and 25 job mastery. Their relic returns to the guild. One equipped piece becomes a permanent heirloom. Choose it under Equipment. Keep at least three active heroes.</p>'+
   nav('D:houses','Teaching families',7,'wide')+
   G.roles.map(([title,line],i)=>card('<b class="'+(G.hasRole(i)?'gold':'')+'">'+title+'</b> · '+line+
    list.filter(h=>h.away===title).map(h=>row(face(h.face)+grow('<b>'+h.name+' · Day '+h.retired.day+'</b><br>'+small('Taught '+G.skillNames[h.retired.skill]+' to '+G.heroes(h.retired.student).name)))).join(''))).join('')+
   '<p class="muted">Each post gives its benefit once. A retired veteran stays in the guild records.</p>'+
   S.heroes.filter(h=>!h.retired).map(h=>card(row(face(h.face)+grow('<b>'+h.name+' · Lv '+h.lv+'</b><br>'+small((h.away||h.job)+' · Gen '+(h.gen||1)))+btn('mentor:'+h.id,'Retire',-1,'',!G.canRetire(h))))).join('')+
-  nav('A:guild','Recruit a successor',2,'wide'),13)
+  '',13)
  }
  function mentor(h){
   if(!G.canRetire(h))return;
@@ -227,7 +230,7 @@ const Chronicle=(()=>{
  function confirm(h){
   const id=+$('#g-student').value,role=+$('#g-role').value,skill=+$('#g-skill').value,student=G.heroes(id);
   pop('A new generation',row(face(h.face,48)+grow(h.name+' → '+student.name)+face(student.face,48))+
-   '<p>'+h.name+' will permanently leave the expedition roster and serve as '+G.roles[role][0]+'. '+student.name+' will '+(student.learned.includes(skill)?'practice the familiar skill ':'learn ')+G.skillNames[skill]+' and gain up to 25 job mastery. One equipped item passes down as a locked heirloom. Other armory pieces become available to the guild.</p>'+
+   '<p>'+h.name+' will permanently leave the expedition roster and serve as '+G.roles[role][0]+'. '+student.name+' will '+(student.learned.includes(skill)?'practice the familiar skill ':'learn ')+G.skillNames[skill]+' and gain up to 25 job mastery. One equipped item passes down as a locked heirloom. Other equipped pieces become available to the guild.</p>'+
    grid(b('close','Keep adventuring')+btn('retire:'+[h.id,id,role,skill].join(':'),'Retire '+h.name,-1,'bad')))
  }
  function ending(){

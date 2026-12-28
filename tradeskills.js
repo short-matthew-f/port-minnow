@@ -11,7 +11,7 @@ const P=(()=>{
   race:['Racing',4,'#bbef80','T:race','Complete races. Wins and championship ribbons earn more XP.','Second wind','Start each leg with 1 extra energy in regular races.','The league steward','Snail pennant','lunch',4,[
    ['Cucumber sandwiches',{gold:8},'lunch',2],['Shell polish',{ore:2,gold:8},'shells',5],['Dew cordial',{shells:5,wood:2},'potions',5],['Relay picnic',{wood:8,gold:18},'lunch',10]
   ]],
-  smith:['Smithing',12,'#ffb073','K:home','Forge equipment or finish a commission.','Hot coals','Cut workshop gear time by 10%.','The quay smith','Anvil brooch','wood',9,[
+  smith:['Smithing',12,'#ffb073','G:workshop','Forge equipment or finish a commission.','Hot coals','Cut workshop gear time by 10%.','The quay smith','Anvil brooch','wood',9,[
    ['Salvage nails',{gold:6},'ore',3],['Gear salvage',{wood:8},'ore',7],['Silver studs',{ore:5},'shells',6],['Refine ballast',{wood:12,shells:6},'ore',23]
   ]],
   trade:['Merchant',8,'#ffd370','T:shop','Fill market orders, serve customers and send couriers.','Goodwill','Market sales earn 5% more. Dock prices are fixed.','The market guild','Tally stick','fish',14,[
@@ -20,7 +20,7 @@ const P=(()=>{
   alchemy:['Alchemy',23,'#cfb3ff','G:workshop','Brew draughts here or at the workshop.','Distillation','Brew an extra potion in each workshop batch.','The lighthouse keeper','Violet flask','potions',4,[
    ['Sea tonic',{gold:6,ore:1},'potions',2],['Amber salts',{wood:4,potions:1},'shells',6],['Stone tincture',{shells:7},'ore',9],['Moonlight elixir',{rare:2,ore:4},'potions',15]
   ]],
-  cook:['Cooking',24,'#f9a5bc','T:split','Prepare meals from fish, or use your recipe book.','Hearty servings','Prepare an extra lunch in each workshop batch.','The innkeeper','Enamel spoon','lunch',6,[
+  cook:['Cooking',24,'#f9a5bc','inn','Prepare meals from fish, or use your recipe book.','Hearty servings','Prepare an extra lunch in each workshop batch.','The innkeeper','Enamel spoon','lunch',6,[
    ['Cracker basket',{gold:4},'lunch',1],['Garden stew',{wood:2,fish:4},'lunch',4],['Spiced broth',{fish:8},'potions',4],['Festival feast',{rare:1,fish:13},'lunch',12]
   ]],
   explore:['Exploration',1,'#90b8ff','map','Finish expeditions. Explore farther or return to familiar paths.','Beachcomber','Successful expeditions bring back an extra shell.','The ferry scout','Star compass','shells',9,[
@@ -234,7 +234,7 @@ const P=(()=>{
     return '<div class="card"><div class="row">'+keepsake(k,completed)+'<div class="grow"><strong>'+d.gift+'</strong><br><small>'+(completed?'Collected':nextQuest(k)+'/5 favors')+'</small></div>'+
      jump('P:quests:'+k,'Favors',-1,completed?'mini good':'mini')+'</div><p>'+d.recipes.map(([name],i)=>'<span class="'+(data(k).made[i]?'gold':'muted')+'">'+(data(k).made[i]?'◆':'◇')+' '+name+'</span>').join('<br>')+'</p>'+
      jump('P:recipes:'+k,d.title+' recipes',-1,'wide')+'</div>'
-   }).join('')+jump('P:home','Professions',13,'wide'),13)
+   }).join(''),13)
  }
  function view(){
   const [,tab,k]=page.split(':');
@@ -243,7 +243,7 @@ const P=(()=>{
   const d=def(k);
   return panel(d.title,'<div class="p-hero" style="--tone:'+d.tint+'">'+tag(k,'<div class="grow">'+progress(k)+'</div>')+'</div>'+
    '<div class="p-tabs">'+['tree','recipes','quests'].map((name,i)=>jump('P:'+name+':'+k,['Skills','Recipes','Favors'][i]+(name==='quests'&&canClaim(k,nextQuest(k))?' ◆':''),-1,name===tab?'mini on':'mini')).join('')+'</div>'+
-   (tab==='recipes'?recipes(k):tab==='quests'?favors(k):tree(k))+jump('P:home','All professions',13,'wide'),d.icon)
+   (tab==='recipes'?recipes(k):tab==='quests'?favors(k):tree(k)),d.icon)
  }
  function act(cmd){
   const [,action,k,v]=cmd.split(':'),i=Number(v);
@@ -272,5 +272,8 @@ const P=(()=>{
    const timer=$('#p-time');if(timer&&S.p.queue.length)timer.textContent=Math.ceil(S.p.queue[0].left)+'s'
   }
  }
- return {init,migrate,view,act,mounted,tick,offline,gain,rank,perk,validate}
+ function ready(){
+  return {'P:home':keys.flatMap(k=>[...(points(k)>0?['p'+k+points(k)]:[]),...(canClaim(k,nextQuest(k))?['q'+k+nextQuest(k)]:[])])}
+ }
+ return {ready,keys,cap,init,migrate,view,act,mounted,tick,offline,gain,rank,perk,validate}
 })();

@@ -1,4 +1,22 @@
-# Port Minnow · Touch and layout
+# Port Minnow · One home for everything
+
+The menus now lead somewhere. No income, damage, drop or difficulty numbers changed.
+
+- **Next step:** town always shows one thing worth doing and a button that starts it. Reports end the same way, with “On to Sunken Keep” after a win and the most useful fix after a loss.
+- **Coaching:** it fills empty seats, teaches Guard and points out affordable upgrades before sending you back out.
+- **Rooms:** every building and tab shows its rooms across the top. Pages that only listed other pages are gone.
+- **Guild** replaces More as the fifth tab. It holds the charter, log, trades, trinkets and letters. Settings stays on the gear, and the shortcut buttons are set there.
+- **Heroes** is the guild hall. Recruit above the roster, then see a hero’s stats, tactics, gear, jobs and talents as five rooms of one page.
+- **Gold dots** mark what is new or ready, on buildings, rooms and tabs. They clear when you look.
+- **Town works** lists what you can build first and standing buildings below, with the east quay and upgrades alongside.
+- **Practice yard** gathers drills, timed practice and apprenticeships.
+- **Map** gathers the Sound, the islands, the atlas and the tide bells. The next destination pulses, and so does the usual plot for a new building.
+
+Tests changed on purpose: `guild-test.mjs` and `kit-test.mjs` checked the old charter menu and equipment lobby. They now check the same early-game unlocks through the rooms. `interface-test.mjs` walks every reachable page for one home and one gold button, and checks each story step, coaching, dots and old page names.
+
+Checked in Chromium at 390 × 844, 320 × 568 and landscape. Safari and a physical iPhone were not available.
+
+## Earlier · Touch and layout
 
 A pass over every screen for reading, reaching and undoing. No income, damage, drop or difficulty numbers changed.
 

@@ -7,6 +7,9 @@ The tide is late and your first recruit has borrowed your shield. Teach Pip to f
 ## Getting started
 
 - Use Attack twice. When the next slime puffs up, try Guard. Teaching Pip unlocks a choice between suggested moves and automatic play.
+- The five tabs answer five questions. **Town** is what you can do, **Map** is where you can go, **Heroes** is who goes, **Bag** is what you carry and **Guild** is what you are building toward.
+- Tap a building to go inside. Its rooms run across the top, in the same spot everywhere. A gold dot marks something new or ready and clears once you look.
+- The gold-edged bar in town always holds the next step. After an expedition, the same step waits at the bottom of the report.
 - Tap a party portrait to check on a fight, then tap it again to go back. The house always takes you home. The arrow at the top left goes back to the exact spot you left. A × closes or removes something. Icons show their names. Tap Aa in town if you prefer pictures alone.
 - You keep XP and loot after a defeat. Restore the smithy and practice yard with the hammer. Your first pier, market or watchtower is free. You can sample all three before spending the grant.
 - The founder’s portrait opens your quest. The star opens activities and lets you change the two favorites beside the parties. Check Reports for waiting decisions and receipts.
@@ -20,19 +23,19 @@ Set **Camp** in a party’s orders before departure. **Ask me** waits at the for
 
 [Play](https://short-matthew-f.github.io/port-minnow/) · [Release notes, playtest results and limits](RELEASE-NOTES.md)
 
-Clear Starfall Peak to open the atlas, then choose **Atlas** in town or **More → School atlas**. A guild that had already started it keeps it. The voyages, the Reef and the atlas share a roster. Your regular expedition records and Pip’s lighthouse ending stay separate from the Atlas.
+Clear Starfall Peak to open the atlas, then choose **Map → Atlas**. A guild that had already started it keeps it. The voyages, the Reef and the atlas share a roster. Your regular expedition records and Pip’s lighthouse ending stay separate from the Atlas.
 
-- **Start at Crumb Beach.** Twelve illustrated regions each have nine routes. Earn a seal at each difficulty, find the secret on each route and escort a traveler from wave one. You can choose the safer encounter before leaving instead. Find a torn page after each region in **More → East quay → Pages**. Recover three pieces to complete its story and add 1% expedition gold.
+- **Start at Crumb Beach.** Twelve illustrated regions each have nine routes. Earn a seal at each difficulty, find the secret on each route and escort a traveler from wave one. You can choose the safer encounter before leaving instead. Find a torn page after each region in **Map → Atlas → Missing pages**. Recover three pieces to complete its story and add 1% expedition gold.
 - **Train to level 200.** Choose between two talents at eight milestones starting at level 5. In Heroes, use Callings to learn an advanced command at 30 mastery or a hybrid command at 60 mastery in both jobs. Save three sets of tactics per hero. Test a lost turn in the yard. A replay keeps the equipment values from that fight.
-- **Build a loadout.** Inspect finds on expedition reports or visit **More → Equipment**. Each hero can wear nine pieces in addition to their original gear. Equipment never replaces a piece automatically after a drop. Two, four and six matching pieces grant set bonuses. Target a particular slot, socket gems, refine, enchant, reforge or salvage. Wins on the same source guarantee Legendary every sixth clear and Mythic every eighteenth. For example, The Undertow can echo a hit. A retirement can turn one chosen piece into a locked Heirloom.
-- **Work around town.** **More → Professions** tracks eight trades with 30 ranks each, 56 skills, 32 recipes, 40 favors and eight keepsakes. Four prepaid recipes can finish while away. Tag 90 additional wild fish in nine habitats, track weights and find the local experts. Tags add no saleable fish. The watch has tower research and captain ranks.
+- **Build a loadout.** Inspect finds on expedition reports or visit **Bag → Equipment**. Each hero can wear nine pieces in addition to their original gear. Equipment never replaces a piece automatically after a drop. Two, four and six matching pieces grant set bonuses. Target a particular slot, socket gems, refine, enchant, reforge or salvage. Wins on the same source guarantee Legendary every sixth clear and Mythic every eighteenth. For example, The Undertow can echo a hit. A retirement can turn one chosen piece into a locked Heirloom.
+- **Work around town.** **Guild → Trades** tracks eight trades with 30 ranks each, 56 skills, 32 recipes, 40 favors and eight keepsakes. Four prepaid recipes can finish while away. Tag 90 additional wild fish in nine habitats, track weights and find the local experts. Tags add no saleable fish. The watch has tower research and captain ranks.
 - **Grow the east quay.** Improve seven buildings five times each. Atlas seals prove progress and stay in your collection. Put a hero in an apprentice bunk for a prepaid lesson of 15 minutes, two hours or a long stay. The longest stay starts at eight hours and rises to 24 with housing. The first three graduations per hero add 1% expedition XP each up to a combined 12%. Retired heroes can tutor another pupil, and later generations give additional XP.
 - **Dispatch while playing.** After a win, keep the same party and route. Choose Auto, a camp path, no potions and return on victory or defeat. Open **Dispatch orders** from the party plan or the east quay. Start a set of three trips, up to 13 with the annex. Stop early on an ore goal or Legendary drop. Food is capped at one lunch per seat per outing. Leaving the app ends the order. The one trip in progress can finish while away under the normal rules.
 - **Choose the pace.** Standard Auto waits 1.55 seconds per turn. Fast Auto in Settings uses 0.78 seconds in the foreground. Reduce motion and Camera shake are independent controls. The original attack rules resolve immediately, so watching a strike and switching tabs give the same result.
 
 ## The tide bells
 
-The Charter appears when its first activity is ready. Restore the smithy for Workshop and the yard for Practice. The first bell reveals Tide challenges. Each entry is marked New until opened. Shortcuts and favorites follow the same unlocks. Existing saves start with their earned sections already marked as read.
+Rooms appear when they are ready. Restore the smithy for its Workshop and the yard for timed Practice. The first bell reveals Tides on the map. The charter, under **Guild**, tracks long-term progress and opens the room behind each line. Existing saves start with everything they had marked as seen.
 
 - Guard halves normal hits. Blocking a telegraphed pounce negates it and lets a Buckler counter. The Tower Shield covers one vulnerable ally. Try **Heavy hit targets me → Guard** above healing if poison keeps getting through.
 - Visit the practice yard after a defeat to replay the decisive round with a revised program. The saved fight stays intact. Use the Lesson Book for discovered tactics and first rescues. Pip can pass individual rules to another recruit.
@@ -75,6 +78,18 @@ Sunken Keep sets the difficulty baseline. Starfall Peak and the Reef now follow 
 
 The swarm tide adds a half-health flier to small packs. Only the extra flier is weaker. This gives a crew arriving straight from the Peak a fair chance at Marigold Cay without rearranging the islands in saved games.
 
+### Where everything lives
+
+`places.js` lists every place, its rooms and the tab that owns it. The header, room tabs, bottom tabs, gold dots and next step all read that list, so a new page needs one line there and no links elsewhere.
+
+- Menus used to link to each other. Equipment sat in five of them, and 95 of 150 pages in a mid-game save had no main button. Pages that only listed other pages are gone: the old More screen, the guild hall menu, the equipment lobby and the quay lobby. Old saves, pins and log links that name them open the room that took over.
+- Each page now has one home and at most one gold button. `interface-test.mjs` walks every page a player can reach and fails if either stops being true. Progress lines on the charter and links in the log still jump to the room they describe.
+- A hero’s stats, tactics, gear, jobs and talents are five rooms of one page. The arrows step to the next hero without leaving the room.
+- Changing rooms does not add to Back. Back leaves the place.
+- The next step coaches before it says go. A test player who followed the first version sent Pip out alone about twenty times. Now it fills an empty seat, teaches Guard and suggests an upgrade after a loss. Following only that button finished all five main routes in a fresh game.
+- Dots compare what is ready with what you last saw. Notices about price show once per item, because a purse hovering near 50 gold would otherwise light the same shop all day. Counting every idle bench and unspent coin was rejected for the same reason.
+- Fishing keeps Cast as its gold button after a haul, with “Take fish to market” beside the haul. Selling at once is often the worst price.
+
 ### When the atlas opens
 
 It used to open after the first outing. In a test, a party with one Guard rule and found gear lost only the first of 67 atlas roads, and after 18 of them beat the Keep and the Peak on the first try. The bells are where a player learns tactics, so the atlas now waits for the Peak. Making its early roads harder was the other option. It would have given a new player two difficult campaigns at once. Equipment, professions and the first level of each quay building are still open from the first outing.
@@ -87,7 +102,7 @@ It used to open after the first outing. In a test, a party with one Guard rule a
 - Removing, copying or loading rules happens at once and offers Undo for eight seconds. Asking first would slow down the tactics desk, where experimenting is the point. Undo declines if you have edited those rules since.
 - Each foe’s name, health and next attack share one button below the scene, in the same order. Floating labels over the sprites collided with three foes on a small phone. Matching names get letters.
 - A tap sends the hook exactly where you touch. A drag raises it 56 px above your fingertip, except near the bottom edge, where holding still goes deeper. Lifting taps too would make a fish harder to pick.
-- “Smithy gear” is the blade, shield and mail you buy. “Equipment” is the nine-piece loadout from expeditions, and “Armory” is the bag those pieces wait in. The first party is now the Terns, since Port is the town.
+- “Smithy gear” is the blade, shield and mail you buy. “Equipment” is the nine-piece loadout from expeditions, with its spares under Bag. The first party is now the Terns, since Port is the town.
 - The page is sized from its fixed edges, never `100vh` or `100dvh`, which come up short in iPhone Home Screen apps. Settings ends with a Screen line to read back if something looks cut off.
 
 ### Decisions around the harbor
