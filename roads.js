@@ -116,7 +116,7 @@ function unfinished(r){
  return -1
 }
 function prepare(q){
- if(q.chart>=0||!access(q.route)){q.road=-1;return}
+ if(q.horizon!=null||q.chart>=0||!access(q.route)){q.road=-1;return}
  if(!on(q)||route(q.road)!==q.route||!open(q.road,q.grade)){
   q.road=next(q.route);q.grade=0
  }
@@ -316,7 +316,7 @@ function book(z){
    focus>=0?nav(zone(focus),'Continue to '+land(focus)[0],'wide primary'):b('go:A:route:'+r,'Visit '+A.routes[r],1,'wide primary');
  return panel(A.routes[r]+' · Roads',
   '<div class="r-tabs">'+chapters+'</div><div class="r-band">'+art(z)+'<div><small>CHAPTER '+(z+1)+' · '+marks(z,0)+'</small><strong>'+x[0]+'</strong></div></div>'+
-  card(story+'<p>'+note('Win both middle roads to reach the keeper. A '+x[8]+' gives everyone +5 HP here.')+'</p>')+
+  (typeof Saga==='undefined'?'':Saga.areaLink(z))+card(story+'<p>'+note('Win both middle roads to reach the keeper. A '+x[8]+' gives everyone +5 HP here.')+'</p>')+
   [0,1,2,3].map(j=>{
    const id=start+j,yes=open(id),done=won(id),t=tales[id];
    if(!yes)return card(note((j+1)+' · '+t[0]+' — '+(j===3?'Win roads 2 and 3.':'Clear '+name(j===0?id-1:start)+'.')));

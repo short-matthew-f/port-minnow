@@ -130,6 +130,7 @@ const Kit=(()=>{
   const k=state();
   k.shards+=value(a);
   for(const n of a.stones)if(n>=0)k.gems[n]++;
+  if(typeof Careers!=='undefined')Careers.salvage(a);
   k.bag.splice(k.bag.indexOf(a),1);
   if(k.latest===a.id)k.latest=null
  }
@@ -140,7 +141,7 @@ const Kit=(()=>{
   const won=p.done==='Victory';
   if(!won&&!['Party fell','An ally fell'].includes(p.done))return;
   if(!won&&(p.w<3||p.turns<2))return;
-  const set=p.voyage?.id??p.r;
+  const set=p.mission?Math.min(5,Math.max(0,Math.floor((40+p.mission.power)/10))):p.voyage?.id??p.r;
   if(!sets[set])return;
   const count=won?++k.wins[set]:k.wins[set],id=k.next;
   const seed=roll(id*53+set*13+count);
@@ -240,7 +241,7 @@ const Kit=(()=>{
   const banner=row(face(h.face,52)+grow('<b class="gold">'+h.name+' · Lv '+h.lv+'</b><br>'+small((h.away||h.job)+' · '+list.length+'/9 worn')));
   const spare=slotNames.map((_,i)=>state().bag.some(a=>a.slot===i&&a.owner<0)&&!list.some(a=>a.slot===i));
   return card(banner+note(listStats(wear)||'Find extra equipment on expeditions.'))+
-   smithy(h)+title('Expedition bonuses')+note('These stack with your smithy gear. Tap a slot to compare finds.')+
+   (typeof Careers!=='undefined'?b('go:C:gear:'+h.id,'Relics & runes',4,'wide'):'')+smithy(h)+title('Expedition bonuses')+note('These stack with your smithy gear. Tap a slot to compare finds.')+
    '<div class="kitSlots">'+slotNames.map((label,i)=>{
     const a=list.find(x=>x.slot===i);
     return link('slot:'+h.id+':'+i,part(a,i)+'<span>'+label+'</span><small>'+(a?paint((legacy===a.id?'★ ':'')+attr(...main(a)),a):spare[i]?'<b class="gold">Spare ready</b>':'No bonus')+'</small>',-1,'kitTile')

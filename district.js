@@ -186,6 +186,7 @@ const District=(()=>{
   if((q.road??-1)!==(p.road??-1)||q.road>=0&&q.grade!==p.grade)return 'Finish this road first.';
   if(q.ids.join()!==p.units.map(u=>u.id).join()||(q.chart>=0?q.chart!==p.chart||q.rank!==p.rank:p.chart>=0||q.route!==p.r))return 'Win on this route with this lineup first.';
   if(q.ids.some(id=>G.heroes(id).away))return 'Wait for everyone to return.';
+  if(p.mission||q.horizon!=null)return 'Choose a regular road for dispatch.';
   if(q.route===4&&q.encore)return 'Turn off Nightfall for dispatch.';
   if(q.mode!==2||!q.campOrder||q.potions!==0||q.stop!==0)return 'Set Auto, a camp path, no potions and return at victory or defeat.';
   return ''

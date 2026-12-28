@@ -71,7 +71,7 @@ function sound(type='tap'){
 function fresh(){
  S={gold:15,wood:16,ore:8,fish:0,rare:0,shells:0,lunch:0,potions:2,heroes:[],built:['guild'],flags:{},weather:'Clear',weathers:['Clear'],day:1,clock:0,labels:true,labelsSet:true,large:false,log:[],unread:0,crossings:[],smokeLocation:'',favorites:['W:pier','T:shop'],start:'last',sound:true,music:true,plots:[],festival:0,seen:{},week:1};
  for(const mod of [A,W,T])mod.init();
- G.migrate();Kit.init();P.init();District.migrate()
+ G.migrate();Kit.init();P.init();District.migrate();Saga.init()
 }
 function save(){
  pendingSave=true
@@ -93,7 +93,7 @@ function cross(method){
  sound('win');save()
 }
 function busy(){return page!=='town'||modal.open||!S.flags.started}
-function moduleFor(){return ({A,W,T,G:Chronicle,P,K:Kit,D:District})[page.split(':')[0]]||World}
+function moduleFor(){return ({A,W,T,G:Chronicle,P,K:Kit,D:District,...Saga.modules()})[page.split(':')[0]]||World}
 function go(next){
  if(!next)return;closePop();next=Places.alias(next);
  if(next!==page){if(next==='town')trail=[];else if(trail.at(-1)===next){trail.pop();returning=true}else trail=[...trail.slice(-24),page];page=next}

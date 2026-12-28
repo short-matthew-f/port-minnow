@@ -9,11 +9,13 @@ const Places=(()=>{
  const places=[
   {tab:'map',name:'Minnow Sound',icon:1,rooms:[
    ['map','Sound',['A:route','A:roads','cross','hill','village','T:bridge']],
+   ['X:home','World',['X','H'],outing],
    ['G:sea','Islands',['G:port','G:ending'],known('G:sea')],
    ['A:atlas','Atlas',['A:trail','D:pages'],()=>Atlas.ready()],
    ['G:bells','Tides',['G:bell','G:orders'],known('G:bells')]]},
   {tab:'A:heroes',name:'Heroes',icon:2,rooms:[
    ['A:heroes','Roster',['A:hero','A:rules','A:mastery','A:talents','A:calling','A:lessons','K:hero','K:slot','A:plan','A:fight','D:orders']],
+   ['C:home','Paths',['C'],()=>outing()&&typeof Careers!=='undefined'],
    ['G:crew','Legacy',['D:houses'],known('G:crew')]]},
   {tab:'bag',name:'Bag',icon:3,rooms:[
    ['bag','Supplies',[]],
@@ -43,7 +45,9 @@ const Places=(()=>{
   {tab:'town',name:'Garden league',icon:4,site:'track',rooms:[
    ['T:race','Races',[]],['T:stable','Stable',[],()=>S.flags.race],['T:nursery','Nursery',[],()=>S.flags.race],['T:family','Family',[],()=>S.flags.race]]},
   {tab:'town',name:'Town works',icon:12,site:'works',rooms:[
-   ['build','Buildings',['place']],['D:build','East quay',[],outing],['G:invest','Upgrades',[],known('G:invest')]]},
+   ['build','Buildings',['place']],['D:build','East quay',[],outing],
+   ['X:town','Townscape',['X:site','X:crew'],outing],
+   ['F:home','Farm',['F'],()=>outing()&&typeof Homestead!=='undefined'],['G:invest','Upgrades',[],known('G:invest')]]},
   {tab:'town',name:'Job board',icon:11,site:'jobs',rooms:[['T:jobs','Jobs',['T:draft']]]},
   {tab:'town',name:'The Brass Kettle',icon:5,site:'inn',rooms:[['inn','Inn',[]]]},
   {tab:'town',name:'Almanac',icon:4,site:'almanac',rooms:[['almanac','Calendar',[]]]}
@@ -59,6 +63,10 @@ const Places=(()=>{
   return h&&!h.retired?h:null
  }
  function find(p=page){
+  if(p.startsWith('X:')||p.startsWith('H:')||p.startsWith('C:')||p.startsWith('F:')){
+   const tab=p.startsWith('H:')||/^X:(home|stories|area|cellar)/.test(p)?'map':p.startsWith('C:')?'A:heroes':'town';
+   return {place:{tab,rooms:[]},room:[p]}
+  }
   for(const place of places)for(const room of place.rooms)if(p===room[0]||within(p,room[0])||room[2].some(r=>within(p,r)))return {place,room};
   return null
  }

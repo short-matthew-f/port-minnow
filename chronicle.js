@@ -270,7 +270,7 @@ const Chronicle=(()=>{
    case 'settle':G.settle(i);break;
    case 'sail':{
     if(!G.open(i)||A.status(j).busy)return;
-    g().picks[j]=i;S.a.plans[j].road=-1;S.a.plans[j].grade=0;S.a.plans[j].route=5;S.a.plans[j].chart=-1;S.a.plans[j].checkpoint=false;go('A:plan:'+j);return
+    g().picks[j]=i;delete S.a.plans[j].horizon;S.a.plans[j].road=-1;S.a.plans[j].grade=0;S.a.plans[j].route=5;S.a.plans[j].chart=-1;S.a.plans[j].checkpoint=false;go('A:plan:'+j);return
    }
    case 'cancel':G.cancel(i);break;
    case 'resolve':G.resolve(i);sound('win');break;

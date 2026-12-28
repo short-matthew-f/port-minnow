@@ -35,7 +35,7 @@ const World=(()=>{
  const mark=on=>on?Places.dot:'';
  function ribbon(title,cmd,name='Town works',icon=12){
   return '<div class="ribbon">'+b('labels','Aa',-1,'pinText'+(S.labels?' on':''),false,'Show labels')+
-  b('go:almanac',title+(Places.siteNew('almanac')?Places.dot:''),-1,'place',false,'Almanac')+b(cmd,Places.siteNew('works')?Places.dot:'',icon,'pinText',false,name)+'</div>'
+  b('go:almanac',title+(Places.siteNew('almanac')?Places.dot:''),-1,'place',false,'Almanac')+Saga.door()+b(cmd,Places.siteNew('works')?Places.dot:'',icon,'pinText',false,name)+'</div>'
  }
  function town(pick){
   const lotsOpen=!!pick;
@@ -101,10 +101,12 @@ const World=(()=>{
  function nextGoal(){
   const say=(title,text,to,verb='Go',icon=1,route,story=title)=>Object.assign([title,text,to,verb,icon],{route,story});
   const march=(r,title,text)=>{
+   const next=Saga.lead(r);
+   if(next)return say(next.title,next.text,next.to,next.verb,next.icon,r,next.story);
    const n=Roads.next(r);
    if(n>=0){title=Roads.name(n);text=Roads.land(n)[0]+' · '+Roads.tip({road:n})}
    const i=A.availableParty(),story=r===0?'Find the ferry bell':title;
-   const underway=S.a.list.find(p=>p&&!p.done&&!(p.chart>=0)&&!p.voyage&&p.r===r);
+   const underway=S.a.list.find(p=>p&&!p.done&&!(p.chart>=0)&&!p.voyage&&p.r===r&&!p.mission);
    if(underway){
     const a=A.attention(underway.i);
     if(a)return say(a.title,a.text,a.to,a.verb,a.icon,r,story);
@@ -118,7 +120,7 @@ const World=(()=>{
    }
    const lost=A.lostLast(r),plan=S.a.plans[i];
    const failed=S.a.list[i];
-   const canRetry=failed?.failure&&(failed.road??-1)===n&&!(failed.grade>0)&&failed.r===r&&failed.w>=6&&!failed.voyage&&!(failed.chart>=0)&&failed.goal!==5&&
+   const canRetry=failed?.failure&&!failed.mission&&(failed.road??-1)===n&&!(failed.grade>0)&&failed.r===r&&failed.w>=6&&!failed.voyage&&!(failed.chart>=0)&&failed.goal!==5&&
     (n>=0?Roads.record(n).camp:S.a.stats[r].camp);
    const help=(lost||!S.flags.bell||!plan.ids.length||plan.ids.some(id=>G.heroes(id)?.away))&&A.remedy(i,lost&&!canRetry);
    if(help){
@@ -139,6 +141,8 @@ const World=(()=>{
   if(!S.flags.letter)return say('A letter at Hillpost','It got there before you did.','go:hill','Read',11);
   for(let r=2;r<=4;r++)if(!A.cleared(r))return march(r,A.routes[r],['A ranger heard the brass echo in the hedge.','Follow the bell rope into the flooded keep.','Answer the bell above the clouds.'][r-2]);
   if(!S.g.finaleSeen)return say('The fourth dragon','A letter from Pip is at the lighthouse.','go:G:ending','Read',11);
+  const beyond=Saga.beyond();
+  if(beyond)return say(beyond.title,beyond.text,beyond.to,beyond.verb,beyond.icon);
   if(G.links()<6){
    const open=G.islands.filter(a=>G.open(a.id)&&!S.g.ports[a.id].home);
    const a=open.find(a=>S.g.ports[a.id].wins&&G.afford(a.needs))||open[0];
@@ -207,7 +211,7 @@ const World=(()=>{
  }
  function inn(){
   const rate=S.smokeLocation==='inn'?2:3;
-  return panel('The Brass Kettle','<div class="card row">'+face(12,58)+'<div>'+(S.flags.bell?'“That’s the last of the low tide soup. Shall I pack you something for the road?”':'“Where’s that bell? We’ve had low tide soup three nights running.”')+'</div></div><h3>Guild supper</h3><p>Every returning party recovers in full, free of charge. Each packed lunch gives one departing hero 6 extra HP.</p><p class="gold">'+S.fish+' fish · '+S.lunch+' lunches</p><div class="grid">'+b('cook:1',rate+' fish → 1 meal',24,'',S.fish<rate&&'Need '+rate+' ordinary fish per meal.')+b('cook:all','Cook all',24,'primary',S.fish<rate&&'Need '+rate+' ordinary fish per meal.')+'</div><h3>Tonight’s gossip</h3><p>'+(S.flags.hill?'“Ever seen a mailbag with air holes?”':'“A perfect rescue at the market unlocks a different kind of shopping.”')+'</p>',5)
+  return panel('The Brass Kettle',Saga.inn()+'<div class="card row">'+face(12,58)+'<div>'+(S.flags.bell?'“That’s the last of the low tide soup. Shall I pack you something for the road?”':'“Where’s that bell? We’ve had low tide soup three nights running.”')+'</div></div><h3>Guild supper</h3><p>Every returning party recovers in full, free of charge. Each packed lunch gives one departing hero 6 extra HP.</p><p class="gold">'+S.fish+' fish · '+S.lunch+' lunches</p><div class="grid">'+b('cook:1',rate+' fish → 1 meal',24,'',S.fish<rate&&'Need '+rate+' ordinary fish per meal.')+b('cook:all','Cook all',24,'primary',S.fish<rate&&'Need '+rate+' ordinary fish per meal.')+'</div><h3>Tonight’s gossip</h3><p>'+(S.flags.hill?'“Ever seen a mailbag with air holes?”':'“A perfect rescue at the market unlocks a different kind of shopping.”')+'</p>',5)
  }
  const points=[
   [21,70,'Port Minnow',0,'town'],[32,87,'Gull Beach',2,0],[52,57,'Crossing',11,'cross'],
@@ -317,6 +321,7 @@ const World=(()=>{
   if($('#village')){Villages.draw(page==='hill'?1:+page.split(':')[1]);lastVillage=villageStamp()}
   const el=$('#harbor');if(!el)return;
   if($('#g-town'))Scenes.draw();
+  Saga.decorate();
   if(S.weather!=='Clear'||G.tide().includes('sky'))el.classList.add('rain');
   if(page==='town')el.onclick=e=>{
    if(e.target.closest('button'))return;

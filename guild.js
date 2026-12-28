@@ -359,11 +359,11 @@ const G=(()=>{
   try{
    const updates=A.offline?.(seconds)||[];
    for(const {i,turns,reason} of updates){
-    const p=S.a.list[i],tag=p.chart>=0?Atlas.trails[p.chart].name:p.voyage?.name||A.routes[p.r];
+    const p=S.a.list[i],tag=p.mission?.name||(p.chart>=0?Atlas.trails[p.chart].name:p.voyage?.name||A.routes[p.r]);
     const note={camp:'Choose a path at camp.',boss:'A new boss is waiting.',learn:'A new lesson is ready.',traveling:'Still traveling.'}[reason]||reason+'.';
-    report(tag+' · Party '+(i+1),turns+' turns · Wave '+p.w+' · '+note,p.done?'A:logbook:'+p.serial:'A:fight:'+i)
+    report(tag+' · Party '+(i+1),turns+' turns · Wave '+(p.mission?p.w+p.mission.waves-10:p.w)+' · '+note,p.done?'A:logbook:'+p.serial:'A:fight:'+i)
    }
-   T.offline?.(seconds);progress(seconds);P.offline(seconds);District.offline(seconds);sync();
+   T.offline?.(seconds);progress(seconds);P.offline(seconds);District.offline(seconds);if(typeof Saga!=='undefined')Saga.offline(seconds);sync();
    if(seconds>=15&&(active||old.log!==S.log[0])){
     const list=S.log.slice(0,old.log?Math.max(0,S.log.indexOf(old.log)):S.log.length).slice(0,12);
     const deltas=Object.fromEntries(['gold','wood','ore','lunch','fish','potions','shells'].map((k,i)=>[k,S[k]-old.bag[i]]));
