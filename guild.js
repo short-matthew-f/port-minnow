@@ -136,7 +136,7 @@ const G=(()=>{
  function visible(dest){
   if(!dest.startsWith('G:')||!S.g)return true;
   const k=dest.split(':')[1],e=entries();
-  return k==='home'?Object.values(e).some(Boolean):!(k in e)||e[k]
+  return !(k in e)||e[k]
  }
  const bonus=k=>{
   if(!S.g)return 1;
@@ -375,5 +375,19 @@ const G=(()=>{
   const changed=progress(dt);
   if(changed&&!modal.open&&['G:training','G:workshop','G:sea','G:home','G:crew'].includes(page))render();
  }
- return {entries,visible,projects,budget,invest,forgeCost,temper,orders,cargo,state,heroes,bells,islands,artifacts,labels,groups,treasures,titles,thresholds,roles,jobs,skillNames,recipes,migrate,bonus,rank,rep,earned,sync,known,high,tide,ring,open,island,voyage,cancel,blueprintKnown,blueprint,gear,watch:id=>stamp(id,'watch'),catchFish:id=>stamp(id,'fish'),victory,defeat,afford,settle,hasRole,berths,benches,studyCost,train,recipe,craft,equip,links,freight,progress,tale,resolve,canRetire,retire,offline,tick,get away(){return away}}
+ // New or ready things, by room. See places.js for how marks clear.
+ function ready(){
+  const s=S.g,free=S.heroes.some(h=>!h.away&&!h.retired&&A.jobXP(h)<150);
+  return {
+   'G:workshop':S.built.includes('smith')&&s.works.length<benches()&&recipes.some((_,i)=>{const r=recipe(i);return (!r.bell||known(r.bell))&&afford(r.cost)})?['idle']:[],
+   'G:training':S.built.includes('yard')&&s.study.length<berths()&&free&&afford(studyCost(0))?['idle']:[],
+   'G:invest':projects.map((_,i)=>i).filter(i=>{const c=budget(i);return c&&rank()>s.projects[i]&&afford(c)}).map(i=>'$i'+i+'x'+s.projects[i]),
+   'G:temper':known('drowned')&&S.heroes.some(h=>{const c=!h.retired&&!h.away&&forgeCost(h);return c&&afford(c)})?['$t']:[],
+   'G:bells':s.bells.map(k=>'b'+k),'G:shelf':Object.keys(s.shelf).map(k=>'k'+k),
+   'G:sea':known('sky')?[...islands.filter(a=>open(a.id)&&!s.ports[a.id].wins).map(a=>'i'+a.id),...(links()&&!s.freight?['fleet']:[])]:[],
+   'G:tales':S.heroes.filter(h=>{const t=tale(h);return t.met&&!t.done}).map(h=>'m'+h.id),
+   'G:home':[...(s.rep>=105&&s.stipend!==S.day?['stipend']:[]),'r'+rank()]
+  }
+ }
+ return {ready,entries,visible,projects,budget,invest,forgeCost,temper,orders,cargo,state,heroes,bells,islands,artifacts,labels,groups,treasures,titles,thresholds,roles,jobs,skillNames,recipes,migrate,bonus,rank,rep,earned,sync,known,high,tide,ring,open,island,voyage,cancel,blueprintKnown,blueprint,gear,watch:id=>stamp(id,'watch'),catchFish:id=>stamp(id,'fish'),victory,defeat,afford,settle,hasRole,berths,benches,studyCost,train,recipe,craft,equip,links,freight,progress,tale,resolve,canRetire,retire,offline,tick,get away(){return away}}
 })();

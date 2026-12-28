@@ -14,6 +14,7 @@ const run=Function(`
  const stage=node();let html='';
  Object.defineProperty(stage,'innerHTML',{get:()=>html,set(v){html=v;scroller={scrollTop:0}}});
  stage.querySelector=q=>q==='.scroll'&&html.includes('class="scroll"')?scroller:null;
+ parts['#modal']=Object.assign(node(),{querySelector:()=>({scrollTop:0})});
  const document={querySelector:q=>q==='#view'?stage:['#modal','#app','#toast','#hud','#teams','#tabs'].includes(q)?parts[q]??=node():null,querySelectorAll:()=>[],addEventListener(){},hidden:false,documentElement:{dataset:{}}};
  const addEventListener=()=>{},setTimeout=()=>0,clearTimeout=()=>{};
  ${src}
@@ -28,16 +29,75 @@ const run=Function(`
   for(const c of ['A:turn:0:0','A:turn:0:0','A:turn:0:1','A:teach:0:2'])action(c);G.offline(1000);
   S.gold=S.wood=S.ore=9999;action('construct:smith');action('construct:yard');action('A:hire');action('A:hire');
 
-  // Before Starfall Peak no page or shortcut offers the atlas. Winning there opens it.
-  const everywhere=()=>{
-   const seen=new Set(['town','map','more','help','bag','A:guild','A:heroes']),found=[];
-   for(const p of seen){page=p;render();for(const x of actions()){if(!x.startsWith('go:'))continue;const to=x.slice(3);if(/^A:(atlas|trail)/.test(to))found.push(p);else if(seen.size<220)seen.add(to)}}
-   page='town';render();return found
+  // Walk every page a player can tap to, from every tab.
+  const to=x=>/^(go|tab|root):/.test(x)?Places.alias(x.replace(/^[a-z]+:/,'')):null;
+  const crawl=(limit=260)=>{
+   const seen=new Set(['town','map','A:heroes','bag','G:home','help','settings']),golds=[],offers={};
+   for(const p of seen){
+    page=p;render();const list=actions();
+    if([...html.matchAll(/<button[^>]*class="(?:[^"]* )?primary[^>]*()>/g)].filter(m=>!/ disabled/.test(m[0])).length>1)golds.push(p);
+    for(const x of list){const d=to(x);if(!d)continue;(offers[d]??=new Set()).add(p);if(seen.size<limit)seen.add(d)}
+   }
+   page='town';trail=[];render();return {seen,golds,offers}
   };
-  assert.deepEqual(everywhere(),[]);assert.equal(canPin('A:atlas'),false);
+
+  // Before Starfall Peak no page or shortcut offers the atlas. Winning there opens it.
+  const atlas=o=>Object.keys(o).filter(p=>/^A:(atlas|trail)/.test(p));
+  assert.deepEqual(atlas(crawl().offers),[]);assert.equal(canPin('A:atlas'),false);
   S.a.stats[4].win=1;
-  const now=everywhere();for(const p of ['town','map','more','guild'])assert.ok(now.includes(p==='guild'?'A:guild':p),p+' offers the atlas');
+  assert.ok(crawl().offers['A:atlas'].has('map'),'The map gains an Atlas room');
   assert.equal(canPin('A:atlas'),true);S.a.stats[4].win=0;
+
+  // One home per page, no dead ends and one gold button at most.
+  const roots=Places.places.flatMap(p=>p.rooms.map(r=>r[0]));assert.equal(new Set(roots).size,roots.length);
+  const lost=()=>[...crawl().seen].filter(p=>!Places.find(p)&&!['town','help','settings'].includes(p));
+  assert.deepEqual(lost(),[]);assert.deepEqual(crawl().golds,[]);
+  for(const [old,now] of Object.entries({more:'G:home','A:guild':'A:heroes','K:home':'K:bag','D:home':'D:build','A:bonds:0':'A:hero:0'})){go(old);assert.equal(page,now)}
+  // Changing rooms leaves Back alone. A tab along the bottom starts over.
+  go('town');go('A:smith');action('tab:G:workshop');action('tab:A:smith');back();assert.equal(page,'town');
+  go('A:hero:0');go('W:pier');action('root:bag');back();assert.equal(page,'town');
+
+  // The next step always names a real page with something to do on it.
+  const steps=[];
+  const step=()=>{
+   const n=Places.next();steps.push(n.title);assert.ok(n.title&&n.text&&n.verb);
+   go('town');assert.ok(html.includes(n.title),'Town shows '+n.title);
+   action(n.to);assert.notEqual(page,'town',n.title);
+   assert.ok(actions().some(x=>!/^(back|root|tab|go:town)/.test(x)),n.title+' leads to a page you can use');go('town')
+  };
+  const flags={...S.flags},wins=S.a.stats.map(s=>s.win);S.flags.grant=S.flags.bell=S.flags.hill=S.flags.letter=false;step();
+  S.flags.grant=true;step();S.a.stats[0].win=1;S.flags.bell=true;step();S.flags.hill=true;step();S.flags.letter=S.flags.race=true;
+  for(const r of [2,3,4]){S.a.stats[1].win=1;step();S.a.stats[r].win=1}
+  S.g.finaleSeen=true;G.sync();step();S.g.ports.forEach(p=>{p.wins=1;p.home=true});step();
+  assert.equal(new Set(steps).size,steps.length,'Every step differs: '+steps);
+  // The late game has the same rules.
+  S.d.lessons=[];assert.deepEqual(lost(),[]);assert.deepEqual(crawl().golds,[]);
+  S.a.stats.forEach((s,i)=>s.win=wins[i]);S.flags=flags;S.g.ports.forEach(p=>{p.wins=0;p.home=false});S.g.finaleSeen=false;
+
+  // Before the first bell, or after a loss, the next step coaches the party: fill
+  // the seats, teach Guard, then buy something better. Then it says go.
+  {
+   const keep=[S.flags.bell,S.a.plans.map(p=>p.ids),S.heroes.map(h=>h.rules),S.a.history];
+   S.flags.bell=false;S.flags.grant=true;S.a.list=[null,null];S.heroes.forEach(h=>h.away='');
+   const [x,y,z]=S.heroes;S.a.plans[0].ids=[x.id];
+   assert.equal(Places.next().to,'A:enlist:0');action('A:enlist:0');assert.equal(page,'A:plan:0');assert.ok(modal.open);
+   action('A:join:0:'+y.id+':1');action('A:join:0:'+z.id+':2');
+   S.a.book[0]=true;x.rules=[[1,1,0],[8,0,0]];z.rules=[[1,1,0],[8,0,0]];y.rules=[[8,0,0]];
+   const teach=Places.next();assert.match(teach.title,/^Teach /);action(teach.to);assert.ok(y.rules.some(r=>r[1]===1));
+   S.a.history=[];assert.match(Places.next().to,/^A:route:/);
+   S.a.history=[{r:0,done:'Party fell',chart:-1}];assert.match(Places.next().to,/^go:A:forge:/);
+   S.gold=0;assert.match(Places.next().to,/^A:route:/,'Nothing to buy, so set out');S.gold=9999;
+   S.flags.bell=keep[0];S.a.plans.forEach((p,i)=>p.ids=keep[1][i]);S.heroes.forEach((h,i)=>h.rules=keep[2][i]);S.a.history=keep[3];closePop();go('town')
+  }
+
+  // Marks show news once. A price notice never repeats.
+  go('town');delete S.nav;Places.survey();assert.equal(Places.tabNew('bag'),false,'Nothing is new on the first look');
+  S.gold=0;S.built.splice(S.built.indexOf('yard'),1);S.nav={seen:{}};Places.survey();
+  assert.ok(!('W:tackle' in S.nav.seen));S.gold=100;Places.survey();assert.equal(Places.siteNew('pier'),true);
+  go('W:tackle');Places.survey();go('town');Places.survey();S.nav.seen['W:pier']??=[];
+  S.gold=0;Places.survey();S.gold=100;Places.survey();
+  assert.ok(!Object.entries(S.nav.seen).some(([p,l])=>p==='W:tackle'&&!l.length));go('W:pier');assert.ok(!/tab:W:tackle[^>]*something new/.test(html),'The same price is not news twice');
+  S.built.push('yard');S.gold=9999;delete S.nav;Places.survey();
 
   // An older save gets labels once. Turning them off afterwards sticks.
   delete S.labelsSet;S.labels=false;upgrade();assert.equal(S.labels,true);
@@ -68,7 +128,7 @@ const run=Function(`
   assert.ok(!JSON.stringify(S).includes('"before"'),'Undo stays out of the save');
 
   // Party setup: fill, swap in place, leave home, and never the same hero twice.
-  const plan=S.a.plans[0];plan.ids=[];
+  const plan=S.a.plans[0];Object.assign(plan,{ids:[],route:0,chart:-1});
   action('A:join:0:'+a+':0');action('A:join:0:'+b2+':1');assert.deepEqual(plan.ids,[a,b2]);
   action('A:join:0:'+c2+':0');assert.deepEqual(plan.ids,[c2,b2],'Takes the leader’s seat');
   action('A:join:0:'+b2+':0');action('A:join:0:'+a+':2');action('A:join:0:'+a+':1');assert.deepEqual(plan.ids,[c2,b2,a]);
@@ -76,7 +136,7 @@ const run=Function(`
   S.heroes[2].away='Jobs';action('A:join:0:'+c2+':2');assert.deepEqual(plan.ids,[b2,a]);S.heroes[2].away='';
   go('A:plan:0');{
    const at=['A:seat:0:0','A:launch:0'].map(x=>actions().indexOf(x));
-   assert.ok(at[0]>=0&&at[1]>at[0]);assert.ok(html.indexOf('A:launch:0')<html.indexOf('data-a="mode"'),'Who, then Depart, then the finer orders');
+   assert.ok(at[0]>=0&&at[1]>at[0]);assert.ok(html.indexOf('class="foot"')<html.indexOf('A:launch:0'),'Depart stays in view under the orders');
   }
   S.lunch=1;render();assert.match(html,/1 lunch(?!es)/);
   assert.notEqual(A.status(0).label,'Port','A party no longer shares the town’s name');
@@ -99,4 +159,4 @@ const run=Function(`
  }
 `)();
 run(assert);
-console.log('Atlas lock, back and scroll, labels, undo, party seats, enemy moves and the raised fishing hook passed.');
+console.log('One home per page, next steps, party coaching, marks, atlas lock, back and scroll, labels, undo, party seats, enemy moves and the raised fishing hook passed.');

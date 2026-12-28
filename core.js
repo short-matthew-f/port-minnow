@@ -12,8 +12,10 @@ function b(action,text='',icon=-1,cssClasses='',disabled=false,title=''){
 }
 function bar(v,max,color='#4cd9a0'){return '<div class="meter"><i style="width:'+Math.min(100,Math.max(0,100*v/(max||1)))+'%;background:'+color+'"></i></div>'}
 // Pages go back with an arrow on the left. A × only ever closes or removes.
-function head(title,icon=-1){return '<div class="bar top">'+b('back','<i class="chevron"></i>',-1,'clear',false,'Back')+(icon>=0?ico(icon):'')+'<strong class="grow">'+title+'</strong></div>'}
-function panel(title,bodyHTML,icon=-1){return '<section class="panel">'+head(title,icon)+'<div class="scroll">'+bodyHTML+'</div></section>'}
+function head(title,icon=-1){return '<div class="bar top">'+b('back','<i class="chevron"></i>',-1,'clear',false,'Back')+(icon>=0?ico(icon):'')+'<strong class="grow">'+title+'</strong>'+Places.siblings()+'</div>'}
+// Every page is the same four layers: where you are, the rooms of that place,
+// the content, and an optional footer with what to do next.
+function panel(title,bodyHTML,icon=-1,foot=''){return '<section class="panel">'+head(Places.title(title),icon)+Places.strip()+'<div class="scroll">'+bodyHTML+'</div>'+(foot?'<div class="foot">'+foot+'</div>':'')+'</section>'}
 function pop(title,html){
  const y=modal.open?modal.querySelector('.scroll')?.scrollTop:0;
  modal.innerHTML='<div class="bar"><strong id="heading" class="grow">'+title+'</strong>'+b('close','×',-1,'clear x',false,'Close')+'</div><div class="scroll">'+html+'</div>';
@@ -73,7 +75,7 @@ function cross(method){
 function busy(){return page!=='town'||modal.open||!S.flags.started}
 function moduleFor(){return ({A,W,T,G:Chronicle,P,K:Kit,D:District})[page.split(':')[0]]||World}
 function go(next){
- if(!next)return;closePop();
+ if(!next)return;closePop();next=Places.alias(next);
  if(next!==page){if(next==='town')trail=[];else if(trail.at(-1)===next){trail.pop();returning=true}else trail=[...trail.slice(-24),page];page=next}
  render();save()
 }

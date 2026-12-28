@@ -163,7 +163,7 @@ const Kit=(()=>{
   if(recycled)salvage(a);else p.findId=k.latest=a.id;
   const text=tiers[tier]+' · '+name(a)+(recycled?' salvaged for '+value(a)+' shards':'')+bonusText;
   p.loot.push(text);
-  report(recycled?'Auto-salvage':'Equipment found',text,recycled?'K:home':'K:item:'+a.id);
+  report(recycled?'Auto-salvage':'Equipment found',text,recycled?'K:bag':'K:item:'+a.id);
   pending=true
  }
  function pass(h,student){
@@ -227,28 +227,26 @@ const Kit=(()=>{
   return '<div class="kitSet"><b>'+names[i]+' · '+n+(n===1?' piece':' pieces')+'</b>'+
    sets[i].map(([key,b],j)=>'<span class="'+(n>=(j+1)*2?'kitPlus':'muted')+'">'+(j+1)*2+' · '+attr(key,b)+'</span>').join('')+'</div>'
  }
- function home(){
-  const k=state(),a=item(k.latest),focus=k.target;
-  return '<div class="kitBanner">'+
-   (a?link('item:'+a.id,part(a)+grow(small('Latest find')+'<br>'+desc(a)),-1,'kitLeft wide clear'):
-    part(null,0)+grow('<b>Equipment from the road</b>'+note('Bring back gear from wave 3 onward. Every win gives a gem and two shards.')))+
-   '</div>'+grid(link('bag','Armory · '+k.bag.length,22)+link('hunt','Find gear',1))+
-   (focus?note('Target · '+name({...focus,tier:4})+' at '+sources[focus.set]):'')+
-   title('Choose a hero')+members('hero:')+note('Nine pieces per hero. Smithy gear, trinkets and crafted relics keep their bonuses too.')+
-   (S.built.includes('smith')?grid(b('go:A:smith','Smithy',6)+b('go:G:workshop','Workshop',12)):b('go:build','Restore the smithy',12,'wide'))
+ // The three smithy pieces sit with the nine found ones: one page for what a
+ // hero wears.
+ function smithy(h){
+  if(typeof G==='undefined'||typeof A==='undefined')return '';
+  const relic=G.artifacts[G.gear(h)],[blade,shield,mail]=['blade','shield','mail'].map(k=>A.weapons[h[k]]?.[0]);
+  return title('From the smithy')+card('<p>'+[blade,h.shield?shield:'Wood shield',h.mail?mail:'No armor'].join(' · ')+'</p>'+(h.temper?note('Tempered '+h.temper+' / 3'):'')+
+   (relic?'<p class="gold">'+relic.name+' · '+relic.effect+'</p>':'')+b('go:A:forge:'+h.id,'Change at the smithy',6,'wide'))
  }
  function heroView(h){
   const list=worn(h),wear=aggregate(list),legacy=state().heirs[h.id];
-  const banner=row(face(h.face,52)+grow('<b class="gold">'+h.name+' · Lv '+h.lv+'</b><br>'+small((h.away||h.job)+' · '+list.length+'/9 worn'))+link('home','Team',2));
+  const banner=row(face(h.face,52)+grow('<b class="gold">'+h.name+' · Lv '+h.lv+'</b><br>'+small((h.away||h.job)+' · '+list.length+'/9 worn')));
+  const spare=slotNames.map((_,i)=>state().bag.some(a=>a.slot===i&&a.owner<0)&&!list.some(a=>a.slot===i));
   return card(banner+note(listStats(wear)||'Tap a slot to equip its first piece.'))+
    '<div class="kitSlots">'+slotNames.map((label,i)=>{
     const a=list.find(x=>x.slot===i);
-    return link('slot:'+h.id+':'+i,part(a,i)+'<span>'+label+'</span><small>'+(a?paint((legacy===a.id?'★ ':'')+attr(...main(a)),a):'Empty')+'</small>',-1,'kitTile')
+    return link('slot:'+h.id+':'+i,part(a,i)+'<span>'+label+'</span><small>'+(a?paint((legacy===a.id?'★ ':'')+attr(...main(a)),a):spare[i]?'<b class="gold">Spare ready</b>':'Empty')+'</small>',-1,'kitTile')
    }).join('')+'</div>'+
-   grid(link('bag','Armory',22)+link('hunt','Find gear',1))+
+   smithy(h)+
    (list.length?title('Set bonuses')+[...new Set(list.map(a=>a.set))].map(i=>setNote(i,list.filter(a=>a.set===i).length)).join('')+
-    note('On retirement, '+name(list.find(a=>a.id===legacy)||best(list))+' will become a locked Heirloom for the successor. Choose a different piece from its details.'):'')+
-   b('go:A:hero:'+h.id,h.name+' · Jobs and skills',2,'wide')
+    note('On retirement, '+name(list.find(a=>a.id===legacy)||best(list))+' will become a locked Heirloom for the successor. Choose a different piece from its details.'):'')
  }
  function compare(h,a){
   const current=worn(h);
@@ -261,7 +259,7 @@ const Kit=(()=>{
   const current=worn(h).find(a=>a.slot===slot);
   const available=state().bag.filter(a=>a.slot===slot&&a.owner<0).sort((a,b)=>b.tier-a.tier||b.id-a.id);
   return (current?card(title('Worn by '+h.name)+link('item:'+current.id+':'+h.id,part(current)+grow(desc(current)),-1,'wide kitLeft')):note(h.name+' has no '+slotNames[slot].toLowerCase()+' equipped.'))+
-   grid(link('hunt:'+slot,'Find this slot',1)+link('bag:'+slot,'All '+slotNames[slot],22))+
+   link('hunt:'+slot,'Find this slot',1,'wide')+
    (available.length?title('Compare including sets')+available.map(a=>link('item:'+a.id+':'+h.id,part(a)+grow(desc(a)+'<br><small>'+compare(h,a)+'</small>'),-1,'wide kitLeft')).join(''):
     note('No spare pieces here. Target this slot for an expedition or unequip a piece from another hero.'))
  }
@@ -285,8 +283,8 @@ const Kit=(()=>{
  function armory(slot,index=0){
   const k=state(),all=k.bag.filter(a=>!(slot>=0)||slot===a.slot).sort((a,b)=>b.id-a.id);
   const count=Math.ceil(all.length/16),pos=Math.max(0,Math.min(count-1,index));
-  return funds()+grid(link('hunt','Find gear',1)+link('salvage','Salvage',6))+
-   '<div class="kitChoice">'+['All',...slotNames].map((s,i)=>btn('browse:bag:'+(i-1),s,-1,(slot??-1)===i-1?'on':'')).join('')+'</div>'+
+  return funds()+link('salvage','Salvage spares',6,'wide')+
+   '<div class="kitChoice kitFilter">'+['All',...slotNames].map((s,i)=>btn('browse:bag:'+(i-1),s,-1,(slot??-1)===i-1?'on':'')).join('')+'</div>'+
    (all.length?title(all.length+' pieces')+all.slice(pos*16,pos*16+16).map(a=>link('item:'+a.id,part(a)+grow(desc(a))+small(hero(a.owner)?.name||'Spare'),-1,'wide kitLeft')).join(''):
     note('No drops for this filter yet. Take a party out and finish at least two waves.'))+
    (count>1?grid((pos?btn('browse:bag:'+(slot??-1)+':'+(pos-1),'Previous'):'')+(pos<count-1?btn('browse:bag:'+(slot??-1)+':'+(pos+1),'Next'):'')):'')
@@ -311,7 +309,7 @@ const Kit=(()=>{
    (owner?btn('legacy:'+a.id,state().heirs[h.id]===a.id?'★ Selected for inheritance':'Pass down on retirement',4,'wide',!canEdit(h)):
     btn('break:'+a.id,'Salvage · '+value(a)+' shards',-1,'wide',!extractable(a))))+
    setNote(a.set,h?worn(h).filter(v=>v.set===a.set).length:0)+
-   grid(link('hunt:'+a.slot+':'+a.set,'Target set',1)+link(h?'hero:'+h.id:'bag',h?h.name:'Armory',22))
+   link('hunt:'+a.slot+':'+a.set,'Find more of this set',1,'wide')
  }
  function terms(a){
   const m=a.rank+1;
@@ -344,7 +342,7 @@ const Kit=(()=>{
     tiers.slice(0,4).map((rarity,i)=>{
      const n=k.bag.filter(a=>extractable(a)&&a.tier===i).length;
      return btn('batch:'+i,rarity+' · '+n+' spare',-1,'wide',!n)
-    }).join(''))+link('bag','Armory',22,'wide')
+    }).join(''))
  }
  function view(){
   const [,route,x,y]=page.split(':'),id=+x,i=y==null?undefined:+y;
@@ -353,13 +351,13 @@ const Kit=(()=>{
   if(route==='hero'&&h&&!h.retired)return renderPanel(h.name+' · Equipment',heroView(h));
   if(route==='slot'&&h&&!h.retired&&slotNames[i])return renderPanel(h.name+' · '+slotNames[i],slotView(h,i));
   if(route==='hunt')return renderPanel('Target a drop',search(i,id));
-  if(route==='bag')return renderPanel('Armory',armory(x==null?-1:id,i));
+  if(route==='bag')return renderPanel('Equipment',armory(x==null?-1:id,i));
   if(route==='salvage')return renderPanel('Salvage',recyclePage());
-  if(['item','bench','choose'].includes(route)&&!a)return renderPanel('Equipment',note('This piece has already been salvaged.')+link('bag','Armory',22,'wide'));
+  if(['item','bench','choose'].includes(route)&&!a)return renderPanel('Equipment',note('This piece has already been salvaged.')+link('bag','Equipment',22,'wide'));
   if(route==='item')return renderPanel('Item details',detail(a,hero(i)));
   if(route==='bench')return renderPanel('Equipment forge',bench(a));
   if(route==='choose')return renderPanel('Compare · '+slotNames[a.slot],header(a)+alive().map(h=>link('item:'+id+':'+h.id,face(h.face,35)+grow(h.name+' · '+(h.away||h.job)+'<br><small>'+compare(h,a)+'</small>'),-1,'wide kitLeft')).join(''));
-  return renderPanel('Equipment',home())
+  return renderPanel('Equipment',armory(-1))
  }
  // Freeze the selection in the confirmation. An auto expedition can finish
  // while the player decides, and its new drops should never be swept in.
@@ -432,5 +430,6 @@ const Kit=(()=>{
   return a?{id:a.id,slot:a.slot,name:name(a),rarity:tiers[a.tier],tier:a.tier,color:colors[a.tier]}:null
  }
  function sprite(id){const a=item(id);return a?part(a):''}
- return {init,migrate,validate,view,mounted,act,tick,stats,loot,pass,equipName,find,sprite}
+ const ready=()=>({'K:bag':state().bag.length?['k'+state().bag.at(-1).id]:[]});
+ return {ready,init,migrate,validate,view,mounted,act,tick,stats,loot,pass,equipName,find,sprite}
 })();

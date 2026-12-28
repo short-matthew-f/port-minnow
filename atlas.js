@@ -419,14 +419,13 @@ const badge=(n,den)=>'<span class="a-pill">'+n+' / '+den+'</span>';
 function talents(h){
  const spares=talentRows.filter(([lv],i)=>h.lv>=lv&&!h.talents?.[i]).length;
  return panel(h.name+' · Talents',card(title(h.job+' · Lv '+h.lv)+'<p>Pick one talent per row. Switch for free at home.</p>'+
- grid(home('calling:'+h.id,'Callings',21)+home('mastery:'+h.id,'Mastery',13))+note(spares?spares+' available':h.away?'Find this hero at '+h.away:'All current talents chosen'))+
+ note(spares?spares+' available':h.away?'Find this hero at '+h.away:'All current talents chosen'))+
  talentRows.map(([lv,a,desc,c,text],i)=>card(title('Level '+lv)+grid([a,c].map((t,j)=>
  action('talent:'+h.id+':'+i+':'+(j+1),'<span>'+t+'<br>'+note(j?text:desc)+'</span>',-1,chosen(h,i,j+1)?'on':'',h.lv<lv||!!h.away)).join('')))).join(''),4)
 }
 function calling(h,jobs){
- return panel(h.name+' · Callings',card(title(h.calling>=0?callings[h.calling][0]:'Choose a calling')+
- '<p>Advanced jobs need 30 mastery. Hybrids need 60 in both jobs. Bring one extra command into battle alongside your main and borrowed skills.</p>'+
- grid(home('mastery:'+h.id,'Mastery',13)+home('rules:'+h.id,'Tactics',7)))+
+ return panel(h.name+' · Callings','<div class="picks">'+b('tab:A:mastery:'+h.id,'Jobs',2)+b('tab:A:calling:'+h.id,'Callings',21,'on')+'</div>'+card(title(h.calling>=0?callings[h.calling][0]:'Choose a calling')+
+ '<p>Advanced jobs need 30 mastery. Hybrids need 60 in both jobs. Bring one extra command into battle alongside your main and borrowed skills.</p>')+
  callings.map(([name,j,q,move,cost,desc,icon],i)=>{
   const req=q===-1?30:60;
   const study=[j,q].filter(v=>v>=0).map(v=>jobs[v]+' '+Math.min(req,h.mastery?.[v]||0)+'/'+req).join(' · ');
@@ -444,7 +443,7 @@ function shelf(r){
  '<p>'+p.stars+' / 432 seals · '+p.secrets+' / 108 secrets</p>'+
  (count===108?'<p>'+p.stars+' seals charted. Win under Eclipse to unlock that road’s Night watch. '+data().nights+' watch fires lit.</p>':
  '<p>'+regionFor(next).opening+'</p>')+
- home(count===108?'atlas:11':'trail:'+next,hero,1,'wide primary'))+
+ home(count===108?'atlas:11':'trail:'+next,hero,1,'wide primary')+b('go:D:pages','Missing pages · '+Object.values(S.d?.books||{}).filter(n=>n>=3).length+' / 12',13,'wide'))+
  chaptersById.map(({name,region,from},n)=>{
   const count=routeIds(n).filter(i=>won(i)).length;
   const ready=open(n*9);
@@ -472,7 +471,7 @@ function preview(id,rank,idle){
  card(title(t.name)+'<p>'+t.scene+'</p>'+
  grid(names.map((n,q)=>home('trail:'+id+':'+q,n+(won(id,q)?' ✓':''),-1,q===rank?'on':'',!open(id,q))).join(''))+
  '<p>'+note(rank===3?'Night watch · Three dangers.':rank>0?'Dangers · '+risks(id,rank,false).join(', '):'Clear each tier to unlock the next.')+'</p>'+
- grid([0,1].map(i=>action('chart:'+i+':'+id+':'+rank,A.crews[i],2,'primary',!idle(i))).join(''))+
+ grid([0,1].map(i=>action('chart:'+i+':'+id+':'+rank,'Send '+A.crews[i],2,i===[0,1].find(idle)?'primary':'',!idle(i))).join(''))+
  note('Choose a free party. '+(stats?'Best wave '+stats.far+' · '+stats.win+' wins.':'No visits yet.')))+
  card(title(t.leader)+'<p>'+habit[0]+' · '+habit[1]+(t.boss?' '+styles[Math.floor(t.region/4)]:'')+'</p>'+note('Also here · '+ch.foes.map(x=>x.name).join(', ')))+
  card(title((data().secrets[id]?'★ ':'')+'Secret')+'<p>'+riddles[t.secret][0]+'</p>'+note('First discovery · '+(10+t.region*5)+' shells'))+

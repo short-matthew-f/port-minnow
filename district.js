@@ -54,25 +54,8 @@ const District=(()=>{
   ok(Object.entries(s.graduates).every(([k,n])=>G.heroes(+k)&&valid(n,3)));
   ok(Array.isArray(s.orders)&&s.orders.length===2&&s.orders.every(o=>!o||valid(o.left,13)&&valid(o.goal,2)&&valid(o.serial,1e9))&&s.dispatch.length===2&&s.logs.length===2&&s.logs.every(k=>typeof k==='string'))
  }
- function banner(){
-  const a=Atlas.progress();
-  return '<div class="d-links">'+nav('A:atlas','<span class="grow">School atlas · '+a.cleared+'/'+a.total+'<br>'+muted('Next · '+a.name)+'</span>',1,'wide')+
-   '<div class="d-picks">'+nav('K:home','Equipment',22,'vertical')+nav('P:home','Professions',7,'vertical')+nav('D:home','East quay',12,'vertical')+'</div></div>'
- }
  const total=()=>state().levels.reduce((n,v)=>n+v,0);
  const skyline=()=>'<div class="d-sky"><canvas id="quay" width="200" height="83" aria-label="East quay buildings"></canvas><b>East quay · '+total()+'/35</b></div>';
- function home(){
-  const s=state(),a=Atlas.progress();
-  return panel('Beyond the ferry',skyline()+
-   grid(nav('D:build','Build',12,'primary')+nav('D:study','Apprentices · '+s.lessons.length,7))+
-   '<h3>Guild work</h3>'+card(grid([0,1].map((i)=>nav('D:orders:'+i,A.crews[i]+(s.orders[i]?' · '+s.orders[i].left:' orders'),11)).join(''))+
-   '<p>'+muted('Dispatch a trained party while you play. Reserve a bunk for longer lessons while you’re away.')+'</p>')+
-   (!Atlas.ready()?'':card('<h3 class="gold">The missing pages</h3>'+bar(learned(),12)+
-    '<p>'+(a.cleared>=9?'Revisit cleared chapters with a different party or a harder crossing.':'Finish Breadwind Bay in the school atlas to find the first page.')+'</p>'+
-    grid(nav('A:atlas','Atlas · '+a.stars+'/432',1)+nav('D:pages','Pages · '+learned()+'/12',13))))+
-   (G.known('sky')?nav('D:houses','Teaching families · Gen '+S.g.generation,2,'wide'):'')+
-   '<h3>Local services</h3>'+grid(nav('K:home','Equipment',22)+nav('P:home','Professions',7)+nav('build','Town works',12)+nav('G:invest','Improve town',12)),12)
- }
  function price(i){
   const n=lv(i),factor=[1,3,9,24,60][n];
   return {gold:factor*(85+i*12),wood:Math.ceil((9+(i%3)*3)*factor**.78),ore:Math.ceil((6+(i%4)*2)*factor**.78)}
@@ -146,7 +129,7 @@ const District=(()=>{
   const s=state(),n=1+lv(4);
   return panel('Apprenticeships',card('<h3>'+s.lessons.length+'/'+n+' bunks · up to '+hours()+' hours</h3>'+
    '<p>Reserve a lesson with gold. Time passes while away unless paused in Settings. Assign a veteran teacher for 50% more training. Each hero’s first three graduations add 1% guild XP apiece, up to 12% total.</p>'+
-   (G.known('sky')?nav('D:houses','Teaching families',13,'wide'):'')+
+   ''+
    s.lessons.map(t=>'<div class="row d-line">'+npc(G.heroes(t.id))+'<div>'+program(t.focus)+'<br><span data-lesson="'+t.id+'">'+timer(t)+'</span></div>'+b('D:ask:'+t.id,'Recall',-1,'mini')+'</div>').join(''))+
    S.heroes.filter(h=>!h.retired&&!h.away).map(h=>b('go:D:course:'+h.id,npc(h)+muted((s.graduates[h.id]||0)+'/3'),-1,'d-line wide',s.lessons.length>=n)).join(''),7)
  }
@@ -281,7 +264,7 @@ const District=(()=>{
   const [,dest,id]=page.split(':');
   if(dest==='course'&&G.heroes(+id))return course(G.heroes(+id));
   if(dest==='orders'&&S.a.plans[id])return orders(+id);
-  return ({study:school,home,build:works,pages:journal,houses})[dest]?.()||home()
+  return ({study:school,build:works,pages:journal,houses})[dest]?.()||works()
  }
  function mounted(){
   const el=$('#quay');if(!el)return;
@@ -345,5 +328,9 @@ const District=(()=>{
   for(let i=0;i<13;i++)r(157,55+i,1+(i*.8|0),1,light);
   r(146,70,21,1,'#ef9a50')
  }
- return {migrate,validate,bonus,banner,view,act,mounted,record,tick,offline:advance,suspend,stop}
+ const news=()=>!S.flags.outing?{}:({
+  'D:study':!state().lessons.length&&S.heroes.some(h=>!h.away&&!h.retired)&&S.gold>=60?['bunk']:[],
+  'D:build':buildings.map((_,i)=>i).filter(i=>lv(i)<5&&Atlas.progress().stars>=needed(i)&&G.afford(price(i))).map(i=>'$q'+i+'x'+lv(i))
+ });
+ return {ready:news,migrate,validate,bonus,view,act,mounted,record,tick,offline:advance,suspend,stop}
 })();

@@ -12,7 +12,9 @@ const shell=Function(`
  return {G,A,action,Chronicle,key,get state(){return S},
   start(){fresh();S.flags.started=true;S.sound=false;S.plots[0]={key:'guild',dir:0};A.start()},
   restore(raw){S=validateSave(raw)},upgrade,
-  view(dest){page=dest;return moduleFor().view()}
+  view(dest){page=dest;return moduleFor().view()},
+  ready:()=>Atlas.ready(),
+  rooms(dest){page=dest;return [...Places.strip().matchAll(/data-do="tab:([^"]+)"/g)].map(m=>m[1])}
  }
 `)();
 const {G,A}=shell;
@@ -25,18 +27,16 @@ G.offline(400);
 let s=shell.state;
 assert.equal(s.heroes.length,2);
 assert.ok(s.g.morning.events.some(x=>x.title.includes('Gull Beach')));
-const shown=()=>[...shell.view('G:home').matchAll(/data-do="go:G:([a-z]+)"/g)].map(m=>m[1]).filter(k=>k!=='ending');
-assert.deepEqual(shown(),['morning']);
+// Rooms appear in their own building as the guild grows. Nothing offers a page early.
+assert.match(shell.view('reports'),/go:G:morning/);
 const morning=s.g.morning;delete s.g.morning;
-assert.deepEqual(shown(),[]);
-for(const dest of ['town','more'])assert.doesNotMatch(shell.view(dest),/go:G:/);
+for(const dest of ['town','G:home','reports'])assert.doesNotMatch(shell.view(dest),/(go|tab):G:(?!home)/);
+assert.deepEqual(shell.rooms('A:smith'),[]);
 tap('construct:smith');
-assert.deepEqual(shown(),['workshop']);
-assert.match(shell.view('G:home'),/>New</);
-shell.view('G:workshop');
-assert.doesNotMatch(shell.view('G:home'),/>New</);
+assert.deepEqual(shell.rooms('A:smith'),['A:smith','G:workshop']);
+assert.ok(!shell.rooms('A:yard').includes('G:training'));
 tap('construct:yard');
-assert.deepEqual(shown(),['workshop','training']);
+assert.deepEqual(shell.rooms('A:yard'),['A:yard','G:training','D:study']);
 s.g.morning=morning;
 assert.equal(s.a.list[0].done,'Party fell');
 const idle=packed();G.offline(60*60);assert.equal(packed(),idle,'No unattended relaunches');
@@ -101,12 +101,12 @@ for(let i=0;i<6;i++){
  assert.equal(s.g.ports[i].watch,1)
 }
 assert.equal(G.links(),6);
-assert.equal(shown().length,10);
+const rooms=()=>['map','G:home','A:heroes','A:smith','build'].map(p=>shell.rooms(p).length);
+assert.deepEqual(rooms(),[Number(shell.ready())+3,5,2,3,3]);
 assert.match(shell.view('G:home'),/Tide challenges/);
 const previous=JSON.parse(packed());delete previous.data.g.visited;
 shell.restore(JSON.stringify(previous));s=shell.state;
-assert.equal(shown().length,10);
-assert.doesNotMatch(shell.view('G:home'),/>New</);
+assert.deepEqual(rooms(),[Number(shell.ready())+3,5,2,3,3],'A save from before room marks opens every room it had');
 tap('G:freight','G:craft:10','G:craft:10','G:train:4:1');
 assert.equal(s.g.works.length,1);
 assert.equal(s.g.study.length,1);

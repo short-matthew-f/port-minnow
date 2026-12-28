@@ -3,14 +3,17 @@ const shortcuts=[
  ['G:home','Charter',13],['G:bells','Bells',10],['G:shelf','Shelf',23],['G:workshop','Works',6],['G:training','Study',7],['G:sea','Sea',1],
  ['G:orders','Tide challenges',11],['G:tales','Letters',11],['G:crew','Legacy',13],['G:invest','Improve town',12],['G:morning','Last report',5],
  ['W:defense','Watch',10],['build','Build',12],['W:guide','Fish log',13],['inn','Inn',5],['almanac','Calendar',4],['reports','Reports',11],['T:race','League',23],
- ['A:atlas','Atlas',1],['P:home','Professions',7],['K:home','Equipment',22],['D:home','East quay',12]
+ ['A:atlas','Atlas',1],['P:home','Professions',7],['K:home','Equipment',22],['D:home','East quay',12],['A:heroes','Heroes',2],['K:bag','Equipment',22],['D:build','East quay',12]
 ];
-const canPin=p=>(S.flags.outing||!['A:atlas','P:home','K:home','D:home'].includes(p))&&(p!=='A:atlas'||Atlas.ready())&&G.visible(p)&&(p!=='T:race'||S.flags.race);
+// Kept for old saves that pinned them. New pins use the pages that replaced them.
+const retiredPins=['A:guild','K:home','D:home'];
+const canPin=p=>(S.flags.outing||!['A:atlas','P:home','K:home','D:home'].includes(p))&&!retiredPins.includes(p)&&(p!=='A:atlas'||Atlas.ready())&&G.visible(p)&&(p!=='T:race'||S.flags.race);
 const label=s=>S.labels?'<span>'+s+'</span>':'';
 const shortNumber=v=>v>=100000?Math.floor(v/1000)+'k':num(v);
 function chrome(){
- G.sync();
+ G.sync();Places.survey();const here=Places.tab();
  const set=(id,html)=>{const el=$(id);if(el.contentKey!==html){el.innerHTML=html;el.contentKey=html}};
+ for(const [at,yes] of [['town',page==='town'],['map',page==='map'],['hero',!!Places.heroAt()]])root.classList.toggle('at-'+at,yes);
  root.classList.toggle('big',S.large);root.classList.toggle('labels',S.labels);
  root.classList.toggle('opening',!S.flags.started);
  set('#hud',b('go:help',face(0),-1,'clear',false,'Founder and quest')+
@@ -21,16 +24,20 @@ function chrome(){
   return b('party:'+i,face(s.face??0)+'<div class="grow"><div class="line"><span>'+esc(name)+'</span><span class="gold">'+(s.waiting?'! ':s.busy&&!s.manual?'▶ ':'')+(s.busy?s.wave+'/'+s.total:'+')+'</span></div>'+bar(s.hp,s.max,s.hp*3<s.max?'#ff9369':'#60e9b5')+'</div>',-1,'party'+(looking||s.waiting?' on':''),false,(looking?'Return from ':'Open ')+name+' · party '+(i+1))
  }).join('');
  set('#teams',teams+S.favorites.map((p,i)=>{
-  const [dest,text,icon]=shortcuts.find(s=>s[0]===p&&canPin(p))||shortcuts[i];
+  p=Places.alias(p);const [dest,text,icon]=shortcuts.find(s=>s[0]===p&&canPin(p))||shortcuts[i];
   return b('go:'+dest,label(text),icon,'favorite clear',false,text)
  }).join(''));
- set('#tabs',[['town','Town'],['map','Map'],['A:heroes','Heroes'],['bag','Bag'],['more','More']].map(([p,t],i)=>b('go:'+p,label(t)+(i===4&&S.unread?'<i class="badge">'+Math.min(99,S.unread)+'</i>':''),i,'clear'+(page===p?' chosen':''),false,t)).join(''))
+ set('#tabs',[['town','Town'],['map','Map'],['A:heroes','Heroes'],['bag','Bag'],['G:home','Guild']].map(([p,t],i)=>b('root:'+p,label(t)+(i===4&&S.unread?'<i class="badge">'+Math.min(99,S.unread)+'</i>':here!==p&&Places.tabNew(p)?Places.dot:''),[0,1,2,3,13][i],'clear'+(here===p?' chosen':''),false,t)).join(''))
 }
 function action(cmd){
  if(cmd==='back'){back();return}
  if(cmd==='close'){closePop();return}
  if(cmd==='home'){go('town');return}
  if(cmd.startsWith('go:')){go(cmd.slice(3));return}
+ // Changing rooms is not a step to walk back through. Back leaves the place.
+ if(cmd.startsWith('tab:')){closePop();page=cmd.slice(4);render();save();return}
+ // The bottom tabs start fresh, so Back from their first page is always town.
+ if(cmd.startsWith('root:')){closePop();page=cmd.slice(5);trail=page==='town'?[]:['town'];render();save();return}
  if(cmd.startsWith('party:')){
   const dest='A:fight:'+cmd.slice(-1);
   if(page===dest)back();
@@ -68,6 +75,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&page!=
 function paused(){return [ ...W.pendings?.()||[W.pending()], ...T.pendings?.()||[T.pending()] ].filter(Boolean)}
 function upgrade(){
  for(const mod of [A,W,T,G,Kit,P,District])mod.migrate?.();
+ S.favorites=S.favorites.map(Places.alias);
  // Names under icons are now on by default. Turn them on once for older saves,
  // which never recorded a choice, then leave the switch alone.
  if(!S.labelsSet){S.labelsSet=true;S.labels=true}
@@ -77,7 +85,7 @@ function boot(){
  try{data=JSON.parse(localStorage.getItem(key))}catch{}
  if(!data?.S){fresh();page='intro'}
  else{
-  S=data.S;page=data.page;trail=data.trail;
+  S=data.S;page=Places.alias(data.page);trail=data.trail.map(Places.alias);
   upgrade();District.suspend();
   if(data.stamp)G.offline((Date.now()-data.stamp)/1000);
   if(S.flags.started){

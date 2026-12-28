@@ -287,9 +287,8 @@ const T=(()=>{
    '<div class="grid">'+btn('sell:'+S.fish,'Sell all · '+fmt(2*S.fish),19,'primary',!S.fish)+link('split','Split catch',11)+'</div>'+
    (S.rare?row('Rare fish · '+S.rare,btn('rare','Sell one · 18g')):'')+
    hint('Only ordinary fish go to the dock. Your specimens stay in the aquarium.'))+
-   card(row('Reputation · '+t.merchants.rep,link('demand','Bulk orders',11))+ '<div class="grid">'+link('stall',t.till?'Resume stall':has('market')?'Open stall':'Try stall',8,t.till?'good':'')+link('clerk',t.clerk?'On duty':'Clerk',11,t.clerk?'good':'')+'</div>'+
-   (t.receipt?hint(t.receipt):hint('Stock the window and name a price for each visitor.')))+
-   '<div class="grid">'+b('go:W:pier','Go fish',9)+link('jobs','Deliveries',11)+link('bridge','Stone bridge',18)+(S.flags.auction?link('auction','Night auction',23):b('go:build','Town works',12))+'</div>'
+   card(hint('The dock buys anything for 2g. A stall pays up to three times that, one visitor at a time. A clerk runs it for you, and bulk buyers want specific goods each day.'))+
+   (t.receipt?card('<b>Last sale</b>'+hint(t.receipt)):'')+(t.till?link('stall','Return to your stall',8,'wide good'):'')
  }
  function booth(s,c){
   const arriving=buyerIn&&!S.reduce,amount=S.reduce?0:sold;
@@ -697,9 +696,9 @@ const T=(()=>{
   let html=arena(r)+'<div class="row trScore"><b>You '+r.score[0]+'</b><b>Sage '+r.score[1]+'</b><b>Tulip '+r.score[2]+'</b></div>';
   if(done&&r.champion)return html+card(portrait(12,done===1?'★ '+seasons[r.season]+' Champion!':'Target · '+r.champion.target,
     namesOf(r)+' earned '+r.medals+' medal'+(r.medals===1?'':'s')+(done===1?' and a Champion ribbon.':'.'))+
-    btn('finish','Race book',4,'primary wide'));
+    btn('finish','Back to the races',4,'primary wide'));
   if(done)return html+card(portrait(12,['','First place!','Silver medal','Bronze medal'][done],namesOf(r)+' earned '+fmt(r.reward)+' and '+(r.medals||4-done)+' medals.'+(r.ribbon?' New '+seasons[r.season]+' ribbon! +2 included.':''))+
-    hint('Personal best · '+state().best[r.course]+' lengths')+btn('finish','Race book',4,'primary wide'));
+    hint('Personal best · '+state().best[r.course]+' lengths')+btn('finish','Back to the races',4,'primary wide'));
   const {type,rivals,inside,lanes,berry}=bendInfo(r);
   const paced=r.energy!==undefined,next=!lastBend(r)&&bendInfo(r,r.bend+1);
   return html+'<div class="trBoard">'+row('<b>'+type+' · '+(r.bend+1)+' / '+r.steps+'</b>',btn('slice',r.slice?r.eat?'Boost ready':'Slice +5':'Used',-1,r.eat?'on':'',!r.slice))+
@@ -722,13 +721,12 @@ const T=(()=>{
  function stableView(){
   const t=state(),s=leadSnail(),c=t.club;
   return card(row(icon(s)+'<b>'+s.name+'</b>',t.medals+' medals')+hint(stats(s))+
-   hint(dna(s)+' · '+powers[s.trait])+ '<div class="grid">'+link('nursery',c.egg?'Incubating':'Nursery',4)+link('family','Family tree',11)+'</div>')+
+   hint(dna(s)+' · '+powers[s.trait])+'')+
    card('<b>Train '+s.name+'</b>'+hint('Grip helps on dew. Light shells climb but catch crosswinds. Stamina gives more energy. Each drill costs 2 medals for +1, up to 5.')+
    '<div class="grid trThree">'+traits.map(k=>btn('train:'+k,k[0].toUpperCase()+k.slice(1)+' +1',-1,'',s[k]+drills(s.id,k)>=5||t.medals<2||c.school.length>=4)).join('')+'</div>'+
    (c.school.length?c.school.map(({id,stat,left},i)=>row((i+1)+'. '+byId(id).name+' · '+stat,(i?left+'s':remaining('drill',left))+btn('untrain:'+i,'Refund',-1))).join(''):hint('Queue four 20s drills. Your team can still race.')))+
    card('<b>Your team · '+t.snails.length+'/8</b>'+hint('Choose a lead. The next two in line join relays.')+
-   t.snails.map((a,i)=>btn('lead:'+i,icon(a)+'<span class="grow"><b>'+a.name+'</b> · '+dna(a)+'<br><small>'+stats(a)+'</small></span>',-1,'wide trOffer '+(i===t.starter?'on':''))).join(''))+
-   b('back','Race book',1,'wide')
+   t.snails.map((a,i)=>btn('lead:'+i,icon(a)+'<span class="grow"><b>'+a.name+'</b> · '+dna(a)+'<br><small>'+stats(a)+'</small></span>',-1,'wide trOffer '+(i===t.starter?'on':''))).join(''))
  }
  const mean=(s,p,k)=>Math.round((s[k]+p[k])/2);
  function nursery(){
@@ -785,11 +783,12 @@ const T=(()=>{
    hint('Tiny holes dot every mailbag. Something inside is crunching a cucumber.')+
    btn('reveal','Look inside the bag',11,'primary wide'));
   if(t.race)return trackView(t.race);
-  return card(row('Starts '+t.starts+' · Wins '+totalWins(),link('stable','Stable · '+t.medals,4))+
+  const newest=courses.findIndex((_,i)=>available(i)&&!t.wins[i]);
+  return card(row('Starts '+t.starts+' · Wins '+totalWins(),'<b class="gold">'+t.medals+' medals</b>')+
      hint(seasons[season()]+' · '+climate(season())+'. Win each course this season for a ribbon and 2 extra medals.')+
      (!t.starts?portrait(12,'Postmistress','“Meet Number Seven. Pick a lane at each bend. The little star marks the faster inside turn!”'):'')+
      (totalWins()?hint('Champion rivals match your team’s traits at full training. Tie or beat the posted score for ★ and 5 medals.'):'')+
-     courses.map((name,i)=>'<div class="row">'+btn('run:'+i,'<span class="grow">'+name+(t.club.titles[season()]&1<<i?' ◆':'')+'<br><small>'+(available(i)?(i>=3?'Relay · ':'')+t.wins[i]+(t.wins[i]===1?' win':' wins')+' · best '+t.best[i]:['','Race once','Race three times','Five starts & three snails','Coach, track, relay win & three snails'][i])+'</small></span>',available(i)?4:13,'grow trOffer',!available(i))+
+     courses.map((name,i)=>'<div class="row">'+btn('run:'+i,'<span class="grow">'+name+(t.club.titles[season()]&1<<i?' ◆':'')+'<br><small>'+(available(i)?(i>=3?'Relay · ':'')+t.wins[i]+(t.wins[i]===1?' win':' wins')+' · best '+t.best[i]:['','Race once','Race three times','Five starts & three snails','Coach, track, relay win & three snails'][i])+'</small></span>',available(i)?4:13,'grow trOffer'+(i===newest?' primary':''),!available(i))+
       (t.wins[i]&&available(i)?btn('champion:'+i,'<span>Champion<br><small>'+(t.club.champions[season()]&1<<i?'★ ':'')+championMark(makeRace(i))+' lengths</small></span>'):'')+'</div>').join(''))+
      card(row('<b>Season ribbons</b>',t.club.titles.reduce((n,m)=>n+m.toString(2).replace(/0/g,'').length,0)+' / 20')+
       seasons.map((name,q)=>row(name+' · best '+t.club.seasonBest[q],'<b class="gold">'+courses.map((_,i)=>t.club.titles[q]&1<<i?'◆':'◇').join(' ')+'</b>')).join(''))+
@@ -1046,5 +1045,15 @@ const T=(()=>{
   for(const j of [...state().jobs])advanceJob(j,seconds);
   progressClub(seconds);
  }
- return {init,migrate,view,act,pending,pendings,tick,offline,mounted}
+ // New or ready things, by room. See places.js for how marks clear.
+ function ready(){
+  const t=state(),out={'T:shop':S.fish>=20?['full']:[],'T:jobs':[...t.jobs.filter(j=>j.waiting).map((_,i)=>'w'+i),...Object.values(t.receipts).map(r=>'r'+r.job+'x'+r.total)],'T:stall':t.ice&&!t.till?['ice']:[]};
+  if(S.flags.auction)out['T:auction']=['open'];
+  if(S.flags.race){
+   out['T:race']=courses.map((_,i)=>i).filter(i=>available(i)&&!t.wins[i]).map(i=>'c'+i);
+   const s=leadSnail();out['T:stable']=s&&t.medals>=2&&!t.club.school.length&&traits.some(k=>s[k]<5)?['drill']:[]
+  }
+  return out
+ }
+ return {ready,init,migrate,view,act,pending,pendings,tick,offline,mounted}
 })();
