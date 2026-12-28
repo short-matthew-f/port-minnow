@@ -147,7 +147,7 @@ const Juice=(()=>{
   if(movie){
    // At a wave break the next page has completely different controls. Cover
    // the full view during the final hit so two screens never share a frame.
-   if(!view.querySelector('.a-scene')){
+   if(!view.querySelector('.a-fight .a-scene')){
     const layer=document.createElement('div');movie.layer=layer;
     layer.className='j-transition';
     const panel=movie.screen;

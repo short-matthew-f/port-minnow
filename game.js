@@ -225,6 +225,10 @@ function validateExpansion(d){
  const g=d.g;
  Kit.validate();P.validate();Atlas.validate?.(d);Roads.validate();W.validate?.();District.validate();Saga.validate();
  function check(ok){if(!ok)throw Error('Incompatible guild data')}
+ check(g.saving==null||Number.isInteger(g.saving)&&!!G.projects[g.saving]);
+ check(d.a.fullEditor==null||typeof d.a.fullEditor==='boolean');
+ check(d.a.seenSigns==null||Array.isArray(d.a.seenSigns)&&d.a.seenSigns.every(n=>Number.isInteger(n)&&n>=0&&n<30));
+ check(d.a.list.every(p=>!p||p.letters==null||Array.isArray(p.letters)&&p.letters.every(id=>G.heroes(id))));
  check(Array.isArray(g.bells)&&g.bells.every(k=>G.bells.some(b=>b[0]===k))&&Array.isArray(g.ring)&&g.ring.every(k=>g.bells.includes(k)));
  check(Array.isArray(g.ports)&&g.ports.length===6&&g.ports.every(p=>Number.isInteger(p.wins)&&p.wins>=0)&&g.picks.length===2);
  check(g.gear.every(n=>G.artifacts[n])&&g.artifacts.every(n=>G.artifacts[n]));

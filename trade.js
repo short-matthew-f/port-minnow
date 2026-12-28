@@ -283,13 +283,18 @@ const T=(()=>{
  }
  function shopView(){
   const t=state();
-  return (!t.round&&S.fish&&!S.flags.hill?card(portrait(15,'Mina','“You caught those? The dock pays right away. Set up a stall if you like to haggle.”')):'')+'<div class="trStand"><div>'+ico(9)+' '+num(S.fish)+' fish</div><div>'+ico(24)+' '+S.lunch+' meals</div></div>'+
+  const stock=Math.min(20,S.fish);
+  if(typeof Hearth!=='undefined'&&Hearth.invitation())return booth({stock},[0,0,0,15])+
+   card(portrait(15,'Mina',stock?'“Borrow my stall. Listen to each customer, then name your price. You keep every fish you don’t sell.”':'“I’ll mind the stall. Bring a catch from the pier and I’ll show you how to haggle.”'))+
+   (stock?btn('open','Open the stall · '+stock+' fish',8,'primary wide'):b('go:W:pier','Borrow a rod',9,'primary wide'))+
+   (S.rare?btn('rare','Sell a rare fish · 18g',-1,'wide'):'');
+  return (t.till?link('stall','Return to your stall',8,'wide primary'):t.clerk?link('clerk','Visit your clerk',8,'wide'):link('stall','Set up your stall',8,'wide primary'))+'<div class="trStand"><div>'+ico(9)+' '+num(S.fish)+' fish</div><div>'+ico(24)+' '+S.lunch+' meals</div></div>'+
    card(row('Dock · 2g per fish',btn('sell:5','Sell 5 · 10g',-1,'',S.fish<5&&'Catch at least five ordinary fish.'))+
-   '<div class="grid">'+btn('sell:'+S.fish,'Sell all · '+fmt(2*S.fish),19,'primary',!S.fish&&'Catch ordinary fish at the pier.')+link('split','Split catch',11)+'</div>'+
+   '<div class="grid">'+btn('sell:'+S.fish,'Sell all · '+fmt(2*S.fish),19,'',!S.fish&&'Catch ordinary fish at the pier.')+link('split','Split catch',11)+'</div>'+
    (S.rare?row('Rare fish · '+S.rare,btn('rare','Sell one · 18g')):'')+
    hint('Only ordinary fish go to the dock. Your specimens stay in the aquarium.'))+
    card(hint('The dock buys anything for 2g. A stall pays up to three times that, one visitor at a time. A clerk runs it for you, and bulk buyers want specific goods each day.'))+
-   (t.receipt?card('<b>Last sale</b>'+hint(t.receipt)):'')+(t.till?link('stall','Return to your stall',8,'wide good'):'')
+   (t.receipt?card('<b>Last sale</b>'+hint(t.receipt)):'')
  }
  function booth(s,c){
   const arriving=buyerIn&&!S.reduce,amount=S.reduce?0:sold;
@@ -700,7 +705,9 @@ const T=(()=>{
     namesOf(r)+' earned '+r.medals+' medal'+(r.medals===1?'':'s')+(done===1?' and a Champion ribbon.':'.'))+
     btn('finish','Back to the races',4,'primary wide'));
   if(done)return html+card(portrait(12,['','First place!','Silver medal','Bronze medal'][done],namesOf(r)+' earned '+fmt(r.reward)+' and '+(r.medals||4-done)+' medals.'+(r.ribbon?' New '+seasons[r.season]+' ribbon! +2 included.':''))+
-    hint('Personal best · '+state().best[r.course]+' lengths')+btn('finish','Back to the races',4,'primary wide'));
+    hint('Personal best · '+state().best[r.course]+' lengths')+
+    (state().starts===1?hint('Seven can now carry Nell’s letters. Beat a keeper on the Bell Roads and pack a lunch for the trip.'):'')+btn('finish','Back to the races',4,'primary wide'))+
+    (state().starts===1&&typeof World!=='undefined'?World.woodLetter():'');
   const {type,rivals,inside,lanes,berry}=bendInfo(r);
   const paced=r.energy!==undefined,next=!lastBend(r)&&bendInfo(r,r.bend+1);
   const first=!state().starts;
@@ -786,7 +793,9 @@ const T=(()=>{
    hint('Tiny holes dot every mailbag. Something inside is crunching a cucumber.')+
    btn('reveal','Look inside the bag',11,'primary wide'));
   if(t.race)return trackView(t.race);
-  if(!t.starts)return card(portrait(12,'Postmistress','“Meet Number Seven. Get farther than Sage and Tulip in five bends.”')+
+  if(!t.starts)return '<svg viewBox="0 0 42 19" class="post-snail" shape-rendering="crispEdges" aria-label="Seven carries the mail"><g transform="translate(10 3)">'+snail('#ff844e',0)+
+   '<path fill="#fff0bf" stroke="#352641" d="M0 0h10v6H0zM0 0l5 3 5-3"/></g></svg>'+
+   card(portrait(12,'Postmistress','“Number Seven delivered your letter. It says the path to Briar Wood has moved again. Think you can outrun Sage and Tulip in five bends?”')+
     hint('Choose a pace, then tap a lane. A bigger + number moves Seven farther. Berries refill energy.')+
     btn('run:0','Race Seven · '+courses[0],4,'wide primary'));
   const newest=courses.findIndex((_,i)=>available(i)&&!t.wins[i]);
@@ -899,7 +908,7 @@ const T=(()=>{
     const own=Math.min(S.fish,Math.max(0,20-t.prep));
     const people=groups();
     t.till={people,visits:clients(people),rate:sellerRate(),weather:S.weather,season:season(),region:region()?.name,served:0,fillets:0,stock:own+t.prep,gross:t.ice*6,price:6,i:0,window:'Nets',log:[],cost:3*t.prep};
-    buyerIn=true;S.gold+=t.ice*6;S.fish-=own;t.prep=t.ice=0;break
+    buyerIn=true;S.gold+=t.ice*6;S.fish-=own;t.prep=t.ice=0;if(typeof page!=='undefined'&&page==='T:shop')return go('T:stall');break
    }
    case 'addStock':if(s){s.stock+=S.fish;S.fish=0}break;
    case 'window':if(s)s.window=a;break;

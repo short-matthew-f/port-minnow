@@ -65,7 +65,22 @@ const G=(()=>{
  function invest(i){
   const n=state().projects[i],cost=budget(i);
   if(!cost||rank()<=n||!spend(cost))return;
-  state().projects[i]++;report(projects[i][0]+' · Rank '+(n+1),projects[i][1],'G:invest')
+  state().projects[i]++;
+  if(state().saving===i)delete state().saving;
+  report(projects[i][0]+' · Rank '+(n+1),projects[i][1],'G:invest')
+ }
+ // A savings goal is a reminder. It never reserves a player's gold.
+ function target(){
+  const s=state(),i=s?.saving;
+  return Number.isInteger(i)&&projects[i]&&budget(i)?i:-1
+ }
+ function savings(suggest=false){
+  if(rank()<1)return '';
+  const pinned=target(),i=pinned>=0?pinned:suggest&&state().projects.every(n=>!n)?3:-1;
+  if(i<0)return '';
+  const cost=budget(i),missing=shortfall(cost),n=state().projects[i];
+  const note=rank()<=n?'Reach guild rank '+(n+2):missing||'Ready to build';
+  return b('go:G:invest','<span class="grow"><b>'+(pinned>=0?'Saving for ':'Build the ')+projects[i][0]+' · '+num(cost.gold)+'g</b><small>'+projects[i][1]+' '+note+'.</small></span>',projects[i][2],'wide heading-link project-goal')
  }
  function forgeCost(h){
   const n=h.temper||0;
@@ -90,6 +105,7 @@ const G=(()=>{
   const [title,,,,,,note]=orders[i];
   s.honors[i]={day:S.day,crew:p.units.map(u=>u.id)};
   rep(12);s.tickets++;S.gold+=250*(i+1);
+  p.charter=i;
   p.loot.push('Charter · '+title+' · +'+250*(i+1)+' gold and a training grant.');
   report(title,note+' Spend your grant at the charter desk.','G:orders')
  }
@@ -211,6 +227,8 @@ const G=(()=>{
  function recordWin(p){
   for(const unit of p.units){
    const wins=state().victories;
+   const h=heroes(unit.id),t=h&&tale(h);
+   if(t&&!t.done&&!t.met&&t.r===p.r)(p.letters??=[]).push(unit.id);
    wins[unit.id]??=[0,0,0,0,0,0];wins[unit.id][p.r]++;
   }
  }
@@ -389,5 +407,5 @@ const G=(()=>{
    'G:home':[...(s.rep>=105&&s.stipend!==S.day?['stipend']:[]),'r'+rank()]
   }
  }
- return {ready,entries,visible,projects,budget,invest,forgeCost,temper,orders,cargo,state,heroes,bells,islands,artifacts,labels,groups,treasures,titles,thresholds,roles,jobs,skillNames,recipes,migrate,bonus,rank,rep,earned,sync,known,high,tide,ring,open,island,voyage,cancel,blueprintKnown,blueprint,gear,watch:id=>stamp(id,'watch'),catchFish:id=>stamp(id,'fish'),victory,defeat,afford,settle,hasRole,berths,benches,studyCost,train,recipe,craft,equip,links,freight,progress,tale,resolve,canRetire,retire,offline,tick,get away(){return away}}
+ return {ready,entries,visible,projects,budget,invest,target,savings,forgeCost,temper,orders,cargo,state,heroes,bells,islands,artifacts,labels,groups,treasures,titles,thresholds,roles,jobs,skillNames,recipes,migrate,bonus,rank,rep,earned,sync,known,high,tide,ring,open,island,voyage,cancel,blueprintKnown,blueprint,gear,watch:id=>stamp(id,'watch'),catchFish:id=>stamp(id,'fish'),victory,defeat,afford,settle,hasRole,berths,benches,studyCost,train,recipe,craft,equip,links,freight,progress,tale,resolve,canRetire,retire,offline,tick,get away(){return away}}
 })();

@@ -148,6 +148,7 @@ function validate(){
  }
  for(const a of [d.thread,d.stars])check(Array.isArray(a)&&a.length===9&&a.every(v=>Number.isSafeInteger(v)&&v>=0));
  check(d.stars.every(n=>n<=3));
+ check(d.mail==null||Number.isInteger(d.mail)&&d.mail>=0&&d.mail<=lands.length);
  for(const p of [...S.a.plans,...S.a.list,...S.a.history])if(p){
   check(p.road==null||p.road===-1||valid(p.road)&&!!ranks[p.grade]);
   check(p.flag==null||Number.isInteger(p.flag)&&p.flag>=-1&&p.flag<9)
@@ -378,7 +379,7 @@ function win(p){
  const f=favor(n);
  p.favor=!!(f&&!p.skipped&&f[2](p));
  const gain=(p.skipped?1:2)+g+(first?1:0)+(p.favor?1:0);
- s.thread[z]+=gain;p.loot.push('+'+gain+' thread · '+lands[z][0]);
+ p.threadGain=gain;s.thread[z]+=gain;p.loot.push('+'+gain+' thread · '+lands[z][0]);
  if(first){
   if(g&&count(z,g)===4)p.loot.push(lands[z][0]+' complete · '+(g===1?'+4 max HP':'+1 attack')+' for all heroes forever.');
   p.pagePrize=g?['','Tempest mark','Midnight mark'][g]+' · '+name(n):n%4===3?lands[z][7]:'Road cleared · '+name(n);
@@ -396,6 +397,48 @@ function win(p){
  if(typeof P!=='undefined')P.gain('explore',p.skipped?6:12);
  G.rep(first?3:1);
  if(choice(p,0,true))p.loot.push('Orchard wall · the crew shared a basket of apples.')
+}
+// The post follows the keepers in order. Veterans can send from the guild
+// without repeating fights. The chapter id also guards against double taps.
+const letters=[
+ ['Five tiny pawprints','Miller, have you seen a boy with a red scarf?', 'The mice sent back a scrap of flour sack. Three little crosses in red wool. “Try the woman who sews rivers.”'],
+ ['Needle and thread','Did you mend a scarf for my brother?', '“Nine times,” writes the weaver. “I charged him a song each time. He went on to look for a light that never goes out.”'],
+ ['The last pear','Lamplighter, which way did he go?', 'Seven brings a glass pear wrapped in a page of sums. Nell knows those crooked fours. A salt merchant signed the bottom.'],
+ ['A sailor’s debt','How much does my brother owe you?', '“One left boot. He lent me his right when we broke through the crust. He took the other off to empty it at the arcade.”'],
+ ['A minute hand','Has a barefoot boy been through?', 'A clockmaker replies, “He spent the same hour here thirty times. By the end he could play every song I know.”'],
+ ['The rest of the tune','Do you know who taught him that marching song?', 'A note in Nell’s own handwriting comes back. She sent it years ago. On the back, in red pencil, “You did, Nell. I’m working the lifts.”'],
+ ['Above the snow line','Can I get you a ticket home?', '“I’ve got one. The wind took the cable. I can see your lighthouse from here. Will you light it twice for me?”'],
+ ['A new string','We lit it twice. Did you see us?', '“Yes.” The word is sewn into a kite. Its tail is a long piece of red wool, pulled tight all the way to the observatory.'],
+ ['A place at the table','We saved you a seat. What shall I make?', 'Seven comes back on a familiar shoulder. “I was hoping for soup,” says Nell’s brother. Nell hugs him so hard that Seven slides into the breadbasket.']
+];
+const nextPost=()=>state().mail||0;
+const stamp=()=>S.lunch>0?{k:'lunch',n:1,label:'1 lunch'}:{k:'fish',n:S.smokeLocation==='inn'?2:3,label:(S.smokeLocation==='inn'?2:3)+' fish'};
+function deliver(z){
+ if(!Number.isInteger(z)||!letters[z]||z!==nextPost()||!S.t?.starts||!won(z*4+3))return;
+ const {k,n}=stamp();
+ if(S[k]<n)return;
+ S[k]-=n;state().mail=z+1;state().thread[z]+=2;
+ report('Seven · '+letters[z][0],letters[z][2],'G:tales');
+ sound('win');toast('+2 thread · '+lands[z][0])
+}
+function post(z,archive=false){
+ if(!letters[z]||!won(z*4+3))return '';
+ const sent=z<nextPost(),[title,question,reply]=letters[z];
+ if(sent)return '<div class="home-letter"><b>'+lands[z][0]+' · '+title+'</b><p>'+reply+'</p>'+note('Seven delivered · +2 thread')+'</div>';
+ if(z>nextPost())return archive?'':b('go:G:tales','Seven · Continue Nell’s letters',11,'wide mini');
+ if(!S.t?.starts)return '<div class="home-letter"><b>Mail for Nell · '+lands[z][0]+'</b><p>Finish a race with Seven to deliver letters. Each reply earns two local threads.</p>'+b('go:T:race','Meet the mail snail',4,'wide')+'</div>';
+ const {k,n,label}=stamp();
+ return '<div class="home-letter"><b>Seven’s post · '+(z+1)+' of 9</b><p>Nell writes, “'+question+'”</p>'+
+  (S[k]>=n?b('A:mail:'+z,'Send · '+label+' for 2 thread',11,'wide good'):
+    b('go:W:pier','Fish for postage · '+label,9,'wide'))+'</div>'
+}
+function mailbag(){
+ const z=nextPost();
+ if(!z&&!won(3))return '';
+ const trail=letters.slice(0,Math.max(0,z-1)).map((_,j)=>post(j,true)).join('');
+ return '<h3>Seven’s post · '+z+' / 9</h3>'+(z?post(z-1,true):'')+
+  (z===letters.length?'':post(z,true)||note('Defeat '+tales[z*4+3][1]+' in '+lands[z][0]+' to send the next letter.'))+
+  (trail?'<details class="trial"><summary>Earlier replies</summary>'+trail+'</details>':'')
 }
 // Region art doubles as the back layer of each battlefield.
 function draw(el){
@@ -475,7 +518,7 @@ function book(z){
  return panel(A.routes[r]+' · Roads',
   '<div class="r-tabs">'+chapters+'</div><div class="r-band">'+art(z)+'<div><small>CHAPTER '+(z+1)+' · '+marks(z,0)+'</small><strong>'+x[0]+'</strong></div></div>'+
   (typeof Saga==='undefined'?'':Saga.areaLink(z))+card(story+'<p>'+note((cleared?'Keeper beaten. ': 'Win either middle road. Your choice helps when you block a keeper’s pounce. ')+x[8]+' in party · +5 HP each.')+'</p>')+
-  [0,1,2,3].map(j=>{
+  (z<nextPost()?'<details class="trial"><summary>Seven · Read the reply</summary>'+post(z)+'</details>':post(z))+[0,1,2,3].map(j=>{
    const id=start+j,yes=open(id),done=won(id),t=tales[id];
    const label=stage[j]+' · ';
    if(!yes)return card(note(label+t[0]+' — '+(j===3?'Win path A or B.':'Clear '+name(j===0?id-1:start)+'.')));
@@ -517,7 +560,9 @@ function camp(p,fast){
  if(!p.grade&&branch(p.road))return '<div class="forks"><p>Win either to face the keeper.</p><div class="grid">'+[p.road+1,p.road+2].map(id=>
   btn((fast?'onward:':'road:')+p.i+':'+id+(fast?'':':0'),'<span><b>'+(fast?'Depart · ':'Plan · ')+name(id)+'</b><small>'+assist(id)+'</small></span>','')).join('')+'</div></div>';
  const other=!p.grade&&[z*4+1,z*4+2].find(detour);
- return (p.pagePrize?'<p class="gold">'+p.pagePrize+'</p>':'')+(other?btn('road:'+p.i+':'+other+':0','Optional · '+name(other)+' · 3 thread + favor','wide mini'):'')
+ const banner=p.loom!=null?'<p class="gold">'+lands[z][5]+' banner · '+suits[z]+'</p>':'';
+ const award=p.threadGain?'<small class="thread-note">+'+p.threadGain+' thread · Weave at the chapter map</small>':'';
+ return (p.pagePrize?'<p class="gold">'+p.pagePrize+'</p>':'')+banner+award+(p.road%4===3&&!p.grade?post(z):'')+(other?btn('road:'+p.i+':'+other+':0','Optional · '+name(other)+' · 3 thread + favor','wide mini'):'')
 }
 function result(p,archived,fast){
  const z=zone(p.road),f=favor(p.road);
@@ -535,5 +580,5 @@ function result(p,archived,fast){
   (p.loom!=null?'<h3 class="gold">'+lands[z][5]+' banner · '+suits[z]+'</h3>':'')+
   help+bonus+fork+side+nav(z,land(p.road)[0]+' · '+marks(z,p.grade)+' · '+state().thread[z]+' thread','wide mini')+(fast?'<p>'+note('Depart uses the same crew and orders.')+'</p>'+btn('road:'+p.i+':'+p.road+':'+p.grade,'Replay '+name(p.road),'wide mini'):'')+'</div>'
 }
-return {camp,on,migrate,validate,route,record,won,open,next,branch,aid,unfinished,prepare,pack,foe,intent,react,signal,round,bonus,choice,emblem,embark,reward,win,links,book,tracks,fork,tip,captain,name,zone,land,briefing,banner,result,weave,draw,art}
+return {mailbag,deliver,camp,on,migrate,validate,route,record,won,open,next,branch,aid,unfinished,prepare,pack,foe,intent,react,signal,round,bonus,choice,emblem,embark,reward,win,links,book,tracks,fork,tip,captain,name,zone,land,briefing,banner,result,weave,draw,art}
 })();

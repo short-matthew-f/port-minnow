@@ -47,12 +47,13 @@ const Chronicle=(()=>{
  }
  function invest(){
   return panel('Town improvements',place(6,'workshop','RANK '+(G.rank()+1),G.titles[G.rank()])+
-   '<p>Expand one district at a time. Higher guild ranks unlock larger projects. Ongoing work keeps the terms it started with.</p>'+
+   '<p>Expand one district at a time. Track one savings goal at camp. You can still spend your gold freely.</p>'+
    '<p class="gold">'+price({gold:S.gold,wood:S.wood,ore:S.ore})+'</p>'+
-   G.projects.map(([title,note,icon],i)=>{
+   G.projects.map((project,i)=>[...project,i]).sort((a,b)=>Number(b[3]===G.target())-Number(a[3]===G.target())||b[3]-a[3]).map(([title,note,icon,i])=>{
     const cost=G.budget(i),n=g().projects[i];
     return card(row(ico(icon,32)+grow('<b>'+title+'</b>')+'<b class="gold">'+n+' / 4</b>')+
-    bar(n,4,'#ffc675')+'<p>'+note+'</p>'+(cost?btn('invest:'+i,G.rank()<=n?'Reach rank '+(n+2):price(cost),12,'wide',(!G.afford(cost)||G.rank()<=n)&&(G.rank()<=n?'Earn more guild reputation for the next rank.':shortfall(cost))):small('Fully restored')))
+    bar(n,4,'#ffc675')+'<p>'+note+'</p>'+(cost?btn('saving:'+i,G.target()===i?'✓ Tracking · Stop':'Track at camp',11,'wide mini '+(G.target()===i?'on':''))+
+    btn('invest:'+i,G.rank()<=n?'Reach rank '+(n+2):'Build · '+price(cost),12,'wide',(!G.afford(cost)||G.rank()<=n)&&(G.rank()<=n?'Earn more guild reputation for the next rank.':shortfall(cost))):small('Fully restored')))
    }).join(''),12)
  }
  function temper(){
@@ -205,7 +206,7 @@ const Chronicle=(()=>{
    '',1)
  }
  function tales(){
-  return panel('Letters from the guild','<p>Take each hero on a journey they care about. Read their letter to earn 55 gold, 4 ore and 5 reputation.</p>'+
+  return panel('Letters from the guild','<p>Take each hero on a journey they care about. Read their letter to earn 55 gold, 4 ore and 5 reputation.</p>'+(typeof Roads!=='undefined'?Roads.mailbag():'')+
    S.heroes.map(h=>({h,t:G.tale(h)})).sort((a,b)=>Number(b.t.met&&!b.t.done)-Number(a.t.met&&!a.t.done)).map(({h,t})=>
     card(row(face(h.face,41)+grow('<b class="gold">'+h.name+'</b><br>'+t.title))+
      '<p>“'+(t.done?t.ending:t.line)+'”</p>'+
@@ -259,6 +260,11 @@ const Chronicle=(()=>{
  function act(cmd){
   const [,k,a,d,e,f]=cmd.split(':'),i=+a,j=+d;
   switch(k){
+   case 'saving':
+    if(!G.projects[i]||!G.budget(i)||!G.visible('G:invest'))return;
+    if(G.target()===i)delete g().saving;
+    else g().saving=i;
+    toast(G.target()===i?'Camp will show your savings goal.':'Savings goal removed.');break;
    case 'invest':G.invest(i);break;
    case 'temper':G.temper(i);break;
    case 'ticket':{

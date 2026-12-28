@@ -1,6 +1,6 @@
 'use strict';
 // Harbor and Road each remember their own last page. The bell only calls
-// for an expedition. Quiet inventory and guild work live in the book.
+// for an expedition. The bell also opens the crew overview when quiet.
 const Hearth=(()=>{
  let previous={},owner,ring='',crew=0;
  const two=()=>!!(S.a.list[1]||S.flags.secondCrew||S.heroes.filter(h=>!h.retired).length>=4);
@@ -19,7 +19,7 @@ const Hearth=(()=>{
  const side=()=>{
   for(const p of [page,...trail.slice().reverse()]){
    if(board(p)||p==='town'||/^(W:|T:(?!bridge)|F:|X:(site|town|crew)|build|inn|almanac|A:smith|B:guild)/.test(p))return 'harbor';
-   if(/^(map|cross|hill|village|H:|X:|A:(fight|details|plan|route|roads|atlas|trail)|G:(port|sea|ending)|B:worlds)/.test(p))return 'road'
+   if(/^(map|cross|hill|village|H:|X:|A:(fight|details|plan|route|roads|atlas|trail)|G:(port|sea|ending))/.test(p))return 'road'
   }
   return 'harbor'
  };
@@ -39,11 +39,12 @@ const Hearth=(()=>{
   const active=side(),show=!!S.flags.bell&&pending.length>0;
   const harbor=paused().find(x=>active==='road'&&(!previous.harbor||previous.harbor.page===x)),label=active==='road'&&board(previous.harbor?.page)?'Resume puzzle':harbor?'Resume '+(Places.find(harbor)?.place.name||'play'):S.built.includes('smith')?'Day '+S.day+' · '+shortNumber(S.gold)+'g':'Light the forge';
   const tab=(where,what,n,sub)=>b('B:'+where,'<span>'+what+'<small>'+esc(sub)+'</small></span>',n,'clear port-tab'+(active===where?' chosen':''),false,what+' · '+sub);
-  const center=b(show?'B:ring':'B:book',(S.flags.bell?bell:ico(13,23))+'<small>'+(show?'Answer':'Book')+'</small>',-1,'clear chime'+(show?' calling':''),false,show?'Answer · '+current:'Captain’s Book');
+  const center=b(show?'B:ring':'B:book',(S.flags.bell?bell:ico(13,23))+'<small>'+(show?'Answer':S.flags.bell?'Bell':'Crew')+'</small>',-1,'clear chime'+(show?' calling':''),false,show?'Answer · '+current:S.flags.bell?'Bell · Crew & plans':'Crew & plans');
   const key=show?pending.map(q=>q.brief).join('/'):'';
   if(key&&key!==ring&&!G.away&&!document.hidden)chime();
   ring=key;
-  return tab('harbor','Harbor',0,label)+center+tab('road','Road',1,current)
+  const brief=current.replace('Boss waiting','Boss').replace('Camp choice','Camp');
+  return tab('harbor','Harbor',0,label)+center+tab('road','Road',1,brief)
  }
  function chime(){
   if(!ctx||!S.sound)return;
@@ -68,7 +69,9 @@ const Hearth=(()=>{
   set($('#tabs'),intro?'':banner());
   if(play){
    const btn=view.querySelector('.peek-road'),task=alert()[0];
-   set(btn,(task&&S.flags.bell?bell:ico(1,20))+'<small>'+(task?'Road !':'Road')+'</small>')
+   const p=task&&S.a.list[+task.to.at(-1)];
+   const call=p?.done?'Report':p?.pause==='camp'?'Camp':p?.pause==='boss'?'Boss':p?.pause==='crossfire'?'Guard?':task?'Turn':'Road';
+   set(btn,(task&&S.flags.bell?bell:ico(1,20))+'<small>'+call+'</small>')
   }
   const coin=view.querySelector('.coin-count');
   if(coin)set(coin,shortNumber(S.gold)+'g');
@@ -100,12 +103,14 @@ const Hearth=(()=>{
  }
  function book(){
   const next=Places.story(),more=openSea();
-  return panel('Captain’s Book', '<div class="stock">'+['gold','wood','ore','shells'].map((k,i)=>'<span>'+ico([19,18,17,3][i],20)+shortNumber(S[k])+' '+k+'</span>').join('')+'</div>'+
+  return panel(S.flags.bell?'Ship’s bell':'Crew & plans',
    b(next.to,'<span class="grow"><b>'+esc(next.story)+'</b><small>'+esc(next.text)+'</small></span>'+next.verb,next.icon,'wide heading-link')+
-   A.ambushLink()+'<h3>On the road</h3>'+crews()+
-   list([['A:heroes','Heroes',2],more&&['B:work','Assignments',11],['bag','Supplies',3],S.built.includes('smith')&&['K:bag','Equipment',22],S.flags.bell&&['map','Map',1],openSea()&&['B:worlds','Destinations',1]])+
-   '<h3>At home</h3>'+list([['build','Improve harbor',12],more&&['G:home','Guild charter',13],more&&['P:home','Trades',7],['reports','Log',11],more&&['G:shelf','Trinkets',23],more&&['G:tales','Letters',11],more&&['almanac','Calendar',4],['settings','Settings',14]])+
-   '<h3>Field notes</h3>'+coachLink()+cmd('help','Quick guide',13,'wide'),13)
+   A.ambushLink()+crews()+G.savings()+
+   list([['A:heroes','Heroes',2],['bag','Supplies',3],S.built.includes('smith')&&['K:bag','Equipment',22],more&&['B:worlds','Destinations',1]])+
+   '<div class="stock">'+['gold','wood','ore','shells'].map((k,i)=>'<span>'+ico([19,18,17,3][i],20)+shortNumber(S[k])+' '+k+'</span>').join('')+'</div>'+
+   (S.shells?'<p>Spend shells on training and forging at the guild.</p>':'')+
+   (more?'<details class="trial"><summary>Guild hall & records</summary>'+list([['B:work','Assignments',11],['G:home','Guild charter',13],['P:home','Trades',7],['G:shelf','Trinkets',23],['G:tales','Letters',11],['almanac','Calendar',4]])+'</details>':'')+
+   '<details class="trial"><summary>Town & help</summary>'+list([['build','Improve harbor',12],['reports','Log',11],['help','Quick guide',13],['settings','Settings',14]])+coachLink()+'</details>',13)
  }
  function crews(){
   return '<div class="row crew-list">'+(two()?[0,1]:[0]).map(i=>{
@@ -150,10 +155,10 @@ const Hearth=(()=>{
  }
  function guild(){
   if(!openSea())return panel('Guild hall','<div class="welcome">'+face(0,48)+'<p>“You’ve got a crew now. Teach Nell the moves that kept Pip safe.”</p></div>'+
-   crews()+list([['A:heroes','Heroes',2],['A:yard','Practice yard',7],['B:book','Captain’s Book',13],['reports','Log',11]]),2);
+   crews()+list([['A:heroes','Heroes',2],['A:yard','Practice yard',7],['B:book','Crew & plans',13],['reports','Log',11]]),2);
   return panel('Guild hall','<div class="welcome">'+face(0,48)+'<p>“I know every face at this table. Ask me where they’ve gone.”</p></div>'+
-   crews()+list([['A:heroes','Hire & train',2],['B:work','Assignments',11],['A:yard','Practice yard',7],['T:jobs','Deliveries',11],['C:home','Classes',4],['G:crew','Legacy',13]])+
-   '<h3>Records</h3>'+list([['B:book','Captain’s Book',13],['G:home','Charter',2],['G:tales','Letters',11],['G:shelf','Trinkets',23],['P:home','Trades',4],['reports','Log',11]])+improve(0),2)
+   G.savings(true)+crews()+list([['A:heroes','Hire & train',2],['B:work','Assignments',11],['A:yard','Practice yard',7],['T:jobs','Deliveries',11],['C:home','Classes',4],['G:crew','Legacy',13]])+
+   '<h3>Records</h3>'+list([['B:book','Crew & plans',13],['G:home','Charter',2],G.rank()>=1&&['G:invest','Town projects',12],['G:tales','Letters',11],['G:shelf','Trinkets',23],['P:home','Trades',4],['reports','Log',11]])+improve(0),2)
  }
  function worlds(){
   const row=(p,name,why,icon)=>cmd(p,'<span class="grow"><b>'+name+'</b><small>'+why+'</small></span><i class="chevron onward"></i>',icon,'heading-link wide');
@@ -167,14 +172,25 @@ const Hearth=(()=>{
  const improve=i=>cmd('X:site:'+i,'Improve · '+['Guildhall','Foundry','Bakehouse','Fish stairs','Drill hall','Lamplighters','Cloth market','Shipwrights'][i]+' '+S.x.lv[i]+'/12',12,'wide mini');
  const quickGuide=()=>panel('Field guide',[
   ['Harbor & Road','Switch places below. Tap the current place again to return to town or camp. Your cast, race or tower defense waits for you.'],
-  ['The bell','When a crew pauses at a fork or a boss, or finishes a trip, visit the Road. After you recover the ferry bell, tap it to answer a call. Otherwise it opens your book.'],
+  ['The bell','When a crew pauses at a fork or a boss, or finishes a trip, visit the Road. After you recover the ferry bell, tap it to answer a call. When quiet it opens crew plans and supplies.'],
   ['Teach a hero','Guard blocks any pounce and halves ordinary hits. Auto uses the first rule that fits. Tap a portrait at camp to edit rules, gear and training.'],
   ['After a loss','Keep your XP and loot. Replay the round or change your orders. Retrying from camp starts at wave 6. The full route gives more loot.'],
   ['Bring supplies','Auto uses potions below 30% HP unless guarding or following its own rule. Buy supplies in the book. The inn packs lunches.'],
   ['Tides & trinkets','Ring a recovered bell at the lighthouse for more danger and rewards. Trinkets on the guild shelf always help both crews. Spend shells on training and forging.']
  ].map(([a,t])=>'<h3>'+a+'</h3><p>'+t+'</p>').join('')+cmd('settings','Settings & backups',14,'wide'),13);
  const facilities={smith:[1,'smith'],pier:[3,'fish'],market:[6,'trade'],tower:[5,'watch'],inn:[2,'cook'],track:[0,'race'],yard:[4,'explore'],jobs:[7,'trade']};
+ // Only the first invitation is stripped back. A veteran can always reach the facilities.
+ function invitation(){
+  if(S.flags.returning)return false;
+  if(page==='T:race'&&S.flags.hill&&!S.t.starts&&!S.t.race)return true;
+  if(S.flags.hill)return false;
+  if(page==='W:pier')return !S.w.last&&!S.w.cast&&!S.w.up.some(Boolean);
+  if(page==='W:defense')return !S.w.verdict&&!S.w.watch&&!S.w.medals.some(Boolean);
+  if(page==='T:shop')return !S.t.round&&!S.t.till&&!S.t.clerk&&!S.t.prep&&!S.t.ice&&!S.t.saved&&!S.t.receipt;
+  return false
+ }
  function options(){
+  if(invitation())return '';
   const at=Places.find();
   if(!at||!facilities[at.place.site]||at.room[0]!==page||hands())return '';
   return b('B:options','⋯',-1,'clear more-place',false,'More at '+at.place.name)
@@ -195,7 +211,7 @@ const Hearth=(()=>{
   if(k==='harbor'||k==='road')return visit(k,i);
   if(k==='ring'){
    const a=alert();if(a.length===1)return visit('road',+a[0].to.at(-1));
-   if(a.length)return pop('Crews waiting',crews()+cmd('B:book','Captain’s Book',13,'wide'));
+   if(a.length)return pop('Crews waiting',crews()+cmd('B:book','Crew & plans',13,'wide'));
    return go('B:book')
   }
   if(k==='book')return page==='B:book'?back():go('B:book');
@@ -210,5 +226,5 @@ const Hearth=(()=>{
   if(k==='return')return pop('Recall the delivery?','<p>Everyone turns back at the next stop. You give up the delivery pay.</p>'+b('B:cancel:'+i,'Turn back',-1,'bad wide'));
   if(k==='cancel'){closePop();T.act('T:recall:'+i);return}
  }
- return {options,init,chime,chrome,two,hands,opening,openSea,coachLink,assignment,improve,quickGuide,crews,act,view:viewPage}
+ return {invitation,options,init,chime,chrome,two,hands,opening,openSea,coachLink,assignment,improve,quickGuide,crews,act,view:viewPage}
 })();

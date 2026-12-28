@@ -1,5 +1,17 @@
 # Port Minnow · Harbor and Road
 
+### Seven’s post · `59880bb6d7abc3fd`
+
+**The first voyage.** Learn a few conditions at a time, or open the full editor. The forge sends you back to a glowing pier. Borrow a rod, haggle with Mina and try a first watch. Your party can keep walking during all three. Camps put the outcome and equippable finds ahead of optional lessons.
+
+**A decision before the boss.** In Guided mode, the crew can call once on Gull Beach if a single Guard would save a hero from several hits. See the first knockout in the practice yard. Auto stops at the first boss encounter to show the opposition, incoming damage and opening orders. Take command or let your crew follow its rules. Repeated losses on a high-level story expedition bring a suitable training trip forward when the party is below the suggested level.
+
+**The way to Hillpost.** Hear Nell’s request before choosing a crossing. Old Pass has new animals, a gate and a second way to win the ram fight. Seven carries nine optional letters, one for each chapter keeper. Old victories count. Visit Guild hall → Letters to catch up. You can track a town project from camp and see keepsakes and improvements in the harbor.
+
+**Playtest, December 28.** Starting from `855afae`, we chose to keep Auto available and test one decision at a time. At 9 HP, Pip faced two hits for 5 and 4. Letting Auto attack left Nell to face Bell Jelly alone. A single Guard changed the damage to 5. With the same rules and equipment the crew then won on Auto. The next outing showed that teaching a recruit a move was easy to confuse with bringing her along. The departure plan now offers her a seat by name.
+
+Touch runs used Chromium and WebKit with 390 × 844 and 320 × 568 portrait views and an 844 × 390 rotation. They used real combat with accelerated waits, both answers to Pip, a manual pass fight, two older saves, and a reload. Market stock and the first mailed reply used setup fixtures. Automated checks cover all nine letters, repeat taps, unchanged rules on older saves, training after two losses at The Long Table, and progression through and beyond Starfall. These are browser and simulation results. A physical iPhone and long-term player retention remain untested.
+
 ### Tansy’s Ambush lesson · `d5da7c330c3c2f05`
 
 A player followed the rescue with a retry and lost the invitation. A run that skipped the forge also reached the old lesson before its editor was open. Guided mode now gives Tansy a campfire lesson with a free Volley demonstration and an explicit choice to teach or keep the current rules. A missed lesson stays in the Captain’s Book. Tansy’s Rules let you revisit it and move an older Ambush rule above Guard. Existing programs keep their order until you choose a change.

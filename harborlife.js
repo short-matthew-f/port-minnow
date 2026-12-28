@@ -36,7 +36,9 @@ const HarborLife=(()=>{
   }[part];
   const friend=visitor<0?'':' '+Homestead.name(visitor)+' '+(night?'curls up by the inn.':'waits for crumbs at the inn.');
   const boats=bells?' The bells have drawn '+(bells===1?'a pilgrim':bells+' pilgrims')+' to the harbor.':'';
-  return {p,part,stars,visitor,bells,night,text:line+friend+boats}
+  const letters=S.g.tales;
+  const home=(letters[0]?.done?' Pip’s spare shields hang outside the yard.':'')+(S.roads?.mail===9?' Nell and her brother have hung their scarves together.':letters[1]?.done?' A red scarf flies above the gate.':'');
+  return {p,part,stars,visitor,bells,night,text:line+friend+boats+home}
  }
  function news(){
   return S.flags.outing?'<p><b>On the quay</b> · '+esc(story().text)+'</p>':''
@@ -97,6 +99,39 @@ const HarborLife=(()=>{
   };
   g.imageSmoothingEnabled=false;g.clearRect(0,0,w,h);
   const {stars:[lead,student],part,bells}=q,decor=S.x.borough.decor;
+  // Stories and investments leave their marks on the harbor itself.
+  if(S.g.tales[0]?.done){
+   const x=w*.22,y=h*.52;
+   box(x,y,19,3,ink);box(x+1,y,17,1,'#edb273');
+   for(const i of [2,14])box(x+i,y+1,2,10,'#7e493f');
+   for(let j=0;j<3;j++){
+    const a=x+1+j*6,b=y+1+j;
+    box(a,b,6,6,ink);box(a+1,b+1,4,4,[teal,red,gold][j]);
+    box(a+2,b+1,1,3,ivory);box(a+2,b+6,2,1,ink)
+   }
+  }
+  if(S.g.tales[1]?.done||S.roads?.mail===9){
+   const x=w*.587,y=h*.19;
+   box(x,y,2,20,ink);box(x,y,1,20,gold);
+   for(let j=0;j<(S.roads?.mail===9?2:1);j++)for(let i=0;i<19;i++){
+    const a=x+i,b=y+1+j*6+Math.sin(t*2-i*.5)*i/10;
+    box(a,b,1,5,ink);box(a,b+1,1,3,i>11&&i%2?ivory:j?'#ff8969':red)
+   }
+  }
+  if(S.g.tales[2]?.done){
+   const x=w*.68,y=h*.45;
+   box(x,y,2,13,ink);box(x-5,y,12,8,ink);box(x-4,y+1,10,6,ivory);
+   line(x-3,y+5,x+3,y+2,'#ab6749');box(x+2,y+2,2,2,red)
+  }
+  const sites=[[.18,.72],[.07,.44],[.95,.58],[.79,.89]];
+  S.g.projects.forEach((rank,i)=>{
+   const [a,b]=sites[i],x=w*a,y=h*b;
+   for(let j=0;j<rank;j++){
+    const X=x+(i===2?-4:5)*j,Y=y+Math.sin(j*.85)*2;
+    box(X,Y,6,5,ink);box(X+1,Y,4,3,['#7cb058','#d76134',ivory,'#91a9ba'][i]);
+    if(q.night||rank===4)glow(X+2,Y-2)
+   }
+  });
   // Each funded service hangs its colors on the high steps. A completed
   // street earns gold trim. Festival decorations spill down into the harbor.
   const lanes=S.x.lv;

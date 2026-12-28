@@ -1260,6 +1260,10 @@ const W=(()=>{
  const stocked=()=>w().counts.filter(Boolean).length;
  function fishing(){
   let c=w().cast,la=w().last;
+  if(typeof Hearth!=='undefined'&&Hearth.invitation())return panel('Fishing pier',
+   '<div class="w-tank"><canvas id="w-aquarium" width="300" height="94"></canvas><strong>Borrowed rod</strong></div>'+
+   '<div class="welcome">'+face(7,48)+'<p>“Hold the hook over a fish. Save three fish for a lunch, or take your catch to Mina at the market.”</p></div>'+
+   button('cast','Cast a line',9,'primary wide'),9);
   if(c)return '<section class="panel w-game w-fishing">'+head(c.stage?deepZones[c.stage-1]:c.river?'Hillpost narrows':'Below the pier',9)+
    '<div class="w-main"><div class="w-graph"><canvas aria-label="Move the lure with touch, a pointer or arrow keys" tabindex="0" id="w-lure" width="300" height="322"></canvas></div>'+
    '<div class="w-controls"><div class="w-data"><span id="w-depth"></span><span id="w-line"></span><span id="w-n"></span></div>'+
@@ -1388,6 +1392,10 @@ const W=(()=>{
  }
  function watch(){
   const d=w().watch;
+  if(typeof Hearth!=='undefined'&&Hearth.invitation())return panel('First watch',
+   '<div class="first-watch">'+ico(10,66)+'</div><div class="welcome">'+face(12,48)+
+   '<p>“See those three lights? Those are homes. Tap an empty plot by the bend and build a tower. I’ll lend you the brass.”</p></div>'+
+   button('map:0','Defend '+maps[0][0],10,'wide primary'),10);
   // Gold marks the first map you have not held yet, or the last one if all are won.
   const newest=maps.findIndex((_,m)=>available(m)&&!w().medals[m]);
   if(!d)return panel('Harbor watch',(w().verdict?'<div class="card gold">'+w().verdict+'</div>':'')+

@@ -135,6 +135,50 @@ Object.assign(arts,{
  sun:['     #     ',' #  #y#  # ',' #y#####y# ','  #pwwwp#  ',' ##wy#yw## ','#yy#yyy#yy#',' ##pyhyp## ','  #hppph#  ',' #y#####y# ',' #  #y#  # ','     #     ']
 });
 const artCache={};
+// Pass animals share ordinary combat roles, so orders, saved fights and
+// practice replays use the same rules as the creatures on the beach.
+Object.assign(arts,{
+ pika:[
+  '   ##    ##    ',
+  '  #pp#  #pp#   ',
+  '  #psp##psp#   ',
+  '   #ppppph#    ',
+  '  #pppppppp##  ',
+  ' #pw#pp#wpwpp# ',
+  ' #swwoowwppph# ',
+  '#swwwwwwphpph##',
+  ' ##hwywwphhh#w#',
+  '  #hwwwwhhh### ',
+  '  #oo###ooo#   ',
+  '   ##   ###    '],
+ snowOwl:[
+  '       #     #       ',
+  ' #    #p#####p#    # ',
+  ' #b#  #ppppppp#  #b# ',
+  ' #pb##hpwwpwwph##bp# ',
+  ' #bpp#pwywywywp#ppb# ',
+  '  #bp#pw#wo#wwp#pb#  ',
+  '  #hbphwwyoywwhpb#   ',
+  '   #bhhhwwwwwhhh#    ',
+  '    ##phwswswhp#     ',
+  '      #hwwwwwh#      ',
+  '      #ohhhho#       ',
+  '       ##pp##        ',
+  '         ##          '],
+ hog:[
+  '      ##  #####     ',
+  '     #pp##hhppp##   ',
+  '     #hhphpphhppp#  ',
+  '  ###hpppppypphphh# ',
+  ' #hphpphppphppppph# ',
+  ' ##ph#phhhphpphphh##',
+  ' #ssphhhwwhhhhhph#p#',
+  '#ooshhhwwhphhhhhh## ',
+  '#sswwwwwphhhhhhhh#  ',
+  ' ##hhphhhhphhphh#   ',
+  '   #oh####hh#oh#    ',
+  '   ###    ### ##    ']
+});
 function sprite(key,primary,shade,accent='#e53c39'){
  const id=key+primary+shade+accent;
  if(artCache[id])return artCache[id];
@@ -388,6 +432,7 @@ function attention(i){
   const lost=['Party fell','An ally fell'].includes(p.done);
   return {title:p.nell?'Nell joined · '+p.done:crew+' · '+p.done,text:route+' · Wave '+wave(p)+' · '+(lost&&p.failure?p.failure:'+'+p.gold+' gold'),to,verb:'Report',icon:11,brief:p.nell?p.done+' · Nell joined':lost?crew+' fell · Report':crew+' · '+p.done,priority:2}
  }
+ if(p.pause==='crossfire')return {title:'Two hits aimed at '+get(active(p).id).name,text:'Gull Beach · Choose how to answer.',to,verb:'Look',icon:7,brief:'Crew in danger',priority:0};
  if(p.pause==='night')return {title:'Ring a bell at Starfall',text:'Nightfall · Choose how the crew answers.',to,verb:'Choose',icon:10,brief:'Nightfall · Ring a bell',priority:0};
  if(p.pause==='learn')return {title:'Teach Pip to guard',text:'This blocks pounces from every enemy.',to,verb:'Teach',icon:13,brief:'Pip · Learn Guard',priority:0};
  if(p.pause)return {title:crew+' · '+(p.pause==='camp'?'Choose a path':'Meet '+captain(p)),text:route+' · Wave '+wave(p),to,verb:'Decide',icon:2,brief:crew+(p.pause==='camp'?' · Camp choice':' · Boss waiting'),priority:0};
@@ -411,6 +456,8 @@ function add(p,line){
  p.log.unshift(line);
  if(p.log.length>120)p.log.pop()
 }
+const passRoad=p=>p.r===1&&!p.voyage&&!p.mission&&!charted(p)&&!road(p);
+const shepherd=p=>passRoad(p)&&p.w===10;
 function spawn(p){
  const {r,w}=p,stats=records(p),chart=charted(p);
  const v=chart?Atlas.threat(p.chart,p.rank):[0,1,3,5,6,7][r]+(p.voyage?p.voyage.level:r===5?Math.floor(p.depth/3):0);
@@ -437,6 +484,18 @@ function spawn(p){
   if(extraWing&&j===keys.length-1)max=Math.ceil(max/2);
   const f={key,name,hp:max,max,arm:(key==='crab'&&w!==5?1:0)+(habit(p,'armor')?3:0),dmg:(elite?5:w===1?2:w<=3?3:key==='crab'?5:w===8&&!cliff?5:4)+v+Math.floor(v*0.9)+r,
    clock:w===2||fin?1:j,heavy:false};
+  if(passRoad(p)&&!relic){
+   if(fin)f.turns=0;
+   else{
+    const [shape,label,hue,shade]={
+     slime:['pika','Pika','#efae56','#a15147'],
+     wing:['snowOwl','Snow Owl','#b8dcf4','#584286'],
+     crab:['hog','Boar','#976094','#583464']
+    }[key];
+    Object.assign(f,{shape,name:mid?'Ridge Tusker':label,hue:mid?'#d64b47':hue,shade});
+    if(key==='wing'&&w===6)f.clock=1 // two owls dive together, at separate targets
+   }
+  }
   if(chart)Atlas.foe(p,f,j,pack,v);
   if(road(p)){
    Roads.foe(p,f,j,pack[j]||{name:'Stray',role:0},keys.length);
@@ -482,7 +541,8 @@ function intent(p){
   if(p.r===4&&p.path==='sand'&&p.round===3)for(const f of p.foes)f.stun=true
  }
  if(!practice&&p.r===4&&p.w===10&&bellFork(p))nightfall(p);
- roads()?.round(p)
+ roads()?.round(p);
+ noteSigns(p)
 }
 function first(h){const max=hp(h);return {id:h.id,max,hp:max,bonusHP:exact(max-max/bonus('hp')),mp:mp(h),mana:mp(h),lv:h.lv}}
 function provision(u,p){
@@ -542,7 +602,8 @@ function finish(p,reason,win=false){
   p.failure=reason==='Turn limit reached'?'The battle ran out of turns.':p.log[0];
   p.bag=S.potions;p.cap=S.a.plans[p.i].potions;
  }
- else delete p.check;
+ else {delete p.check;delete p.firstFall}
+ if(p.firstFall?.check.battle.w===p.check?.battle.w&&p.firstFall?.check.battle.round===p.check?.battle.round)delete p.firstFall;
  const rec=records(p);
  p.units.forEach(u=>{u.end=get(u.id).lv;get(u.id).away=''})
  p.done=reason;p.pause='';p.unread=true;
@@ -553,6 +614,11 @@ function finish(p,reason,win=false){
   p.nell=true;S.heroes.push(create(1));if(!S.a.plans[1].ids.length)S.a.plans[1].ids=[1];
  }
  if(win){
+  if(p.guidedRam&&!S.flags.ramBounty){
+   S.flags.ramBounty=p.ramBounty=true;
+   S.gold+=90;p.gold+=90;
+   p.loot.push('Shepherd’s reward · +90 gold for guiding the ram home.')
+  }
   if(!p.voyage){rec.win++;rec.best=Math.min(rec.best??Infinity,exact(p.damage))}
   if(!p.mission&&!road(p)&&atlas()&&p.r===4&&!p.voyage&&rec.win===1)report('A second map','Open Map › Destinations › School atlas for the next 108 roads. Start on the first trail and clear each tier to unlock the next.','A:atlas',true);
   if(p.goal){
@@ -708,7 +774,7 @@ const blow=(p,f,h)=>{
  const n=(charted(p)||road(p)||p.mission?Atlas.extra(p,f):0)+Math.max(1,strike(f)-armor(h)-(p.boon?.def||0)-flag(p,3)*2-(pathPerk(p,3,true)?2:0))+(!charted(p)&&p.r===0&&p.w===10&&f.heavy?Math.min(4,p.tide||0):0)+(p.burst?bellFork(p)&&p.path==='cliff'?-2:6:0)+(habit(p,'storm')&&p.round%3===0?4:0);
  return Math.max(1,pathPerk(p,8,true)&&p.round<=3&&!f.heavy?Math.ceil(n/2):n)
 };
-const threats=['Arc the bell on a pounce to stun.','The ram charges every other round.','Pounce poisons you and heals the drake.','The king steals 3 MP per pounce.','Dragon grows stronger. Burst every third round.','Queen leeches HP and MP. Burst every third round.'];
+const threats=['Arc the bell on a pounce to stun.','Block two pounces to guide the ram home, or fight it head on.','Pounce poisons you and heals the drake.','The king steals 3 MP per pounce.','Dragon grows stronger. Burst every third round.','Queen leeches HP and MP. Burst every third round.'];
 function remember(p,h,k,n){
  if(practice)return;
  const key=h.id+':'+k;
@@ -724,16 +790,19 @@ function projected(p,u){
   return sum+(u.guard?Math.ceil(n/2):n)
  },0)
 }
+const shielded=(p,f)=>f.heavy&&p.units.some(v=>v.id===f.target&&(v.guard||v.covered));
+const atRisk=(p,f)=>p.units.some(v=>v.id===f.target&&v.hp&&projected(p,v)>=v.hp);
 function strikeText(p,f){
  const target=p.units.find(u=>u.id===f.target);
  const amount=blow(p,f,get(f.target));
  const ward=target.guard||target.covered&&f.heavy;
- return f.stun?'Stunned':(f.steady?'Steady · resists stun · ':'')+(p.burst?'Burst ':f.heavy?'Pounce ':'Hit ')+display(ward?f.heavy?0:Math.ceil(amount/2):amount)+' → '+get(f.target).name
+ return f.stun?'Stunned':shielded(p,f)?'Blocked · '+get(f.target).name:(f.steady?'Steady · resists stun · ':'')+(p.burst?'Burst ':f.heavy?'Pounce ':'Hit ')+display(ward?f.heavy?0:Math.ceil(amount/2):amount)+' → '+get(f.target).name
 }
 function damage(p,u,n,via){
  if(effects())Juice.hurt(p,u,n,via);
  const hpLost=Math.min(n,u.hp);
  if(hpLost===u.hp&&!practice&&!(p.boon?.rope&&p.w>=6)){
+  if(!p.firstFall&&p.check)p.firstFall={id:u.id,check:p.check};
   p.lastFall={via,id:u.id,hp:display(u.hp),n:display(n),mp:u.mp,heavy:via.endsWith(' pounce')};
   (p.casualties??=[]).push({id:u.id,w:p.w,via})
  }
@@ -781,6 +850,17 @@ function foeTurn(p){
   if(effects())Juice.strike(p,f,u,dmg,timely);
   if(charted(p)||road(p)||p.mission)Atlas.reaction(p,f,u,timely,h.mail===10);
   else if(p.w===10&&f.heavy){
+   if(shepherd(p)){
+    if(timely){
+     f.turns=(f.turns||0)+1;
+     if(f.turns>=2){
+      f.hp=0;p.guidedRam=true;
+      add(p,'Through the gate! The ram trots down to the harbor.')
+     }else add(p,'The ram turns toward the gate. Block one more pounce.')
+    }else if(p.path==='sand'&&f.turns){
+     f.turns=0;add(p,'The ram doubles back across the bridge.')
+    }
+   }
    if(p.r===0)p.tide++;
    if(p.r===4)f.dmg++;
    if(!timely){
@@ -948,7 +1028,7 @@ function turn(p,k,t=0,auto=false,recipient=null){
   if(k===15||k===17)echoDamage=exact(amount*(k===15?1.5:1));
  }else if(k===1){
   u.guard=true;u.guardAuto=auto;
-  if(live(p).some(f=>!f.stun&&f.target===u.id&&blow(p,f,h)>=u.hp))discover(p,8);
+  if(projected(p,{...u,guard:false})>=u.hp)discover(p,8);
   if(h.shield===4||pathRank(h,2))cover(p,u);
   effect=danger(p,u)?' · brace':' · halve incoming'
  }else if(k===9)effect=teamMove(p,u,h,chosen);
@@ -1059,12 +1139,24 @@ function offline(seconds){
  }finally{catchingUp=false}
 }
 
+// Only interrupt a live, guided outing once. Prove both outcomes with
+// the same turn resolver, including what the other heroes do afterwards.
+function crossfire(p){
+ if(S.coach||S.flags.bell||S.flags.sawCrossfire||!S.flags.firstPair||p.r!==0||p.w>=10||p.w<6||charted(p)||p.mission)return false;
+ const u=active(p);
+ if(live(p).filter(f=>!f.stun&&f.target===u.id).length<2||projected(p,u)<u.hp)return false;
+ const check=snapshot(p),hpAfter=trial=>retry(check,false,-1,trial).units.find(v=>v.id===u.id).hp;
+ if(hpAfter()||!hpAfter({id:u.id,rules:[[8,1,0]]}))return false;
+ S.flags.sawCrossfire=true;p.pause='crossfire';p.elapsed=0;
+ journal('Two hits at once',get(u.id).name+' needs your call.','A:fight:'+p.i);
+ return true
+}
 function tick(dt){
  for(const p of S.a.list){
   if(!p||p.done||p.pause||p.mode!==2)continue;
   if(modal.open&&page==='A:fight:'+p.i)continue;
   if((p.elapsed+=dt)<(S.fast?.78:1.55))continue;
-  turn(p,null,0,true);
+  if(!crossfire(p))turn(p,null,0,true);
   if(page==='A:fight:'+p.i)render();
   chrome();save()
  }
@@ -1140,6 +1232,7 @@ function ready(){
 }
 // Class, technique and long-term training share one school selector. Old
 // action IDs still work, so a saved order never loses its learned attack.
+const trainedForDash=h=>S.built.includes('yard')&&atlas()?.command(h)===10&&!h.rules.some(r=>r[1]===10)&&h.rules.length<roomFor(h);
 function mastery(h,school){
  if(!h||h.retired)return heroes();
  const active=ranks.indexOf(h.job),paths=typeof Careers!=='undefined'&&S.careers?Careers:null;
@@ -1149,7 +1242,7 @@ function mastery(h,school){
  const header=card(row(unit(h,[course?.[0],move,paths?.track(h)].filter(Boolean).join(' · ')||'1 mastery per wave'))+
   row('<span class="grow">'+bar(xp,150,'#f6bd50')+'</span>'+sub(xp+' / 150'))+
   '<p>'+(j===active?target:'Viewing '+schools[j]+'. '+h.name+' still fights as '+h.job+'.')+'</p>'+grid(b('tab:A:talents:'+h.id,'Talents',4,'mini')+
-    (j!==active?b('tab:A:mastery:'+h.id,'Current class',2,'mini'):link('rules:'+h.id,'Use in tactics',13,'mini'))));
+    (j!==active?b('tab:A:mastery:'+h.id,'Current class',2,'mini'):move&&trainedForDash(h)?btn('opening:'+h.id,'Plan '+move,13,'good mini'):link('rules:'+h.id,'Use in tactics',13,'mini'))));
  const menu='<details class="cc a-schools"><summary>Browse classes · '+schools[j]+'</summary><div class="cc-schools">'+schools.map((t,n)=>b('tab:A:mastery:'+h.id+':'+n,(active===n?'★ ':'')+t,-1,'mini '+(j===n?'on':''))).join('')+'</div></details>';
  const trained=S.built.includes('yard'),known=h.learned.includes(jobs[j]),level=j<6?jobXP(h,j):0,selected=branch(h,j);
  const skillsHere=j>=6?'':card(row(ico(icons[jobs[j]],30)+'<span class="grow"><b class="gold">'+ranks[j]+' · '+skills[jobs[j]]+'</b><br>'+sub(info[jobs[j]])+'</span>'+
@@ -1203,11 +1296,19 @@ function lessons(h){
   return rec?'<p>'+skill+' · '+rec.uses+' uses'+(rec.hp?' · '+display(rec.hp)+' HP saved':'')+(rec.rescues?' · '+rec.rescues+' close calls':'')+'</p>':''
  }).join('')||sub('Auto tracks uses, guards and close calls when a skill averts a lethal hit.'))),13)
 }
-function drill(p,presetID=-1){
+function drill(p,presetID=-1,early=false){
+ if(early&&p?.firstFall)p={...p,check:p.firstFall.check,failure:get(p.firstFall.id).name+' fell here. Try another response.'};
  if(!p?.check)return panel('Training yard',link('yard','Choose a lesson',13),13);
  const {units,foes,round,w}=p.check.battle;
  const names=units.filter(u=>u.hp).map(u=>get(u.id));
  const saved=S.a.preset&&names.find(h=>h.id===presetID);
+ const fallen=early&&get(p.firstFall?.id);
+ const lesson=fallen&&!S.coach&&!fallen.retired&&fallen.rules.length<10&&!fallen.rules.some(([c,k])=>c===13&&k===1);
+ const alternative=lesson&&retry(p.check,false,-1,{id:fallen.id,rules:[[13,1,0],...fallen.rules]});
+ const hpAfter=alternative&&alternative.units.find(v=>v.id===fallen.id)?.hp;
+ const option=hpAfter&&!retry(p.check).units.find(v=>v.id===fallen.id)?.hp?
+  '<div class="charter"><b>'+fallen.name+' survives with '+display(hpAfter)+' HP</b><p>“What if I guard when all the hits together would knock me down?”</p>'+
+  btn('coach:'+fallen.id+':8','Teach Close call · Guard',7,'wide good')+'</div>':'';
  const replay=(original)=>{
   const sim=retry(p.check,original,presetID);
   const out=sim.done||(standing(sim).length?'Still standing':'Party fell');
@@ -1219,8 +1320,8 @@ function drill(p,presetID=-1){
   '<p>'+p.failure+'</p>'+sub(foes.filter(f=>f.hp).map(f=>f.name+' '+display(f.hp)+' HP → '+get(f.target).name).join(' · '))+
   '<p>Try a different program. Same gear, skills and supplies as that round. Nothing earned or spent.</p>'+
   grid(names.map(h=>link('rules:'+h.id,h.name,13,'')).join(''))+
-  (S.a.preset?'<p>Test your saved program without replacing any rules.</p>'+grid(names.map(h=>link('drill:'+p.serial+(saved===h?'':':'+h.id),saved===h?'Undo test':'Test · '+h.name,-1,saved===h?'on':'')).join('')):''))+
-  replay(false)+replay(true)+link('logbook:'+p.serial,'Full report',11,'wide'),13)
+  (S.a.preset?'<p>Test your saved program without replacing any rules.</p>'+grid(names.map(h=>link((early?'fall:':'drill:')+p.serial+(saved===h?'':':'+h.id),saved===h?'Undo test':'Test · '+h.name,-1,saved===h?'on':'')).join('')):''))+
+  option+replay(false)+replay(true)+link('logbook:'+p.serial,'Full report',11,'wide'),13)
 }
 const reefWeather=['swarm','armor','drain','frost','rage','storm'];
 function hazardsFor(r,voyage,plan=null){
@@ -1319,6 +1420,15 @@ function route(r){
  (open(r)?(r>=2?b('go:village:'+r,'Visit settlement',0,'wide'):''):card('Clear '+(r===2?'a crossing to Hillpost':routes[r-1])+' first.')),1,
  chapter>=0?b('go:A:roads:'+Roads.zone(chapter),'Continue · '+Roads.name(chapter),1,'primary wide'):open(r)?row((Hearth.two()?[0,1]:[0]).map(i=>status(i).busy?link('fight:'+i,'See '+crews[i],1,'grow'+(running?.i===i?' primary':'')):btn('route:'+i+':'+r,(best==null?'Plan ':'Send ')+crews[i],2,'grow'+(!running&&i===best?' primary':''))).join('')):'')
 }
+function charter(r,bells=G.tide?.()||[]){
+ if(!G.orders)return -1;
+ return G.orders.findIndex(([,key,,route],id)=>r===route&&!S.g.honors[id]&&bells.includes(key))
+}
+function charterPlan(id){
+ if(id<0)return '';
+ const [name,,,,task]=G.orders[id];
+ return '<div class="charter"><b>'+name+' · +'+num(250*(id+1))+' gold</b><br>'+task+'</div>'
+}
 function planView(i){
  if(status(i).busy)return panel('Party on expedition',link('fight:'+i,'See '+status(i).label,2,'wide primary'),1);
  const plan=S.a.plans[i],r=plan.route,team=plan.ids.map(get).filter(Boolean);
@@ -1355,10 +1465,18 @@ function planView(i){
  const pack=(meals?'<span>Packs '+plural(meals,'lunch')+' · +6 HP each'+(team.some(h=>kit(h).career?.relics?.includes(7))?' · Bagel doubles its bearer’s meal':'')+'</span>':'');
  const banner=roads()?.banner(plan)||'',night=!mission&&r===4&&!map&&!road(plan)&&S.roads&&(rec.win||S.roads.prior[2]);
  const fold=(name,content,open=false)=>content?'<details class="plan-more" data-fold="'+name.split(' ')[0]+'"'+(open?' open':'')+'><summary>'+name+'</summary>'+content+'</details>':'';
+ const challenge=mission||road(plan)||map||voyage?-1:charter(r);
+ const conflict=challenge===0&&(plan.checkpoint||plan.campOrder===1||team.length<2);
+ const waitingForTide=!mission&&!map&&!road(plan)&&r===0&&S.g?.honors&&!S.g.honors[0]&&S.g.ring.includes('ferry')&&challenge<0;
+ const request=G.tale&&!mission&&!map&&!road(plan)&&!voyage&&team.find(h=>{const t=G.tale(h);return !t.done&&!t.met&&t.r===r});
  const trip=mission?Saga.brief(mission):map?Atlas.orders(i,plan):voyage?b('G:cancel:'+i,'Switch to Endless Reef',1,'wide'):road(plan)?Roads.briefing(plan)+link('roads:'+Roads.zone(plan.road),'Change road',1,'wide'):'';
  return panel(dest,'<div class="prep"><div class="forecast"><b>'+foe+'</b> · '+tip+'</div>'+
   '<div class="row heading"><b>'+crews[i]+'</b><span class="grow">'+sub('Tap a seat to change')+'</span>'+link('heroes','Recruit',2,'mini')+'</div>'+
   '<div class="a-seats">'+seats+'</div>'+
+  (request?voices(request,'“'+G.tale(request).line+'”'):'')+
+  (team.length===2&&!plan.ids.includes(2)&&get(2)&&!get(2).retired&&!get(2).away&&get(2).lv<=5?
+   btn('join:'+i+':2:2','Bring Tansy · '+(get(2).rules.some(usesAmbush)?'Ambush ready':'Volley'),20,'wide good'):'')+
+  (challenge>=0?charterPlan(challenge)+(conflict?'<p class="gold">Your current plan misses the charter. Pick wave 1, two or more heroes and the cliffs.</p>':''):waitingForTide?'<p>Low water · The last ferry needs a high-water departure.</p>':'')+
   (active?'<p class="gold">Swap or recall away heroes before leaving.</p>':'')+
   (warnings.length?'<p>Missing moves skip a rule. '+warnings.map(h=>link('rules:'+h.id,h.name,13)).join('')+'</p>':'')+
   '<div class="choices">'+(!mission&&rec.camp?btn('camp:'+i,plan.checkpoint?'Camp · Wave 6 ⇄':'Wave 1 ⇄ Camp',1,'mini'):'')+
@@ -1369,10 +1487,10 @@ function planView(i){
   supplies+(pack||S.fish>=cost?row(pack+(meals<team.length&&S.fish>=cost?b('cook:1','Pack lunch · '+cost+' fish',24,'grow mini'):'') ):'')+
   fold('Route details',trip+(!mission&&hazards.length?hazardsText(hazards):''),!!mission)+
   fold('Banner & supplies',banner+(typeof Saga==='undefined'?'':Saga.plan(i)))+
-  (mission?'':fold('Orders · '+(plan.goal?objectiveNames[plan.goal]:plan.stop?stopRules[plan.stop]:'No challenge'),
+  (mission?'':fold('Orders · '+(plan.goal?objectiveNames[plan.goal]:plan.stop?stopRules[plan.stop]:'Full trip'),
    (!road(plan)&&!map&&!voyage&&S.flags.bell?row('Route '+pick('route',r,routes.map((t,j)=>open(j)?t:''))):'')+
    (!rec.camp?row('Fork '+pick('campOrder',plan.campOrder,['Ask me','Short · '+shortPath,'Long · '+longPath])):'')+
-   row('Return '+pick('stop',plan.stop,stopRules))+row('Challenge '+pick('goal',plan.goal||0,objectiveNames))+
+   row('Return '+pick('stop',plan.stop,stopRules))+row('Extra goal '+pick('goal',plan.goal||0,['None',...objectiveNames.slice(1)]))+
    (plan.goal?'<p>'+objectiveDetail[plan.goal]+' +'+prizeFor(map?biome(plan):r,plan.goal)+' gold.</p>':'')+
    (night?btn('encore:'+i,'Nightfall · '+(plan.encore?'On':'Off'),10,'wide')+sub('One trip only. Ring a bell when the dragon grows stronger.'):'')+
    (rec.win&&!voyage?b('go:D:orders:'+i,'Dispatch orders',11,'wide'):'')+
@@ -1466,13 +1584,17 @@ function recovery(p){
  if(plan.potions>p.cap&&!empty)return again;
  if(changed&&!empty)return {...again,text:'Crew updated · '+again.text};
  if(basic)return basic;
+ // If a proven change still failed twice, show a lower-risk road before
+ // suggesting the same purchase again. Match the same party and mission.
+ const previous=S.a.history.find(q=>q.i===p.i&&q.serial<p.serial);
+ const training=p.mission&&Horizons.training?.(p);
+ if(training&&previous?.failure&&previous.horizon===p.horizon)return training;
  const choice=m?.key===key&&m.check===p.check?m.choice:counterplay(p);
  memo.set(p,{key,choice,check:p.check});
  if(!choice?.h&&p.cap===0&&!plan.potions&&p.goal!==1&&plan.goal!==1&&(S.potions||S.gold>=8))return {title:'Allow 2 potions',text:'Healing items were off. Auto drinks below 30% HP. Check your supplies before departing.',to:'A:limit:'+i+':2',verb:'Allow',icon:15};
  if(!S.built.includes('smith')||!S.built.includes('yard'))return {title:'Restore the town',text:'Open the smithy and practice yard for free.',to:'go:build',verb:'Build',icon:12};
  const help=remedy(i,true);
  if(help?.verb==='Meet')return help;
- const previous=S.a.history.find(q=>q.i===p.i&&q.serial<p.serial);
  const repeated=previous?.failure&&previous.horizon===p.horizon&&previous.road===p.road&&previous.r===p.r&&previous.chart===p.chart&&previous.voyage?.id===p.voyage?.id;
  const returned=road(p)&&p.road%4===3&&S.a.history.some(other=>other.serial<p.serial&&other.failure&&other.road===p.road&&other.grade===p.grade&&other.i===p.i);
  if((repeated||returned)&&!choice?.h){
@@ -1488,7 +1610,6 @@ function recovery(p){
   if(offers?.length>1)return {title:'Review '+offers.length+' upgrades',text:offers.map(({h,j})=>h.name+' · '+weapons[j][0]).join(', ')+' · '+num(offers.reduce((n,{j})=>n+prices[j],0))+'g total.',to:'A:refit:'+i+':'+p.serial,verb:'Review',icon:6}
  }
  if(choice?.h&&(!repeated||!help))return {title:'Teach '+choice.h.name+' · '+choice.move,text:'In practice, this saved '+choice.saved+' with '+choice.hp+' HP. Tap to add the rule to Auto. You can undo it.',verb:'Teach',icon:13,to:'A:rescue:'+i+':'+choice.h.id+':'+choice.n};
- const training=p.mission&&Horizons.training?.(p);
  const spare=typeof Kit!=='undefined'&&Kit.suggest?.(team,p.lastFall?.id);
  if(spare&&(!help||spare.impact>=7))return spare;
  if(help)return help;
@@ -1687,6 +1808,13 @@ function bellFork(p){
  ][p.r-2]
 }
 function bossTip(p,h,u){
+ if(shepherd(p)){
+  const f=p.foes[0];
+  if(p.pause==='boss')return 'Guard two pounces to turn it toward the gate. Stuns interrupt the charge. '+(p.path==='sand'?'A missed block resets the count.':'The fence saves each turn.')+(S.flags.ramBounty?'':' First time · +90g');
+  if(f.stun)return 'Stunned · A stunned ram can’t turn. Let it charge to guide it.';
+  if(shielded(p,f))return f.turns?'Gate in sight! Keep the charge going.':'On track. Avoid stunning it now.';
+  return (f.turns?'1/2 · One more block':(p.path==='sand'?'0/2 · Block two pounces in a row':'0/2 · Block two pounces'))+' to guide it home.'
+ }
  if(p.mission?.charted&&p.mission.story>=0&&Horizons.tell)return Horizons.tell(p);
  if(bellFork(p)&&p.w===10&&!p.night){
   if(p.r===2)return 'Guard the pounce to turn its thorns back on the Drake. A miss heals it.'+(p.path==='cliff'?' You are safe from poison.':'');
@@ -1698,6 +1826,8 @@ function bossTip(p,h,u){
   return !f.hp?'Finish the remaining guards.':n?f.name+' hits for +'+(3*n)+'. Defeat its guards first.':'No guards left. The attack bonus is gone.'
  }
  if(p.night)return 'Nightfall · +10 enemy damage. '+skyBells[p.night-1]+' bell rang.';
+ if(road(p)&&p.foes.slice(1).some(f=>f.role===2)&&!live(p).some(f=>f.role===2))
+  return live(p)[0]?.heavy?'Healer down. Block the pounce.':'Healer down. Press the attack.';
  if(charted(p)||p.r!==0)return adviceBoss(p);
  const f=live(p)[0];
  if(f?.stun)return 'Stunned · Attack to save MP.';
@@ -1795,17 +1925,38 @@ function testChange(p,t){
  };
  return grid(injury(before,'As played')+injury(after,'With this rule'))+sub('Same enemies, gear and supplies. This tests one round only.')
 }
+// Only dialogue belongs in a portrait. Keep actual rewards and the
+// player's chosen objective visible even when several stories end together.
+function tripHighlights(p){
+ const lines=[];
+ if(p.guidedRam)lines.push('<b>Through the gate · '+(p.ramBounty?'Shepherd’s reward +90 gold':'Ram guided home')+'</b><br>The shepherd checks all four hooves. The ram checks his pockets for carrots.');
+ if(p.charter!=null&&G.orders?.[p.charter]){
+  const [name,,,,,,ending]=G.orders[p.charter];
+  lines.push('<b>'+name+' · +'+num(250*(p.charter+1))+' gold</b><br>'+ending+'<br>+12 reputation · 1 training grant')
+ }
+ if(p.goal&&p.done==='Victory')lines.push(p.loot.find(s=>/^(Challenge met|Missed challenge)/.test(s)));
+ if(S.a.ambushFirst?.serial===p.serial)lines.push(ambushReceipt());
+ if(p.student)lines.push(get(p.student.id).name+' used '+esc(p.student.skill)+' on Auto.');
+ const choices=p.units.filter(u=>needs(get(u.id)).length);
+ return (lines.length?'<div class="charter">'+lines.filter(Boolean).join('<br>')+'</div>':'')+
+  (choices.length?link('hero:'+choices[0].id,'Training · '+choices.map(u=>get(u.id).name).join(', '),4,'wide mini'):'')
+}
+function lettersHome(p){
+ return (p.letters||[]).map(id=>{
+  const h=get(id);if(!h)return '';
+  const t=G.tale(h);
+  if(!t.met)return '';
+  return '<div class="home-letter">'+row(face(h.face,36)+'<div class="grow"><b>'+h.name+' · '+t.title+'</b><p>'+t.ending+'</p></div>')+
+   (t.done?sub('Filed in the guild hall'):b('G:resolve:'+id,'Keep letter · +55g, 4 ore, 5 reputation',11,'wide mini'))+'</div>'
+ }).join('')
+}
 function campsite(p){
  const i=p.i,q=S.a.plans[i],win=p.done==='Victory',bell=p.bell!=null&&G.bells[p.bell];
  const {starter,direct,can,rapid,skip,recruit,refill,a}=support(p);
  const level=S.coach||0,helps=level===0,fall=p.lastFall,who=get(fall?.id)||get(p.units[0].id);
  const ids=starter?[0,1]:p.units.map(u=>u.id);
  if(p.scout&&!ids.includes(2)&&ids.length<3)ids.push(2);
- if(p.scout&&helps&&!starter&&ambushPending()){
-  return '<section class="panel camp scout-lesson"><div class="scroll camp-body">'+
-   fireHeader(i,'Tansy joined','Lesson 2 · Ambush',ids,'dusk')+
-   '<div class="embers">'+ambushLesson(get(2))+'</div></div></section>'
- }
+ const lesson=p.scout&&helps&&!starter&&ambushPending()&&get(2)?.lv<=5;
  const news=p.remembered;
  const memory=news?'“I saw '+esc(news.foe)+' wind up. Just like you showed me.” <b>Blocked '+news.hp+' HP on Auto.</b>':'';
  let line='',extra='',foot='',say=who;
@@ -1825,7 +1976,7 @@ function campsite(p){
    line=test?.h?'“'+test.move+'.” In a replay, '+test.saved+' survived the round with <b>'+test.hp+' HP</b>.':direct.text;
    const action=rapid?btn('amend:'+i+':'+p.serial+':'+direct.to,(changed?'Teach '+say.name:direct.title)+' & retry'+(skip?' · camp':''),-1,'grow primary'):b(direct.to,direct.title,direct.icon,'grow primary');
    foot=row(action+retry);
-   if(test?.h)extra='<details class="trial"><summary>Compare the last round</summary>'+testChange(p,test)+b(direct.to,'Teach without leaving',13,'wide mini')+'</details>';
+   if(test?.h)extra='<details class="trial"><summary>Compare the last round</summary>'+testChange(p,test)+grid(link('rules:'+test.h.id,'Edit rules',13)+b(direct.to,'Teach only',13,'mini'))+'</details>';
   }else{
    if(level!==2)line=level===1?(fall?.heavy?'“I saw the wind-up too late.”':p.goal===1?'We agreed to travel without potions.':p.bag&&!p.cap?'“We had potions, but no orders to use them.”':p.log.some(s=>s.includes('Cure skipped'))?'“I ran out of magic before I could heal us.”':memory||'“Let’s look at that last round.”'):
     memory||(p.loadout&&JSON.stringify(p.loadout)!==loadout(i)?'Your preparation has changed. Try the new plan.':'Everyone’s rested. Ready for another run?');
@@ -1833,32 +1984,49 @@ function campsite(p){
   }
   if(!can)foot=b(a.to,'Choose available heroes',2,'wide primary');
  }else{
-  if(bell){say=p.bell===0?{face:6,name:'Ferryman'}:null;line=p.bell===0?'“Keep the bell. It’ll ring when your crew needs you. Here, take my chart.”':bell[4];extra=b('go:G:bell:'+p.bell, 'Hear the '+bell[1]+' bell · Tides',10,'wide good')}
-  else if(p.chapterEnding)line=esc(p.chapterEnding);
+  if(bell){say=p.bell===0?{face:6,name:'Ferryman'}:null;line=p.bell===0?'“See those three on the far bank? They’ve waited all winter. Keep the bell. Your crew can call you now.”':bell[4];extra=b('go:G:bell:'+p.bell, 'Hear the '+bell[1]+' bell · Tides',10,'wide good')+sub('Optional tides add danger for 15% more XP and gold per danger.')}
+  else if(p.chapterEnding){say=null;line=esc(p.chapterEnding)}
   else if(p.scout){say=get(2);line='“You came up the cliffs for me. Take me along next time.”'}
   else if(p.student){say=get(p.student.id);line='“Pip, I did it! I used '+esc(p.student.skill)+' on my own.”'}
   else if(news){say=get(news.id);line=memory}
-  else if(p.memory)line='“That lesson saved someone.” '+esc(p.memory);
-  else if(win&&road(p))line=Roads.branch(p.road)?'“We can take either road. The people we help will stand with us at the keeper.”':esc(p.loot.find(s=>/thread/i.test(s))||'The way ahead is clear.');
-  else line=win?esc(p.loot.find(s=>s.length>22&&!s.startsWith('Found'))||'A safe return. How about another trip?'):'Everyone made it back. Your earnings are safe.';
+  else if(p.memory)line='“I remembered what we practiced. We all made it through that turn.”';
+  else if(win&&road(p)){
+   if(Roads.branch(p.road))line='“Which road shall we take? The people we help will stand with us at the keeper.”';
+   else if(!p.grade&&p.road===1)line='“The press crew taught us to strike while the keeper’s off balance.”';
+   else if(!p.grade&&p.road===2)line='“The orchard sent us apples. A good block will give everyone time to eat.”';
+   else if(!p.grade&&p.road===3&&p.units.some(v=>v.id===1)&&G.tale(get(1)).met){
+    say=get(1);line='“That red wool on the sacks. My brother always finished a seam with three little crosses.”'
+   }
+  }
+  else if(win&&p.r===1&&!p.mission&&!charted(p)&&p.letters?.includes(1)){
+   say=get(1);line='“Wait. That’s his knot. Right there on the gate!”'
+  }else if(win&&p.charter===0){say={name:'Ferryman',face:6};line='“Three more families made it home. I saved you a seat up front.”'}
+  else if(win&&!p.letters?.length&&!p.mission&&!charted(p)&&!p.voyage)line=['“I can hear the ferry all the way from here.”','“The ram followed us down. Who’s going to feed him?”','“There’s a staircase under the roots.”','“That chart goes all the way up to the peak.”','“Look at the light on the reef!”','“We’ll need a longer line.”'][p.r];
   if(road(p))extra+=(win?Roads.camp(p,onward(p,Roads.unfinished(p.r))):'')+Saga.areaLink(Roads.zone(p.road));
   foot=bell&&p.bell===0?b('go:cross','Choose a way to Hillpost',1,'wide primary'):after(p,false)
  }
- if(!starter&&(p.scout||helps))extra+=ambushLink(!!p.scout);
- if(S.a.ambushFirst&&S.a.ambushFirst.serial===p.serial)extra+=card(ambushReceipt());
+ if(lesson){
+  extra='<div class="scout-offer"><b>Tansy joined · Ranger</b>'+
+   (S.a.ambushTrial?ambushLesson(get(2)):'<p>“Two gulls, one volley. Want to try it together?”</p>'+
+    grid(btn('scout:try','Try Volley',20,'primary')+btn('scout:keep','Keep my rules')))+'</div>'+extra
+ }else if(!starter&&(p.scout||helps&&get(2)?.lv<=5))extra+=ambushLink(!!p.scout);
  if(p.failure&&p.mission&&helps){
   const train=Horizons.training(p);
   if(train&&train.to!==direct?.to)extra+=b(train.to,'<span>'+train.title+'<small>'+train.text+'</small></span>',2,'wide heading-link')
  }
  const piece=p.findId&&Kit.find(p.findId);
- const loot=piece&&!starter?Kit.camp(piece.id,p.units):'';
+ const loot=piece?Kit.camp(piece.id,p.units):'';
  const header=fireHeader(i,isles(p),bell?bell[1]+' bell recovered':(starter?'Nell joined':p.done)+' · Wave '+progressText(p),ids,win?'dawn':'night');
- const rewards='<div class="take">'+ico(19,19)+' Kept +'+num(p.gold)+'g <span>+'+num(p.xp)+' XP each</span>'+(p.shells?' +'+p.shells+' shells':'')+'</div>';
+ const rewards='<div class="take">'+ico(19,19)+(win?' Earned +':' Kept +')+num(p.gold)+'g <span>+'+num(p.xp)+' XP each</span>'+(p.shells?' +'+p.shells+' shells':'')+'</div>';
  const budget=p.failure&&!starter?'<small class="stores">Potions · '+p.pots+' used / '+(p.goal===1?0:p.cap)+' allowed · '+S.potions+' in bag now</small>'+(refill&&(!helps||direct)?btn('restock:'+i,'Buy '+plural(refill,'potion')+' · '+(8*refill)+'g',15,'mini clear'):''):'';
  const tools=starter?'':campSeats(i)+grid(b(rematch(p).to,'Party & orders',2)+link('details:'+i,'What happened?',11));
+ const firstFall=p.firstFall&&S.built.includes('yard')?link('fall:'+p.serial,'First fall · '+get(p.firstFall.id).name+' · Wave '+p.firstFall.check.battle.w+' · Replay',7,'wide'):'';
  const compare=(!starter&&p.failure&&p.check&&S.built.includes('yard')&&!extra.includes('class="trial"'))?link('drill:'+p.serial,'Replay the last round',7,'wide mini'):'';
- return '<section class="panel camp"><div class="scroll camp-body">'+header+rewards+'<div class="embers">'+
-  (p.failure?lastBlow(p):'')+(line?voices(say,line):'')+budget+extra+tools+loot+compare+
+ return '<section class="panel camp'+(win?' homecoming':'')+'"><div class="scroll camp-body">'+header+rewards+'<div class="embers">'+
+  (p.failure?lastBlow(p):'')+(line?(say?voices(say,line):'<p class="camp-note">'+line+'</p>'): '')+
+  (win?tripHighlights(p):'')+loot+(p.failure?budget:'')+firstFall+(lesson?extra:'')+lettersHome(p)+(!lesson?extra:'')+
+  (p.charter!=null&&S.g.tickets?b('go:G:orders','Spend training grant · +30 mastery',13,'wide'):'')+
+  (win&&G.savings?G.savings(!!p.ramBounty||p.charter!=null||passRoad(p)||road(p)&&p.road===3):'')+tools+compare+
   (starter?link('details:'+i,'What happened?',11,'clear wide'):'')+
   (p.failure&&!starter?Hearth.coachLink():'')+'</div></div><div class="foot">'+foot+'</div></section>'
 }
@@ -1886,6 +2054,36 @@ function again(p,op,fix){
 }
 
 
+function caution(p,h,u){
+ const hits=live(p).filter(f=>!f.stun&&f.target===u.id);
+ const total=projected(p,u),guarded=projected(p,{...u,guard:true});
+ return panel('Gull Beach · Wave '+p.w,Firelight.markup(p.units.map(v=>v.id),'dusk')+
+  voices(h,'“They’re both coming for me. Can I take those hits?”')+
+  card(title(h.name+' · '+display(u.hp)+' HP left')+
+  hits.map(f=>row('<span class="grow">'+f.name+'</span>'+strikeText(p,f))).join('')+
+  '<p>Incoming · <b>'+display(total)+'</b> damage. Guard cuts it to <b>'+display(guarded)+'</b>.</p>')+
+  sub('Auto plans to use '+skills[decide(h,p,u).k]+'. One move here, then your usual orders resume.')+
+  stack(btn('answer:'+p.i+':1','Guard this turn',7,'good')+btn('answer:'+p.i+':0','Trust Auto')+
+  btn('answer:'+p.i+':2','Take command',2)),7)
+}
+function entrance(p,h,u,scene){
+ const i=p.i;
+ const line=standing(p).map(v=>{
+  const who=get(v.id),future=decide(who,p,v);
+  return '<span>'+who.name+' → '+skills[future.k]+'</span>'
+ }).join(' · ');
+ const tips=bossTip(p,h,u);
+ return panel(captain(p),'<div class="arrival">'+scene+'</div>'+
+  '<div class="enemy-call"><b>'+isles(p)+' · '+(p.rematch?'Rematch':'First meeting')+'</b><p>'+tips+'</p></div>'+
+  p.units.map(v=>{
+   const who=get(v.id),hit=display(projected(p,v));
+   return '<div class="muster">'+face(who.face,36)+'<div class="grow"><b>'+who.name+'</b> · '+(v.hp?display(v.hp)+' HP · '+v.mp+' MP'+bar(v.hp,v.max):'Fell on wave '+(p.casualties?.find(x=>x.id===v.id)?.w||'—'))+'</div>'+
+    (hit&&v.hp?'<b class="'+(hit>=v.hp?'a-warning':'gold')+'">'+hit+' incoming</b>':'')+'</div>'
+  }).join('')+
+  '<div class="card"><b>Opening orders</b><p>'+line+'</p>'+sub('Auto checks again as each hero acts.')+'</div>'+
+  btn('home:'+i,'Return to town',0,'clear wide'),2,
+  grid(btn('bossfight:'+i+':0','Take command',2,'good')+btn('bossfight:'+i+':2','Use my rules',13)))
+}
 function fight(i){
  const p=S.a.list[i];
  if(!p)return planView(i);
@@ -1893,15 +2091,18 @@ function fight(i){
  const fork=bellFork(p);
  const u=active(p),h=get(u.id),rescue=!charted(p)&&p.r===0&&!get(2);
  if(p.pause==='night')return summit(p);
+ if(p.pause==='crossfire')return caution(p,h,u);
  if(p.pause==='camp')return panel(isles(p)+' · Camp',Firelight.markup(p.units.map(u=>u.id),'dusk')+card(title('The trail divides')+
   '<p>HP and MP restored for everyone. You can start future trips here.</p>'+
+  (passRoad(p)?'<p>Guard two pounces to steer the ram through the gate. A stun stops the charge.'+(S.flags.ramBounty?'':' <b>First time · +90g</b>')+'</p>':'')+
+  (G.tale&&p.r===0&&!p.mission&&!charted(p)&&!p.voyage&&p.units.some(v=>v.id===0)&&!G.tale(get(0)).met?voices(get(0),'“'+G.tale(get(0)).line+'”'):'')+
   (p.skipped?'<p class="gold">Checkpoint · The first five waves are already behind you.</p>':'')+
   (p.goal?'<p class="gold">'+objectiveDetail[p.goal]+'</p>':'')+
   row(p.units.map(v=>face(get(v.id).face)).join('')))+
-  stack(btn('path:'+i+':0',track(p,false)+' · Skip wave 7',22,'')+sub(road(p)?Roads.fork(p)[0]+' Extra foe on wave 8.':fork?fork[0]+' Extra foe on wave 8.':'Shorter, but three foes ambush you on wave 8.')+
-  btn('path:'+i+':1',track(p,true)+(rescue?' · Rescue Tansy':' · All waves'),1,'')+sub(road(p)?Roads.fork(p)[1]:fork?fork[1]:rescue?'Fight all waves. Rescue Tansy on wave 8 and unlock the Ambush rule.':'Longer route with a smaller wave 8.')+
+  (!p.mission&&!road(p)&&!charted(p)&&!p.voyage?charterPlan(p.r===0&&(p.skipped||p.units.length<2)?-1:charter(p.r,p.bells)):'')+
+  stack(btn('path:'+i+':0',track(p,false)+' · Skip wave 7',22,'')+sub(road(p)?Roads.fork(p)[0]+' Extra foe on wave 8.':fork?fork[0]+' Extra foe on wave 8.':passRoad(p)?'An extra foe on wave 8. A missed pounce resets the ram’s path.':'Shorter, but three foes ambush you on wave 8.')+
+  btn('path:'+i+':1',track(p,true)+(rescue?' · Rescue Tansy':' · All waves'),1,'')+sub(road(p)?Roads.fork(p)[1]:fork?fork[1]:passRoad(p)?'The fence keeps the ram in place if you miss a block.':rescue?'Fight all waves. Rescue Tansy on wave 8 and unlock the Ambush rule.':'Longer route with a smaller wave 8.')+
   btn('home:'+i,'Return to town',0)),1);
- if(p.pause==='boss')return panel(p.rematch?'Rematch':'A new foe',card(title(captain(p))+sub(bossTip(p,h,u))+'<p>Your party is waiting outside the boss room.</p>')+stack(btn('bossfight:'+i+':2','Fight on Auto · save log',13,'primary')+btn('bossfight:'+i+':0','Take command',2)+btn('home:'+i,'Return to town',0)),2);
  if(p.pause==='learn')return '<section class="panel camp"><div class="scroll camp-body">'+fireHeader(i,'Gull Beach','Lesson 1 · The old shield',[0],'dawn')+'<div class="embers">'+voices(get(0),'“Every time something pounces at me, I raise my shield. Even if it’s bigger than a slime?”')+
   '<h2>Teach Pip to Guard</h2><p>Yes. Guard blocks any pounce aimed at you. Let Pip try it on his own.</p>'+btn('teach:'+i+':2','Teach & run Auto',7,'wide primary')+
   grid(btn('teach:'+i+':1','Teach & suggest moves')+btn('teach:'+i+':0','Keep manual control'))+'</div></div></section>';
@@ -1915,11 +2116,16 @@ function fight(i){
  const sky=p.r===4&&bossWave&&bellFork(p);
  const guards=road(p)&&Roads.signal?Roads.signal(p):bossWave&&p.mission?.role===11&&p.foes[0].hp?
   '<div class="a-pack">Guards · '+(fo.length-1)+' · Boss damage +'+Atlas.extra(p,p.foes[0])+'</div>':'';
- const displayOnly=s=>lesson?s.replaceAll(' data-do=',' inert data-info='):s;
- const mob=fo.map(f=>'<button data-foe="'+p.foes.indexOf(f)+'" data-family="'+f.key+'" aria-label="Target '+called(f)+' with '+display(f.hp)+' HP. '+strikeText(p,f)+'" data-do="A:target:'+p.i+':'+p.foes.indexOf(f)+'" class="a-mob '+(sky?'a-sky ':'')+(p.target===p.foes.indexOf(f)?'a-selected ':'')+(p.w%5?'':'a-elite')+'">'+sprite(sky?'sky':f.key,sky?(p.night?'#dc5af4':'#ff673b'):f.hue||((p.voyage&&f===p.foes[0]?islandColors[p.voyage.id]:({slime:['#46efca','#ffc365','#92ee58','#74dfff','#ffa7bc','#de98ff'][p.r],crab:['#ff6136','#cc5193','#a581f4','#24406a','#d4589b','#f34453'][p.r],wing:'#bca9ff',ram:'#d9a461',dragon:p.r===2?'#45c753':'#ff7048'})[f.key])),f.shade||(f.key==='slime'?['#239caa','#a65537','#28904a','#1774ab','#bc4a7b','#b647cc'][p.r]:'#85506b'))+(bossWave&&!p.r&&!charted(p)?'<span class="a-bell">'+sprite('bell','#ffca38','#d57719')+'</span>':'')+(tag(f)?'<i class="a-tag">'+tag(f)+'</i>':'')+'</button>').join('');
- let tip=p.target!=null?'Target · '+called(p.foes[p.target])+' ('+display(p.foes[p.target].hp)+' HP)':bossWave?(!charted(p)&&p.r===0?'Tide '+p.tide+' · ':'')+bossTip(p,h,u):p.r===0&&p.w===1&&!p.turns&&!S.flags.outing?'Pip · “I can take this one.” Tap Attack.':p.w===2&&!S.a.lesson&&danger(p,u)?'It’s puffing up! Guard to block the pounce.':p.w===3&&p.round===1&&!S.flags.outing?'Arc hits both slimes. Cure heals a wounded ally.':charted(p)&&p.round===1?Atlas.roles[fo[0].role][1]:p.round===1&&fo.length>1?'Tap a foe to target it or attack the weakest.':p.log[0];
- const hpbar=fo.map(f=>btn('target:'+p.i+':'+p.foes.indexOf(f),'<span class="row"><small class="grow">'+called(f)+'</small><b>'+display(f.hp)+'</b></span>'+bar(f.hp,f.max,'#fe927a')+'<span class="a-next'+(f.heavy&&!f.stun?' a-heavy':'')+'">'+strikeText(p,f)+'</span>',-1,'a-foe'+(!f.stun&&get(f.target)&&blow(p,f,get(f.target))>=(p.units.find(v=>v.id===f.target)?.hp||Infinity)?' fatal':'')+(p.target===p.foes.indexOf(f)?' on':''),false,'Target '+called(f)+' with '+display(f.hp)+' HP. '+strikeText(p,f))).join('');
+ const displayOnly=s=>lesson||p.pause==='boss'?s.replaceAll(' data-do=',' inert data-info='):s;
+ const mob=fo.map(f=>'<button data-foe="'+p.foes.indexOf(f)+'" data-family="'+f.key+'" aria-label="Target '+called(f)+' with '+display(f.hp)+' HP. '+strikeText(p,f)+'" data-do="A:target:'+p.i+':'+p.foes.indexOf(f)+'" class="a-mob '+(sky?'a-sky ':'')+(p.target===p.foes.indexOf(f)?'a-selected ':'')+(p.w%5?'':'a-elite')+'">'+sprite(sky?'sky':f.shape||f.key,sky?(p.night?'#dc5af4':'#ff673b'):f.hue||((p.voyage&&f===p.foes[0]?islandColors[p.voyage.id]:({slime:['#46efca','#ffc365','#92ee58','#74dfff','#ffa7bc','#de98ff'][p.r],crab:['#ff6136','#cc5193','#a581f4','#24406a','#d4589b','#f34453'][p.r],wing:'#bca9ff',ram:'#d9a461',dragon:p.r===2?'#45c753':'#ff7048'})[f.key])),f.shade||(f.key==='slime'?['#239caa','#a65537','#28904a','#1774ab','#bc4a7b','#b647cc'][p.r]:'#85506b'))+(bossWave&&!p.r&&!charted(p)?'<span class="a-bell">'+sprite('bell','#ffca38','#d57719')+'</span>':'')+(tag(f)?'<i class="a-tag">'+tag(f)+'</i>':'')+'</button>').join('');
+ let tip=p.target!=null?'Target · '+called(p.foes[p.target])+' ('+display(p.foes[p.target].hp)+' HP)':bossWave?(!charted(p)&&p.r===0&&p.tide?'Pounce +'+Math.min(4,p.tide)+' · ':'')+bossTip(p,h,u):p.r===0&&p.w===1&&!p.turns&&!S.flags.outing?'Pip · “I can take this one.” Tap Attack.':p.w===2&&!S.a.lesson&&danger(p,u)?'It’s puffing up! Guard to block the pounce.':p.w===3&&p.round===1&&!S.flags.outing?'Arc hits both slimes. Cure heals a wounded ally.':charted(p)&&p.round===1?Atlas.roles[fo[0].role][1]:p.round===1&&fo.length>1?'Tap a foe to target it or attack the weakest.':p.log[0];
+ const hpbar=fo.map(f=>btn('target:'+p.i+':'+p.foes.indexOf(f),'<span class="row"><small class="grow">'+called(f)+'</small><b>'+display(f.hp)+'</b></span>'+bar(f.hp,f.max,'#fe927a')+'<span class="a-next'+(f.heavy&&!f.stun&&!shielded(p,f)?' a-heavy':shielded(p,f)?' a-safe':'')+'">'+strikeText(p,f)+'</span>',-1,'a-foe'+(!f.stun&&atRisk(p,f)?' fatal':'')+(p.target===p.foes.indexOf(f)?' on':''),false,'Target '+called(f)+' with '+display(f.hp)+' HP. '+strikeText(p,f))).join('');
  const pair=linked(p,u);
+ const focused=standing(p).find(v=>live(p).filter(f=>!f.stun&&f.target===v.id).length>1&&projected(p,v)>0);
+ if(!lesson&&focused&&p.target==null)tip=get(focused.id).name+' · '+display(projected(p,focused))+' incoming · '+display(focused.hp)+' HP left';
+ const gate=shepherd(p)?'<div class="ram-gate'+(fo[0].turns?' turned':'')+'"><span>'+(fo[0].turns?'◆ ◇':'◇ ◇')+' · Gate</span></div>':'';
+ const scene='<div class="a-scene a-biome'+p.r+'">'+(p.mission?Roads.art(p.mission.zone):road(p)?Roads.art(Roads.zone(p.road)):charted(p)?'<canvas id="a-region" width="180" height="130" data-atlas="'+p.chart+'"></canvas>':p.r?'<canvas id="a-region"  width="180" height="130" data-region="'+p.r+'"></canvas>':'<div class="a-art"></div>')+gate+'<div class="a-party">'+actors+'</div><div class="a-bad">'+displayOnly(mob)+'</div>'+guards+'</div>';
+ if(p.pause==='boss')return entrance(p,h,u,scene);
  const commands=skillset(h).filter(k=>!lesson||(gift?k===1:k===0)).map(k=>btn('turn:'+i+':'+k,skills[k]+(cost(h,k,u)?' '+cost(h,k,u):''),icons[k],'vertical '+(lesson?'primary ':'')+(hint.k===k&&p.mode===1?'on':''),reason(h,u,k,p),skills[k]+' · '+info[k]+(cost(h,k,u)?' · '+cost(h,k,u)+' MP':''))).join('');
  const party=p.units.map(v=>b('go:A:hero:'+v.id,face(get(v.id).face,36)+'<span class="a-hp'+(v.hp*3<v.max?' a-low':'')+'">'+display(v.hp)+'</span>',-1,'mini a-ally '+(u===v?'on':'')+(v.hp?'':' a-fallen'),false,get(v.id).name+' · '+display(v.hp)+' / '+display(v.max)+' HP')).join('');
  const tools=lesson?'':btn('auto:'+i,'Auto '+(p.mode===2?'✓':'○'),-1,p.mode===2?'good':'')+btn('speed',S.fast?'2×':'1×',-1,'speed',false,'Change Auto speed')+(firstTrip?'':link('rules:'+h.id,'Rules',13)+btn('log:'+i,'Run info',11));
@@ -1927,7 +2133,7 @@ function fight(i){
  if(gift)tip='“Here, Pip. Take my shield.” Guard blocks this pounce.';
  if(firstTrip&&p.mode===2&&p.w===2)tip='Pip is in charge. Watch for Guard on the next pounce.';
  if(!firstTrip&&!S.flags.bell&&!S.built.includes('smith')&&p.mode===2&&p.w<=2)tip='Nell · “You go light the forge. Tap Harbor below. We’ll keep walking.”';
- return '<section class="panel a-fight'+(lesson?' shield-gift':'')+'">'+(firstTrip?'<div class="bar first-wave">'+ico(1)+'<strong class="grow">'+isles(p)+'</strong>Wave '+progressText(p)+'</div>':head(isles(p)+' · '+progressText(p),2))+'<div class="a-battle"><div class="a-scene a-biome'+p.r+'">'+(p.mission?Roads.art(p.mission.zone):road(p)?Roads.art(Roads.zone(p.road)):charted(p)?'<canvas id="a-region" width="180" height="130" data-atlas="'+p.chart+'"></canvas>':p.r?'<canvas id="a-region"  width="180" height="130" data-region="'+p.r+'"></canvas>':'<div class="a-art"></div>')+'<div class="a-party">'+actors+'</div><div class="a-bad">'+displayOnly(mob)+'</div>'+guards+'</div><div class="a-console">'+
+ return '<section class="panel a-fight'+(lesson?' shield-gift':'')+'">'+(firstTrip?'<div class="bar first-wave">'+ico(1)+'<strong class="grow">'+isles(p)+'</strong>Wave '+progressText(p)+'</div>':head(isles(p)+' · '+progressText(p),2))+'<div class="a-battle">'+scene+'<div class="a-console">'+
   '<div class="row a-foes">'+displayOnly(hpbar)+'</div>'+row(displayOnly(party)+'<div class="grow"><small>'+h.name+' · '+display(u.hp)+' HP · '+u.mp+' MP'+(u.poison?' · Poison':'')+(u.chill?' · Chill':'')+(pair?' · Link '+p.link+'/100':'')+'</small>'+bar(u.hp,u.max)+'<div style="height:3px"></div>'+bar(u.mp,u.mana,'#50c7ff')+'</div>')+
   (pair&&p.link>=100?btn('turn:'+i+':9','Link attack · '+get(pair.id).name+' · '+talent(get(pair.id)),4,'good mini wide'):'<div class="a-note">'+tip+'</div>')+'<div class="a-moves">'+commands+'</div><div class="a-control">'+tools+'</div></div></div></section>'
 }
@@ -1957,7 +2163,7 @@ function ambushPending(){
 function ambushLink(rescued=false){
  const h=get(2);
  if(!h||h.retired)return '';
- if(ambushPending())return link('rules:2','Tansy’s lesson · Ambush',13,'wide good');
+ if(ambushPending()&&h.lv<=5)return link('rules:2','Tansy’s lesson · Ambush',13,'wide good');
  if(!rescued)return '';
  return link('rules:2',h.rules.some(usesAmbush)?'Tansy · Review Ambush':'Tansy · Review rules',13,'wide')
 }
@@ -1996,6 +2202,37 @@ function scoutRules(h){
   (behindGuard&&S.built.includes('yard')?btn('volleyFirst:'+index,'Move Ambush to rule 1',20,'wide good'):'')+
   (S.a.ambushFirst?sub('First use · '+ambushReceipt()):''))
 }
+// Start with familiar decisions, reveal the rest when they matter.
+// IDs are stable in saves and across both condition menus. The complete
+// editor remains an explicit choice, including on old and imported saves.
+const openRules=()=>S.a.fullEditor??(S.coach===2);
+const roomFor=h=>Math.min(10,Math.max(h.rules.length,openRules()?10:5+Number(!!S.flags.bell)+Number(!!S.flags.hill)+[2,3,4].filter(cleared).length));
+function familiar(h){
+ const ids=new Set([0,1,8,13]);
+ if(!missing(h,2))ids.add(2);
+ if(!missing(h,3))ids.add(4);
+ if(!missing(h,4))ids.add(6);
+ if(!missing(h,5)||atlas()?.command(h)>=10)ids.add(5);
+ if(S.flags.scout)ids.add(7);
+ if(S.a.book[5]||S.heroes.some(g=>g.id!==h.id&&bond(g.id,h.id)>=8))ids.add(9);
+ if(S.flags.bell)for(const x of [5,6,11,19,26])ids.add(x);
+ if(S.flags.hill)for(const x of [12,14,15,27])ids.add(x);
+ if(cleared(2))for(const x of [18,21,22,24])ids.add(x);
+ if(cleared(3))for(const x of [3,23,29])ids.add(x);
+ for(const x of S.a.seenSigns||[])ids.add(x);
+ for(const [c] of h.rules){ids.add(c%100);if(c>=100)ids.add(Math.floor(c/100)-1)}
+ return ids
+}
+function noteSigns(p){
+ if(practice||!S.a)return;
+ const addSign=x=>{const seen=S.a.seenSigns??=[];if(!seen.includes(x))seen.push(x)};
+ if(p.foes.some(f=>f.role===2))addSign(16);
+ if(p.foes.some(f=>f.arm)&&S.flags.bell)addSign(17);
+ if(p.foes.some(f=>f.venom))addSign(20);
+ if(p.units.some(u=>u.poison))addSign(10);
+ if(p.units.some(u=>u.chill))addSign(25);
+ if(p.burst){addSign(3);addSign(28)}
+}
 function rules(h){
  const enabled=S.built.includes('yard');
  const rows=h.rules.map(([c,k,t],i)=>{
@@ -2004,14 +2241,23 @@ function rules(h){
   btn('edit:'+h.id+':'+i,(c===1?'If a pounce targets me':c===13?'If a hit would drop me':conditionLabel(c))+'<br>→ '+skills[k]+(k===3?t===1?' · self':' · hurt ally':[2,5,6,1,8,9].includes(k)?'':' · '+tar[t])+(blocked?'<br>Move above Always':skip?'<br>Missing skill':''),-1,'grow mini '+(skip||blocked?'bad':''),!enabled&&'Restore the practice yard to edit rules.')+
   (enabled?btn('up:'+h.id+':'+i,'↑',-1,'mini',!i&&'This rule is already first.','Move up')+btn('cut:'+h.id+':'+i,'×',-1,'mini',false,'Remove rule'):''))+'</div>'
  }).join('');
- const ambush=enabled&&S.flags.scout&&!h.rules.some(usesAmbush);
- return panel(h.name+' · Rules',(h.id===2&&S.flags.scout&&!h.retired?scoutRules(h):ambush&&!S.a.ambushTaught?card(title('Tansy’s lesson · Ambush')+
- '<p>On the first round of waves 6–9, '+h.name+' can '+(skillset(h).includes(5)?'open with Volley.':'block with Guard.')+' Put Ambush before Always so Auto checks it first.</p>'+
- btn('ambush:'+h.id,'Preview Ambush rule',13,'wide good',h.rules.length>=10&&'Remove a rule first. Each program holds ten.')):'')+card('Auto follows the first legal rule. If all skip, attack the weakest. Drag the dots to reorder.'+
-  (enabled&&Hearth.openSea()?'<p>'+sub('Switch programs. An empty slot starts with a copy.')+'</p>'+row(['Field','Boss','Rescue'].map((name,j)=>btn('program:'+h.id+':'+j,name,-1,'mini grow '+((h.program||0)===j?'on':''))).join('')):''))+rows+
- (enabled?grid(btn('edit:'+h.id+':'+h.rules.length,'Add rule',13,'primary',h.rules.length>=10&&'Remove a rule first. Each program holds ten.')+
- (h.id===0?btn('teachAll:'+h.id,'Teach party',2):btn('copy:'+h.id,'Copy Pip',2))+
- btn('preset:'+h.id,'Save program',11)+btn('paste:'+h.id,'Load program',11,'',!S.a.preset&&'Use Save program before loading a copy.'))+link('lessons:'+h.id,'Lesson Book · '+Object.keys(S.a.book).length+' / '+lessonDefs.length,13,'wide'):build('yard'))+card(advice(h)),13)
+ const cap=roomFor(h),all=openRules(),hints=h.id===2&&S.flags.scout&&!h.retired;
+ const intro=hints&&h.lv<=5?scoutRules(h):'';
+ const lesson=hints&&!intro?scoutRules(h):enabled&&S.flags.scout&&!h.rules.some(usesAmbush)&&!S.a.ambushTaught&&h.lv<=5?
+  btn('ambush:'+h.id,'Preview Ambush rule',13,'wide',h.rules.length>=10&&'Each program holds ten rules.'):'';
+ const advanced=enabled?'<details class="card"><summary>Programs &amp; copying</summary>'+
+  (Hearth.openSea()?'<p>'+sub('Switch programs. An empty slot starts with a copy.')+'</p>'+row(['Field','Boss','Rescue'].map((name,j)=>btn('program:'+h.id+':'+j,name,-1,'mini grow '+((h.program||0)===j?'on':''))).join('')):'')+
+  grid((h.id===0?btn('teachAll:'+h.id,'Teach party',2):btn('copy:'+h.id,'Copy Pip',2))+btn('preset:'+h.id,'Save program',11)+btn('paste:'+h.id,'Load program',11,'',!S.a.preset&&'Use Save program before loading a copy.'))+'</details>':'';
+ const next=!S.flags.bell?'Recover the ferry bell':!S.flags.hill?'Reach Hillpost':'Recover the next road bell';
+ const count='<b>'+['Field','Boss','Rescue'][h.program||0]+' · '+h.rules.length+' / '+cap+' rules</b>';
+ const how=card(count+'<p>Auto reads down the list and uses the first move it can. Drag the dots to change the order.</p>');
+ const controls=enabled?((trainedForDash(h)?btn('opening:'+h.id,'Try an opening Dash',22,'wide good'):'')+
+  (h.rules.length<cap?btn('edit:'+h.id+':'+h.rules.length,'Add rule',13,'wide primary'):
+    '<p>'+ (cap===10?'Remove a rule to make room.':next+' for another slot, or open the full editor.')+'</p>')+
+  link('lessons:'+h.id,'Lessons · '+Object.keys(S.a.book).length+' / '+lessonDefs.length,13,'wide')+
+  (lesson?'<details class="card"><summary>Ambush practice</summary>'+lesson+'</details>':'')+
+  advanced+btn('advanced',all?'Show familiar choices':'Full editor · All 10 slots',-1,'clear wide')):build('yard');
+ return panel(h.name+' · Rules',intro+how+rows+controls+card(advice(h)),13)
 }
 // Removing or replacing rules happens at once and offers a way back, rather
 // than asking first every time. The offer lives in memory, never in the save.
@@ -2027,14 +2273,20 @@ function undoable(heroes,text,change){
 let draft;
 function edit(h,j,k2,sample=false){
  if(!S.built.includes('yard')||!h||h.retired||j<0||j>h.rules.length||j>=10)return;
- const [c,k,t]=sample?[7,skillset(h).includes(5)?5:1,0]:h.rules[j]||[1,1,0];
- draft={h,j,sample,original:JSON.stringify(h.rules),values:[c%100,Math.floor(c/100),k2??k,t]};
+ const [c,k,t]=sample?[7,skillset(h).includes(5)?5:1,0]:h.rules[j]||(k2===10?[2005,10,0]:[13,1,0]);
+ draft={h,j,sample,full:openRules(),original:JSON.stringify(h.rules),values:[c%100,Math.floor(c/100),k2??k,t]};
  sentence()
 }
 function vocabulary(){
  const {values:v,h}=draft;
- const cond=pre.map((s,i)=>i===7&&!S.flags.scout?'':s);
- return [cond,['No second condition',...cond],skills.map((s,k)=>s+(missing(h,k)?' · missing':cost(h,k)?' · '+cost(h,k)+' MP':'')),targets(v[2])]
+ const full=draft.full,known=familiar(h),pair=S.heroes.some(g=>g.id!==h.id&&!g.retired&&bond(g.id,h.id)>=8);
+ const cond=pre.map((s,i)=>i===7&&!S.flags.scout?'':full||known.has(i)||v[0]===i||v[1]===i+1?s:'');
+ const actions=skills.map((s,k)=>{
+  if(!full&&v[2]!==k&&(missing(h,k)||k===9&&!pair))return '';
+  return s+(missing(h,k)?' · missing':cost(h,k)?' · '+cost(h,k)+' MP':'')
+ });
+ const target=targets(v[2]).map((name,i)=>full||i<=2||i===v[3]||known.has([,,,16,17,14,20][i])?name:'');
+ return [cond,['No second condition',...cond],actions,target]
 }
 function sentence(field=-1){
  const {h,j,sample,values:v}=draft,[c,and,k,t]=v;
@@ -2042,15 +2294,19 @@ function sentence(field=-1){
  const labels=['When','And','My move','Target'],lists=vocabulary(),target=lists[3];
  if(field>=0){
   pop(h.name+' · '+labels[field],btn('phrase','‹ Back to my rule',-1,'wide')+
-   grid(lists[field].map((s,n)=>s?btn('part:'+field+':'+n,s,-1,'mini '+(v[field]===n?'on':'')):'').join('')))
+   (field===1?btn('part:1:0','No second condition',-1,'wide'):'')+
+   grid(lists[field].map((s,n)=>s&&(field!==1||n!==0)?btn('part:'+field+':'+n,s,-1,'mini '+(v[field]===n?'on':'')):'').join(''))+
+   btn('expand:'+field,draft.full?'Familiar choices':'Show all choices',-1,'clear wide'))
  }else{
   pop(h.name+' · '+(sample?'Ambush':'Rule '+(j+1)),
    '<div class="sentence">'+face(h.face,44)+'<span>When</span>'+word(0,pre[c])+
    (and?'<span>and</span>'+word(1,pre[and-1]):'')+
    '<span>I use</span>'+word(2,skills[k])+(target.length>1?'<span>on</span>'+word(3,target[t]||target[0]):'')+'</div>'+
-   (!and?btn('phrase:1','+ Add a condition',-1,'wide mini'):'')+
+   (!and&&(draft.full||S.flags.bell)?btn('phrase:1','+ Add a condition',-1,'wide mini'):'')+
    '<p>'+info[k]+(cost(h,k)?' · '+cost(h,k)+' MP':'')+'</p>'+
    (missing(h,k)?'<p class="gold">Auto skips this rule until '+h.name+' knows '+skills[k]+'.</p>':'')+
+   (c===13&&k===1?'<p>Count all hits aimed at me together. Guard stops pounces and halves ordinary hits.</p>':'')+
+   (j===h.rules.length&&k===10?'<p>Above the fallback attack. Earlier rules still take priority.</p>':'')+
    btn('set:'+h.id+':'+j,sample?'Add before attack rules':'Save rule',13,'wide primary'))
  }
  modal.querySelector('.scroll').scrollTop=0
@@ -2065,7 +2321,7 @@ function navLog(p){
  sub('Guard stops pounces, halves ordinary hits and counters pounces with a buckler. Steady bosses resist stun for one turn. A Ranger Link can still stop them.')+
  (p.goal?'<p>'+objectiveNames[p.goal]+' · '+objectiveDetail[p.goal]+'</p>':'')+
  hazardsText(p.hazards))+
- grid(btn('turn:'+p.i+':8','Potion',15,'',!potion(p)&&(!S.potions?'Buy potions in the Captain’s Book under Supplies.':'Potion limit reached. Raise it before departure.'))+btn('home:'+p.i,'Recall',0,'bad'))+title('Recent turns')+logs(p))
+ grid(btn('turn:'+p.i+':8','Potion',15,'',!potion(p)&&(!S.potions?'Tap the gold at the Harbor to buy potions.':'Potion limit reached. Raise it before departure.'))+btn('home:'+p.i,'Recall',0,'bad'))+title('Recent turns')+logs(p))
 }
 function viewPage(){
  const [,key,n]=page.split(':'),i=+(n||0);
@@ -2082,6 +2338,7 @@ function viewPage(){
   case 'mastery':return mastery(get(i),page.split(':')[3]);
   case 'lessons':return lessons(get(i));
   case 'bonds':return hero(get(i));
+  case 'fall':return drill(entry(i),Number(page.split(':')[3]),true);
   case 'drill':return drill(entry(i),Number(page.split(':')[3]));
   case 'guild':return heroes();
   case 'yard':return yard();
@@ -2107,6 +2364,7 @@ function act(cmd){
  case 'supply':case 'bring':case 'amend':case 'pair':case 'again':
   if(p?.done&&p.serial===j)again(p,op,cmd.split(':').slice(4).join(':'));
   return;
+ case 'mail':Roads.deliver(i);break;
  case 'weave':Roads.weave(i);break;
  case 'onward':
   if(onward(p,j)){
@@ -2166,7 +2424,18 @@ function act(cmd){
   if(!p||p.pause!=='camp')break;
   takePath(p,!!j);break;
  case 'ring':ring(p,j);break;
- case 'bossfight':if(p?.pause==='boss'){p.pause='';p.mode=j}break;
+ case 'answer':
+  if(p?.pause!=='crossfire'||![0,1,2].includes(j))return;
+  p.pause='';p.elapsed=0;
+  if(j===2)p.mode=0;
+  else if(j===1){turn(p,1);if(!p.done)p.mode=2}
+  break;
+ case 'bossfight':
+  if(p?.pause==='boss'&&[0,2].includes(j)){
+   p.pause='';p.mode=j;p.elapsed=0;
+   if(effects())Juice.cue('boom',.78,.68)
+  }
+  break;
  case 'teach':
   if(!p||p.pause!=='learn')break;
   if(j){learnPounce(get(0));report('Pip learned Guard','Pounce targets me → Guard.','A:rules:0')}
@@ -2273,7 +2542,7 @@ function act(cmd){
   const rule=lessonDefs[j][2];
   if(h.rules.some(v=>v[0]===rule[0]&&v[1]===rule[1]))break;
   if(h.rules.length>=10){toast('Remove a rule in Rules first.');go('A:rules:'+h.id);return}
-  h.rules.unshift(clones(rule));toast(h.name+' learned '+lessonDefs[j][0]+'!');break
+  undoable([h],h.name+' learned '+lessonDefs[j][0]+'!',()=>h.rules.unshift(clones(rule)));break
  }
  case 'study':{
   const rule=get(0).rules[j];
@@ -2318,6 +2587,9 @@ function act(cmd){
  case 'ambush':
   if(S.flags.scout&&S.built.includes('yard')&&h.rules.length<10)edit(h,h.rules.length,null,true);
   return;
+ case 'advanced':a.fullEditor=!openRules();break;
+ case 'expand':if(draft&&modal.open&&[0,1,2,3].includes(i)){draft.full=!draft.full;sentence(i)}return;
+ case 'opening':if(h&&trainedForDash(h))edit(h,h.rules.length,10);return;
  case 'edit':edit(h,j);return;
  case 'phrase':if(draft&&modal.open)sentence(num==null?-1:i);return;
  case 'part':
@@ -2391,6 +2663,26 @@ function panorama(el,r){
     }
    }
   }
+ }
+ if(r===1){
+  // A switchback, the two lintels, and a scrap of scarlet wool.
+  for(let k=0;k<4;k++){
+   const y=49+k*9,x=37+k*7;
+   rect(x,y,110-2*k,4,near);rect(x,y,110-2*k,2,'#dca066');
+   for(let t=0;t<10;t++)rect((k%2?x:137)+(k%2?1:-1)*t,y+t,9,2,'#dca066')
+  }
+  for(const x of [63,110]){
+   rect(x,29,9,61,'#403a54');rect(x,30,4,60,'#a3634f');
+   for(let y=34;y<85;y+=10)rect(x-2,y,13,3,'#543749');
+   rect(x-3,25,15,6,'#422740');rect(x-2,25,14,2,high)
+  }
+  rect(56,24,69,6,'#4f3040');rect(53,22,75,3,high);rect(66,30,50,3,'#774744');
+  for(let i=0;i<48;i++)rect(67+i,32+6*Math.sin(i/15),1,2,'#342537');
+  for(let i=0;i<17;i++){
+   const x=112-i,y=32+i*.65+Math.cos(i*.55)*2;
+   rect(x,y,3,6,'#a02139');rect(x,y,3,2,'#ff5744')
+  }
+  for(const x of [96,100,104])rect(x,43-(x-96)*.65,1,2,'#fff6c0')
  }
  if(r===2){
   for(let i=0;i<36;i++){

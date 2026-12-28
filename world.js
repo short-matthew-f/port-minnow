@@ -24,7 +24,7 @@ const World=(()=>{
  const dark=()=>hour()>=19||hour()<6;
  const hourName=()=>hour().toString().padStart(2,'0')+':'+(Math.floor(S.clock%15)*4).toString().padStart(2,'0');
  const date=()=>season()+' '+((S.day-1)%5+1)+' · '+hourName()+' · '+S.weather;
- const wait=(t,r)=>'<div class="card"><div class="row">'+face(0,46)+'<div class="grow"><b class="gold">'+t+'</b><div>'+r+'</div></div></div></div>';
+ const wait=(t,r,f=0)=>'<div class="card"><div class="row">'+face(f,46)+'<div class="grow"><b class="gold">'+t+'</b><div>'+r+'</div></div></div></div>';
  const link=(dest,text,icon=-1,cls='')=>b('go:'+dest,text,icon,cls);
  function intro(){
   return '<section class="openingBox"><div class="titleArt"><small>THE TIDE IS LATE</small><h1>Port Minnow</h1></div><div class="speech"><div class="row">'+face(1,48)+'<div><b class="gold">Pip · your first recruit</b><p>“Did you really kill a dragon with that sword?”</p></div></div><div class="row">'+face(0,48)+'<div class="grow"><b class="gold">You · retired hero</b><p>“Three. Take the shield.”</p></div></div><p>The ferry bell is missing. Help Pip search Gull Beach.</p>'+b('start','Head to the shore',7,'primary wide')+'</div></section>'
@@ -37,7 +37,14 @@ const World=(()=>{
   return '<div class="port-head">'+b('go:settings','',14,'clear',false,'Settings')+
    link('almanac','<strong>Port Minnow</strong><small>Day '+S.day+' · '+season()+' · '+S.weather+'</small>',-1,'clear port-time')+
    link('bag','<span class="coin-count">'+shortNumber(S.gold)+'g</span>',19,'clear pocket')+
-   link('build','Improve',12,'clear improve')+'</div>'
+   link('build','Improve',12,'clear improve'+(invitation()==='build'?' invited':''))+'</div>'
+ }
+ function invitation(){
+  if(!has('yard')||S.flags.bell||S.flags.grant||S.flags.returning)return '';
+  if(!S.w.last)return 'W:pier';
+  if(S.fish&&!S.t.round&&!S.lunch)return 'T:shop';
+  if(!S.w.verdict&&!S.w.watch)return 'W:defense';
+  return 'build'
  }
  function town(pick){
   const lotsOpen=!!pick;
@@ -53,13 +60,13 @@ const World=(()=>{
     [31,16,2,'B:guild','Guild hall',has('yard')||S.flags.returning,true,0],
     [79,66,9,'W:pier','Pier',has('yard')||has('pier')||S.flags.returning,has('pier'),3],
     [78,38,8,'T:shop','Market',has('market')||Hearth.openSea()||S.flags.grant||S.w.last,has('market'),6],
-    [84,15,10,'W:defense','Lighthouse',has('tower')||Hearth.openSea()||S.flags.grant,has('tower'),5],
+    [84,15,10,'W:defense','Lighthouse',has('tower')||Hearth.openSea()||S.flags.grant||invitation()==='W:defense'||S.w.watch||S.w.verdict,has('tower'),5],
     [16,62,5,'inn','Inn',Hearth.openSea()||S.fish||S.lunch,true,2],
     [44,77,23,S.flags.race||S.flags.hill?'T:race':'F:home','Garden',S.flags.hill||S.flags.returning||has('track'),has('track')],
     [83,80,1,'B:worlds','Boat',S.flags.bell||S.flags.returning,true,7]];
    for(const [x,y,n,url,name,seen,restored,site] of doors)if(seen){
     const rank=Math.ceil((S.x.lv[site]||0)/3);
-    pins+=pin(x,y,n,'go:'+url,name,(restored?'lit ':'')+(rank?'tier-'+rank:''),rank?'<i class="roof">'+'◆'.repeat(rank)+'</i>':'')
+    pins+=pin(x,y,n,'go:'+url,name,(restored?'lit ':'')+(invitation()===url?' invited ':'')+(rank?'tier-'+rank:''),rank?'<i class="roof">'+'◆'.repeat(rank)+'</i>':'')
    }
    if(has('smith'))pins+='<i class="forge-smoke"></i>';
    if(has('market')&&S.t.till)pins+='<i class="stall-light"></i>';
@@ -76,14 +83,22 @@ const World=(()=>{
  }
  function afford(k){const [, , ,g,w,o]=sites[k];return isFree(k)||S.gold>=g&&S.wood>=w&&S.ore>=o}
  function build(){
-  if(!has('smith')||!has('yard'))return panel('The old forge',Firelight.markup([0,1],'dusk')+
-    wait('The smith','“Help me clear the ashes. I’ll open the practice yard too. You can train here for free.”')+
+  if(!has('smith')||!has('yard'))return panel('The old forge',
+    '<svg class="old-forge" viewBox="0 0 128 52" aria-label="A cold anvil in front of a banked fire" shape-rendering="crispEdges">'+
+    '<path fill="#291e37" d="M0 0h128v52H0z"/><path fill="#503042" d="M9 0h43v7h5v5h4v33H0V12h4V7h5z"/>'+
+    '<path fill="#a14a3d" d="M14 11h31v6h6v22H8V17h6z"/><path fill="#391931" d="M17 13h25v5h6v21H11V18h6z"/>'+
+    '<path fill="#e24630" d="M11 38v-8h6v3h5v-9h4v4h6v6h5v-4h6v5h5v4H11z"/><path fill="#ffa63e" d="M14 39v-3h12v-4h4v4h9v-2h3v5z"/>'+
+    '<path fill="#ffdf7c" d="M20 36h6v2h-6zM33 37h4v2h-4zM24 21h2v2h-2zM38 28h2v2h-2z"/>'+
+    '<path fill="#915246" d="M65 5h63v4H65zM101 8h3v23h-3zM111 8h3v23h-3zM84 8h3v11h-3zM0 43h128v9H0z"/>'+
+    '<path fill="#16192f" d="M47 24h44v6H81v10h5v5H59v-5h5v-6h-6v-3h-6v-3h-5zM97 12h10v6H97zM108 12h9v4h-9z"/>'+
+    '<path fill="#657291" d="M47 24h44v3H47zM63 27h4v6h-4zM66 40h12v2H66z"/><path fill="#ef9566" d="M47 24h20v2H47zM10 43h32v2H10zM20 47h17v1H20zM97 17h9v1h-9z"/></svg>'+
+    wait('The smith','“Help me clear the ashes. I’ll open the practice yard too. You can train here for free.”',14)+
     b('rekindle','Light the forge · Free',6,'wide primary',!S.flags.outing&&'Finish your first outing.'),6);
   const free=!S.flags.grant;
   const forge=free&&S.heroes.slice(0,2).find(h=>!h.away&&!h.retired&&!h.blade);
   const next=normal.filter(k=>!has(k)&&available(k));
   return panel('Improve the harbor','<div class="stock">'+['gold','wood','ore'].map((k,i)=>'<span>'+ico(19-i,20)+num(S[k])+' '+k+'</span>').join('')+'</div>'+
-   (forge?link('A:forge:'+forge.id,'Visit the smith with '+forge.name,6,'wide'):'')+
+   G.savings(true)+(forge?link('A:forge:'+forge.id,'Visit the smith with '+forge.name,6,'wide'):'')+
    (free?wait('A gift from the town','“One free building. Try fishing, selling or guarding the harbor before you choose.”'):'')+
    next.map(k=>{
     const [name,n,p,g,w,o,desc]=sites[k],need=afford(k)?'':shortfall({gold:g,wood:w,ore:o});
@@ -92,7 +107,7 @@ const World=(()=>{
      b('raise:'+k,need||'Build '+name,-1,'grow'+(isFree(k)?' good':''),need)+'</div></div>'
    }).join('')+
    (has('smoker')?smoker():'')+
-   (Hearth.openSea()?'<h3>Districts</h3><div class="grid">'+link('X:town','Upper harbor',0)+link('D:build','East quay',12)+link('G:invest','Guild projects',13)+link('B:work','Assignments',11)+'</div>':'')+
+   (Hearth.openSea()?'<h3>Districts</h3><div class="grid">'+link('X:town','Upper harbor',0)+link('D:build','East quay',12)+(G.rank()>0?link('G:invest','Guild projects',13):'')+link('B:work','Assignments',11)+'</div>':'')+
    (S.flags.grant?'<h3>Your buildings</h3><div class="grid">'+normal.filter(has).map(k=>link(k==='guild'?'B:guild':sites[k][2],sites[k][0],sites[k][1])).join('')+'</div>':''),12)
  }
  function smoker(){
@@ -150,10 +165,15 @@ const World=(()=>{
   if(S.flags.firstPair&&!has('smith'))return say('Light the forge','The smith can open the practice yard too.','go:build','Meet',6);
   if(!has('smith'))return say('Restore the smithy','Free. New blades and shields for the road.','go:build','Build',12);
   if(!has('yard'))return say('Open the practice yard','Free. Teach Nell to guard on her own.','go:build','Build',12,undefined,'Open the yard');
+  if(invitation()==='W:pier')return say('Borrow a rod','Catch fish for packed lunches while your crew walks.','go:W:pier','Cast',9);
+  if(invitation()==='T:shop')return say('Meet Mina','Try selling your catch or pack a lunch at the inn.','go:T:shop','Visit',8);
+  if(invitation()==='W:defense')return say('First watch','Try the lighthouse before you choose a free building.','go:W:defense','Visit',10);
   if(!S.flags.grant&&!S.flags.bell)return say('A gift from the town','Your first pier, market or watchtower is free.','go:build','Choose',12,undefined,'Pick a free building');
   const fix=A.followup();
   if(fix?.to)return say(fix.title,fix.text,fix.to,fix.verb,fix.icon,fix.route,fix.story);
   if(!S.flags.bell)return march(0,'Gull Beach','Beat the slime king and bring back the ferry bell.');
+  const pass=S.a.list.find(p=>p&&!p.done&&p.r===1&&!p.voyage&&!p.mission&&!(p.chart>=0));
+  if(!S.flags.hill&&pass)return say(A.crews[pass.i]+' · Old Pass',A.attention(pass.i)?.text||'Wave '+pass.w+' of 10 on the way to Hillpost.','party:'+pass.i,'Watch',2,1);
   if(!S.flags.hill)return say('Reach Hillpost','Open any one of four crossings.','go:cross','Choose',1);
   if(!S.flags.letter)return say('A letter at Hillpost','It got there before you did.','go:hill','Read',11);
   for(let r=2;r<=4;r++)if(!A.cleared(r))return march(r,A.routes[r],['A ranger heard the brass echo in the hedge.','Follow the bell rope into the flooded keep.','Answer the bell above the clouds.'][r-2]);
@@ -275,14 +295,21 @@ const World=(()=>{
    return '<div class="card row">'+ico(icon,34)+'<div class="grow"><b>'+name+'</b><div class="muted">'+detail+'</div>'+
     (hint?'<small class="gold">'+hint+'</small>':'')+'</div>'+b('go:'+dest,label,-1,'',!S.flags.bell&&'Recover the ferry bell on Gull Beach first.')+'</div>'
   });
-  return panel('Four ways across',wait(S.flags.hill?'Roads to Hillpost':'The bridge washed out',S.flags.hill?'One crossing was enough. Other routes still have rewards.':S.flags.bell?'Choose any one route to Hillpost. To ride the ferry, mark a safe channel through the rocks.':'Find the stolen bell on Gull Beach to launch the ferry.')+
+  const nell=G.heroes(1);
+  const plea=nell&&!nell.retired&&S.flags.bell&&!G.tale(nell).met;
+  return panel('Four ways across',(plea?wait('Nell','“'+G.tale(nell).line+'”',nell.face):'')+wait(S.flags.hill?'Roads to Hillpost':'The bridge washed out',S.flags.hill?'One crossing was enough. Other routes still have rewards.':S.flags.bell?'Choose any one route. You can return for the others.':'Find the stolen bell on Gull Beach to launch the ferry.')+
   (S.flags.hill?link('hill','Visit Hillpost',0,'wide good'):!S.flags.bell?link('A:route:0','Gull Beach',2,'primary wide'):'')+rows.join(''),1)
  }
  function hill(){
   if(!S.flags.hill)return crossing();
   const lines={pass:'Our post has been arriving early ever since that ram left the pass.',trade:'You came with the first cart! We saved you a basket of peaches.',fishing:'We watched your channel lights all night. What glows under that water?',defense:'We heard the tide gate all the way up here. Thank you, captain.'};
   return panel('Hillpost',Villages.body(1,'<div class="card"><div class="row">'+face(12,52)+'<div class="grow"><b class="gold">Postmistress Mallow</b><p>'+lines[S.flags.arrival]+'</p></div></div><p>“A letter for you. It got here yesterday.” A mailbag shifts under the desk.</p>'+b('post',S.flags.race?'Visit the league':'How did it beat me here?',11,'wide primary')+'</div>')+
-   link('cross','Crossings',1,'wide'),0)
+   (S.flags.letter?woodLetter():'')+link('cross','Crossings',1,'wide'),0)
+ }
+ function woodLetter(){
+  const h=G.heroes(2);
+  if(!h||h.retired||G.tale(h).met)return '';
+  return wait(h.name,'“'+G.tale(h).line+'”',h.face)+link('A:route:2','Travel to Briar Wood',1,'wide')
  }
  function almanac(){
   return panel('Almanac','<h3>Day '+S.day+' · '+date()+'</h3><p class="muted">A day takes six minutes here. Seasons turn every five days. The town clock waits while you are away. Scheduled work can still finish.</p>'+HarborLife.news()+
@@ -300,7 +327,7 @@ const World=(()=>{
   if((page==='hill'||page.startsWith('village:'))&&(vTimer+=dt)>.6){
    vTimer=0;if(!modal.open&&lastVillage!==villageStamp())render()
   }
-  const old=hour(),sky=S.weather;S.clock+=dt;
+  const old=hour(),sky=S.weather,high=G.high();S.clock+=dt;
   if(S.clock>=360){
    S.day++;S.clock-=360;
    if(S.day%3===0){S.festival++;report('Parade invitation','Light the promenade whenever you like.','almanac')}
@@ -310,7 +337,8 @@ const World=(()=>{
    S.weathers.push(S.weather);report(S.weather+' logged','Return to this weather at the pier.','W:pier')
   }
   if(old!==hour()||sky!==S.weather){
-   if(page==='town'||page==='almanac'||(page==='G:bells'||page==='G:orders')&&G.state().ring.includes('ferry')&&!modal.open)render()
+   const forecast=page==='G:bells'||page==='G:orders'||page.startsWith('A:plan:')&&high!==G.high();
+   if(page==='town'||page==='almanac'||forecast&&G.state().ring.includes('ferry')&&!modal.open)render()
   }
  }
  function view(){
@@ -351,8 +379,8 @@ const World=(()=>{
   if(a==='rekindle'&&S.flags.outing){
    if(!has('smith'))place('smith',1);
    if(!has('yard'))place('yard',2);
-   go('build');
-   toast('Smithy and practice yard open · Your first building is free.');return
+   go('town');
+   toast(invitation()==='W:pier'?'Forge lit · Borrow a rod at the glowing pier.':'Smithy and practice yard open.');return
   }
   if(a==='raise'&&usual[k]!=null&&!has(k)){
    const i=S.plots[usual[k]]?lots.findIndex((p,i)=>!S.plots[i]):usual[k];
@@ -404,5 +432,5 @@ const World=(()=>{
   return {build:normal.filter(k=>!has(k)&&available(k)&&afford(k)).map(k=>'$'+k),inn:!S.lunch&&S.fish>=rate?['cook']:[],
    map:[S.flags.bell&&!S.flags.hill?'cross':'',S.flags.hill&&!S.flags.letter?'mail':''].filter(Boolean),almanac:S.festival>0?['fest'+S.festival]:[]}
  }
- return {view,mounted,act,tick,nextGoal,milestones,ready}
+ return {woodLetter,view,mounted,act,tick,nextGoal,milestones,ready}
 })();

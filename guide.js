@@ -59,7 +59,7 @@ const Guide=(()=>{
    if(id==='all'){
     for(const o of news()){delete o.pin;delete o.seen}
     S.unread=0;
-    closePop();toast('News saved in the Captain’s Book under Log.');return true
+    closePop();toast('News saved in the guild hall log.');return true
    }
    const item=S.log.find(o=>o.id===+id);
    if(item){acknowledge(item);go(item.link||'reports')}
@@ -90,7 +90,7 @@ const Guide=(()=>{
   }
   if(/^A:fight:[01]$/.test(page)&&!inGuide){
    const p=S.a.list[+page.at(-1)];
-   if(p?.done&&p.unread&&/^(B:harbor|A:|X:send:|K:(?:wear|fitone|crew):|G:sail:|go:(A:|H:|K:|G:port:|build$|cross$|hill$))/.test(cmd))p.unread=false
+   if(p?.done&&p.unread&&/^(B:harbor|A:|X:send:|K:(?:wear|fitone|crew):|G:(?:sail|resolve):|go:(A:|H:|K:|T:race|W:pier|G:|build$|cross$|hill$))/.test(cmd))p.unread=false
   }
   return false
  }

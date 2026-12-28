@@ -105,6 +105,7 @@ const Places=(()=>{
 
  // Local controls only. The world chart and captain’s book are destinations.
  function strip(){
+  if(Hearth.invitation())return '';
   const h=heroAt(),at=find();
   if(h)return '<nav class="rooms">'+heroRooms.map(([p,t])=>{
    const active=within(page,'A:rules')?'A:rules':within(page,'C:gear')||within(page,'K:hero')?'K:hero':'A:hero';

@@ -229,6 +229,20 @@ for(const choice of [1,2]){
  assert.ok(!fort.stun,'A crumbled wall cannot keep stunning the boss')
 }
 
+// An under-levelled crew must get a new plan when the same outing fails twice.
+{
+ const partyAtTable=party(118,-1),charts=state();
+ charts.won.fill(1,0,20);charts.ends.fill(1);charts.medals.fill(1);
+ partyAtTable.lunch=0;partyAtTable.potions=3;
+ const first=fight(120);
+ assert.equal(first.mission.name,'The Long Table');
+ assert.ok(first.failure);
+ const second=fight(120),alternate=A.recovery(second);
+ assert.ok(second.failure);
+ assert.match(alternate.title,/^Train at /);
+ assert.equal(alternate.to,H.training(second).to);
+ tap(alternate.to);assert.notEqual(partyAtTable.a.plans[0].horizon,120)
+}
 // Typical post-Starfall Auto rules and a few mixed finds. This run uses no
 // Link rule, ascensions, advanced classes, temporary levels or maxed village.
 // Restock food between trips and solve the lost letters with hints.

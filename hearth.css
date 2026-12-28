@@ -249,3 +249,53 @@ button:not(.clear,.primary,.good,.bad,.on,.a-mob,.a-foe,.kitTile,.next,.pin,.ent
 .sentence .word{background:#3d3551;color:var(--sun);border-color:#b78352}
 .deal-risk{color:var(--sun);font-size:13px;margin:5px 0}
 button[aria-disabled=true]{opacity:.73}
+
+/* The same stage as the fight. Leave the command pair above the safe area. */
+.arrival{isolation:isolate}
+.arrival .a-scene{height:clamp(132px,28cqh,245px);border-radius:12px 12px 0 0}
+.arrival .a-mob{pointer-events:none}
+.enemy-call{border-radius:0 0 12px 12px;background:#35283e;padding:10px 14px;margin-bottom:5px;box-shadow:inset 0 -3px #603954}
+.enemy-call b,.charter b,.home-letter b,.scout-offer>b{color:var(--sun)}
+.enemy-call p,.muster p,.home-letter p{margin:4px 0;line-height:1.35}
+.muster{display:flex;align-items:center;gap:10px;border-bottom:1px solid #344663;padding:8px 3px;font-size:14px}
+.muster .meter{margin-top:5px}
+.muster .a-warning{color:#ffad92}
+.charter,.home-letter,.scout-offer{padding:12px;border-radius:10px;line-height:1.38;margin:10px 0}
+.charter{border:1px solid #bd844a;background:#382938;color:#ffedc2}
+.home-letter{background:#183446;box-shadow:inset 3px 0 var(--mint)}
+.scout-offer{background:#222b49;border:1px solid #4e6084}
+.thread-note{display:block;margin:8px 0;color:#f7d9ab;font-size:13px}
+.a-console .a-foe .a-next.a-safe{background:#15444b;color:#a7ffe5}
+.ram-gate{position:absolute;inset:0;pointer-events:none;text-align:center;padding:7px}
+.ram-gate span{display:inline-block;border-radius:6px;padding:4px 9px;font-weight:700;font-size:13px;color:#ffeabb;background:#201e36e8}
+.ram-gate.turned span{background:#155546;color:#dcffb9}
+.ram-gate.turned~.a-bad{right:12%}
+#harbor .pin.invited:before,#harbor .improve.invited{box-shadow:inset 0 -3px #e4b774,0 0 0 3px #fff7be,0 0 14px 5px #ffc034}
+#harbor .improve.invited{background:#733a32}
+#harbor .pin.invited:after{content:'';position:absolute;bottom:calc(100% + 4px);left:calc(50% - 9px);border:9px solid transparent;border-top:12px solid #fff691;filter:drop-shadow(0 2px #5b3522)}
+.old-forge,.post-snail,.first-watch{display:block;width:100%;max-height:32cqh;border-radius:10px;background:#291e37}
+.post-snail{background:linear-gradient(#517596 0%,#fbd295 78%,#93ad58 78%,#326142)}
+.first-watch{height:clamp(96px,25cqh,180px);display:grid;place-items:center;margin-bottom:12px;background:radial-gradient(circle at 50% 45%,#ffe290 1%,transparent 31%),linear-gradient(#1e254e,#be6068 70%,#292146 70% 75%,#1a6178 75% 81%,#26335c 81%)}
+#app #tabs .chime small,#app #tabs .port-tab small,#harbor .pin span,#harbor .improve,#harbor .port-time small,.camp .take{font-size:12px}
+#harbor .pin span{font-size:13px}
+@container(max-width:360px){
+ #harbor .pin span{font-size:12px}
+ #app #tabs .port-tab{padding-inline:4px}
+ #app #tabs .port-tab .pic{display:none}
+ .muster{gap:7px;font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #app:not(.j-reduced) .arrival .a-bad{animation:stride-in .46s steps(7,end)}
+ #app:not(.j-reduced) .homecoming .fireside{animation:rise-light .55s ease-out}
+ #app:not(.j-reduced) #harbor .pin.invited:after{animation:beckon .75s steps(4,end) infinite alternate}
+}
+@keyframes stride-in{0%{translate:90% -16%}70%{translate:-7% 4%}100%{translate:0 0}}
+@keyframes rise-light{from{filter:brightness(1.5) sepia(.45)}}
+@keyframes beckon{to{translate:0 6px}}
+
+.project-goal{margin:10px 0;padding:10px;text-align:left}
+.project-goal small{margin-top:5px;line-height:1.3}
+.arrival .a-elite{margin-right:6%}
+.arrival .a-mob{padding:0;border:0;background:none;box-shadow:none}
+
+.camp-note{padding:10px 12px;border-left:3px solid var(--sun);background:#172443;border-radius:5px}
