@@ -1,0 +1,47 @@
+/* The night post and the Ancient Well */
+.hz-art { display:block; width:100%; pointer-events:none }
+.hz-scene { border:2px solid #091e39; border-radius:5px; margin:0 0 8px }
+@media (prefers-reduced-motion:no-preference) {
+ .hz-bob { animation:hz-rock 2s steps(2,jump-none) infinite alternate }
+ .hz-stars { animation:hz-flicker 3.6s steps(3,end) infinite alternate }
+}
+@keyframes hz-rock { to { transform:translateY(1px) } }
+@keyframes hz-flicker { to { opacity:.44 } }
+.hz-list { display:grid; gap:6px; margin:0 0 9px }
+.hz-kicker { display:block; font-weight:850; letter-spacing:.06em; color:var(--sun); text-transform:uppercase; margin-bottom:5px }
+button.hz-row { justify-content:space-between; text-align:left; padding:8px 11px; gap:8px; line-height:1.2; min-height:54px }
+.hz-row small { display:block; margin-top:3px; font-weight:650; color:#c2dff1 }
+.hz-row.primary small { color:#573719 }
+.hz-receipt { margin-bottom:12px }
+.hz-trial { width:100%; max-width:395px; margin:auto }
+.hz-trial p { font-size:13px }
+.hz-help { color:var(--sun); text-align:center; min-height:2.56em; font-weight:650 }
+.hz-grid { display:grid; grid-template-columns:repeat(var(--hz-n),minmax(0,1fr)); gap:3px; width:clamp(calc(var(--hz-n) * 47px), min(42cqh,100%), calc(var(--hz-n) * 65px)); margin:10px auto;
+ padding:3px; border-radius:6px; background:#07192e }
+button.hz-tile { display:grid; padding:0; aspect-ratio:1; place-items:center; width:100%; min-width:0; border-radius:3px; color:var(--mint); font:800 19px Body,system-ui,sans-serif; background:#254562; box-shadow:inset 0 1px #457296,inset 0 -2px #19324d }
+.hz-tile .hz-art { position:absolute; inset:7%; width:86%; height:86% }
+.hz-tile .hz-art:empty { display:none }
+.hz-cost { position:absolute; right:0; bottom:0; background:#0d2d44; color:white; font-size:12px; min-width:15px; text-align:center; border-radius:3px }
+button.hz-at { background:#457894 }
+button.hz-threat { background:#462d42 }
+button.hz-lit { background:#19534f }
+button.hz-near { background:#28728b; box-shadow:inset 0 0 0 2px #93e4d4 }
+button.hz-aim { outline:3px solid var(--sun); outline-offset:-3px; background:#756137 }
+.hz-turns { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) 1.3fr; gap:5px }
+@media (max-height:720px) {
+ .hz-grid { margin:5px auto }
+ .hz-trial p { font-size:12px; margin:4px 0 }
+}
+.hz-turns button { padding:3px; font-size:13px; line-height:1.12 }
+.hz-short { display:none }
+@media (max-height:650px) {
+ .scroll:has(>.hz-trial) { padding:5px 8px }
+ .hz-grid { gap:2px; padding:2px; margin:2px auto; width:clamp(calc(var(--hz-n) * 46px + 2px),39cqh,100%) }
+ .hz-full { display:none }
+ .hz-short { display:block }
+ .hz-trial p { margin:2px 0 }
+ .hz-help { min-height:0 }
+ .hz-turns { grid-template-columns:.85fr .85fr 1fr 1fr 1.2fr; gap:3px }
+ .hz-turns button { font-size:12px; padding:1px }
+}
+.hz-art.hz-stamp { width:clamp(29px,10vw,44px); flex:none }

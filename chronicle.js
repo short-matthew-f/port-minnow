@@ -247,7 +247,7 @@ const Chronicle=(()=>{
    talk(10,'A new apprentice','Did you really kill a dragon with that sword?')+
    talk(1,'Pip','No. Here. Take the shield.')+
    '<p class="gold">Outside, six distant lamps answer the lighthouse.</p>'+
-   grid(link('sea','Set sail',1,'primary')+link('crew','Legacy',13)),4)
+   b('go:H:home','Act II · The Thousand Isles',1,'wide primary')+grid(link('sea','Partner ports',1)+link('crew','Legacy',13)),4)
  }
  function act(cmd){
   const [,k,a,d,e,f]=cmd.split(':'),i=+a,j=+d;
