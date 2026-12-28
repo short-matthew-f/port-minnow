@@ -356,6 +356,7 @@ function attention(i){
   const lost=['Party fell','An ally fell'].includes(p.done);
   return {title:p.nell?'Nell joined · '+p.done:crew+' · '+p.done,text:route+' · Wave '+p.w+' · '+(lost&&p.failure?p.failure:'+'+p.gold+' gold'),to,verb:'Report',icon:11,brief:p.nell?p.done+' · Nell joined':lost?crew+' fell · Report':crew+' · '+p.done,priority:2}
  }
+ if(p.pause==='night')return {title:'Ring a bell at Starfall',text:'Nightfall · Choose how the crew answers.',to,verb:'Choose',icon:10,brief:'Nightfall · Ring a bell',priority:0};
  if(p.pause==='learn')return {title:'Teach Pip to guard',text:'This blocks pounces from every enemy.',to,verb:'Teach',icon:13,brief:'Pip · Learn Guard',priority:0};
  if(p.pause)return {title:crew+' · '+(p.pause==='camp'?'Choose a path':'Meet '+captain(p)),text:route+' · Wave '+p.w,to,verb:'Decide',icon:2,brief:crew+(p.pause==='camp'?' · Camp choice':' · Boss waiting'),priority:0};
  if(p.mode!==2){
@@ -440,6 +441,7 @@ function intent(p){
   if(p.r===3&&p.path==='cliff')for(const u of team)restore(u,2);
   if(p.r===4&&p.path==='sand'&&p.round===3)for(const f of p.foes)f.stun=true
  }
+ if(!practice&&p.r===4&&p.w===10&&bellFork(p))nightfall(p);
  roads()?.round(p)
 }
 function first(h){const max=hp(h);return {id:h.id,max,hp:max,bonusHP:exact(max-max/bonus('hp')),mp:mp(h),mana:mp(h),lv:h.lv}}
@@ -464,6 +466,9 @@ function launch(i,initial=false){
  const p=S.a.list[i]={serial:S.a.serial,i,r,chart,rank,road:rid,grade,escort,w:plan.checkpoint&&stats.camp?6:1,depth:!map&&r===5&&!voyage?stats.win:0,voyage:voyage?clones(voyage):null,
   bells:initial?[]:guildApi()?.tide?.()||[],hazards:initial?[]:hazardsFor(r,voyage,map?plan:null),
   foes:[],link:0,gains:[],saves:{},goal:plan.goal||0,skipped:!!(plan.checkpoint&&stats.camp),units:team.map(first),mode:initial?0:plan.mode,log:[],gold:0,shells:0,pots:0,hits:0,damage:0,pounces:0,lost:0,blocks:0,saved:0,xp:0,turns:0,elapsed:0,pauses:0};
+ if(r===4&&!map&&!road(p)&&plan.encore){
+  p.encore=true;plan.encore=false
+ }
  roads()?.embark(p,plan);
  p.link=flag(p,5)*20;
  p.units.forEach(u=>provision(u,p));
@@ -815,7 +820,7 @@ function teamMove(p,u,h,x){
   if(g.job==='Cook'){a.poison=0;a.buff=2;a.boost=6}
  }
  discover(p,5);
- return ' + '+g.name+' −'+n+' · '+talent(g)
+ return ' + '+g.name+' −'+display(n)+' · '+talent(g)
 }
 function turn(p,k,t=0,auto=false,recipient=null){
  if(!p||p.done||p.pause)return;
@@ -1168,6 +1173,8 @@ function planView(i){
  (plan.goal?'<p class="gold">'+objectiveNames[plan.goal]+' · +'+prizeFor(map?biome(plan):r,plan.goal)+' G</p>':'')+
  (S.lunch&&team.length?'<p>'+sub('Packs '+plural(Math.min(team.length,S.lunch),'lunch')+' · +6 HP each')+'</p>':'')+
  (team.some(h=>h.away)?sub(team.filter(h=>h.away).map(h=>h.name).join(' and ')+' must return first.'):''))+(map?Atlas.orders(i,plan):'')+
+ (r===4&&!map&&!road(plan)&&S.roads&&(rec.win||S.roads.prior[2])?card(btn('encore:'+i,'Nightfall · '+(plan.encore?'On':'Off'),10,'wide '+(plan.encore?'on':''))+
+  sub('One trip only. At half health the dragon grows stronger. Pause to answer with a bell.')):'')+
  (roads()?.banner(plan)||'')+(road(plan)?Roads.briefing(plan):'')+
  card(row('<b class="grow">Orders</b>'+pick('mode',plan.mode,modes))+supplies+
  '<p>'+row('Camp '+pick('campOrder',plan.campOrder,['Ask me','Short path · '+shortPath,'Long path · '+longPath]))+'</p>'+
@@ -1386,6 +1393,7 @@ function bellFork(p){
  ][p.r-2]
 }
 function bossTip(p,h,u){
+ if(p.night)return 'Nightfall · +10 enemy damage. '+skyBells[p.night-1]+' bell rang.';
  if(charted(p)||p.r!==0)return adviceBoss(p);
  const f=live(p)[0];
  if(f?.stun)return 'Stunned · Attack to save MP.';
@@ -1395,12 +1403,50 @@ function bossTip(p,h,u){
  if(!reason(h,u,3,p)&&standing(p).some(v=>v.hp<v.max*.45))return 'Cure can heal a wounded ally.';
  return 'Attack now. Guard incoming pounces.'
 }
+// The first Sky Dragon fight comes back to what the crew brought home.
+// Pause between rounds, before any new ally command or practice snapshot.
+const skyBells=['Ferry','Hedge','Drowned'];
+function nightfall(p){
+ const f=p.foes[0];
+ if(!p.night&&f.hp>0&&f.hp*2<=f.max&&(p.encore||!S.a.stats[4].win&&!S.roads.prior[2])){
+  p.pause='night';p.elapsed=0;
+  journal('Nightfall','The Sky Dragon calls. Choose a bell to answer.','A:fight:'+p.i)
+ }
+ if(p.hush){f.stun=true;p.hush--}
+}
+function ring(p,j){
+ if(p?.pause!=='night'||!skyBells[j])return;
+ const f=p.foes[0];
+ p.night=j+1;p.pause='';p.elapsed=0;f.dmg+=10;
+ if(j===0){f.stun=true;p.hush=1}
+ if(j===1)hurt(f,Math.ceil(f.max*.15));
+ if(j===2)for(const v of p.units){
+  v.hp=Math.min(v.max,exact(v.hp+30));restore(v,6)
+ }
+ p.a=p.units.findIndex(u=>u.hp>0);
+ const line=skyBells[j]+' bell · '+['The dragon misses two rounds.','The thorns tear through its wings.','The crew rises to the chorus.'][j];
+ p.gains.push(line);add(p,line);sound('win');
+ if(!f.hp)clearWave(p)
+}
+function summit(p){
+ const f=p.foes[0];
+ const choice=(j,effect)=>btn('ring:'+p.i+':'+j,'<span><b>'+skyBells[j]+' bell</b><br>'+sub(effect)+'</span>',10,'wide');
+ return panel('Starfall Peak · Nightfall',
+  '<div class="r-band">'+Roads.art(8)+'<div><small>THE LAST BELL</small><strong>Nightfall</strong></div></div>'+
+  card(row('<b class="grow">Sky Dragon</b>'+display(f.hp)+' / '+display(f.max)+' HP')+bar(f.hp,f.max,'#fe927a')+
+   '<p>The dragon folds its wings over the stars. Three bells ring inside the old shield.</p>'+
+   row(p.units.map(v=>'<div class="grow">'+face(get(v.id).face,28)+' '+get(v.id).name+'<br>'+sub(display(v.hp)+' / '+display(v.max)+' HP')+'<br>'+sub(v.mp+' / '+v.mana+' MP')+'</div>').join('')))+
+  '<p>Each hit now deals 10 more damage. Ring one bell to answer.</p>'+
+  stack(choice(0,'Stop its next two turns.')+choice(1,'Deal '+Math.ceil(f.max*.15)+' damage now.')+choice(2,'Revive anyone down. All gain 30 HP and 6 MP.'))+
+  '<p>'+sub(p.mode===2?'Your crew will resume on Auto.':'You keep command after the bell.')+'</p>',10)
+}
 function fight(i){
  const p=S.a.list[i];
  if(!p)return planView(i);
  if(p.done)return result(p);
  const fork=bellFork(p);
  const u=active(p),h=get(u.id),rescue=!charted(p)&&p.r===0&&!get(2);
+ if(p.pause==='night')return summit(p);
  if(p.pause==='camp')return panel(isles(p)+' · Camp',card(title('The trail divides')+
   '<p>HP and MP restored for everyone. You can start future trips here.</p>'+
   (p.skipped?'<p class="gold">Checkpoint · The first five waves are already behind you.</p>':'')+
@@ -1588,7 +1634,8 @@ function act(cmd){
  case 'path':
   if(!p||p.pause!=='camp')break;
   takePath(p,!!j);break;
- case 'bossfight':p.pause='';p.mode=j;break;
+ case 'ring':ring(p,j);break;
+ case 'bossfight':if(p?.pause==='boss'){p.pause='';p.mode=j}break;
  case 'teach':
   if(!p||p.pause!=='learn')break;
   if(j){learnPounce(get(0));report('Pip learned Guard','Pounce targets me → Guard.','A:rules:0')}
@@ -1623,6 +1670,7 @@ function act(cmd){
   undoable([pick.h],pick.h.name+' learned '+pick.move,()=>pick.h.rules=pick.rules);
   break
  }
+ case 'encore':if(plan&&plan.route===4&&!road(plan)&&!status(i).busy)plan.encore=!plan.encore;break;
  case 'limit':if(plan&&!status(i).busy&&Number.isInteger(j)&&j>=0&&j<=3&&plan.goal!==1)plan.potions=j;break;
  case 'camp':plan.checkpoint=!plan.checkpoint;if(plan.checkpoint)plan.escort=false;break;
  case 'retryCamp':{
@@ -1632,7 +1680,7 @@ function act(cmd){
    if(!G.open(former.voyage.id))return;
    S.g.picks[i]=former.voyage.id
   }else guildApi()?.cancel?.(i);
-  Object.assign(plan,{road:former.road??-1,grade:former.grade||0,route:charted(former)?0:former.r,chart:former.chart??-1,rank:former.rank??0,escort:false,checkpoint:true,goal:former.goal===5?0:former.goal||0});
+  Object.assign(plan,{road:former.road??-1,grade:former.grade||0,route:charted(former)?0:former.r,chart:former.chart??-1,rank:former.rank??0,escort:false,checkpoint:true,encore:!!former.encore,goal:former.goal===5?0:former.goal||0});
   go('A:plan:'+i);return
  }
  case 'route':

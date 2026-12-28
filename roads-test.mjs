@@ -17,6 +17,11 @@ const plan=S.a.plans[0],crew=()=>S.a.list[0];
 function finish(){
  const p=crew();
  for(let j=0;j<360&&!p.done;j++){
+  if(p.pause==='night'){
+   assert.match(show('A:fight:0'),/Drowned bell/);
+   assert.equal(restore(S).a.list[0].pause,'night');
+   tap('A:ring:0:2');assert.equal(p.night,3)
+  }
   if(p.pause==='boss')tap('A:bossfight:0:2');
   if(p.pause==='camp')tap('A:path:0:1');
   A.tick(1.6)
@@ -95,8 +100,10 @@ for(let r=2;r<=4;r++){
   }
  }
  assert.equal(R.next(r),-1);
- clear(r,-1);assert.equal(S.a.stats[r].win,1)
+ const final=clear(r,-1);assert.equal(S.a.stats[r].win,1);if(r===4)assert.equal(final.night,3)
 }
+tap('A:route:0:4');assert.match(show('A:plan:0'),/Nightfall · Off/);
+tap('A:encore:0');assert.match(show('A:plan:0'),/Nightfall · On/);tap('A:encore:0');
 const coins=S.gold,stock=S.potions;tap('buy:potions:10');
 assert.equal(S.gold,coins-80);assert.equal(S.potions,stock+10);
 assert.ok(extras.some(v=>v>0)&&extras.some(v=>v<2));

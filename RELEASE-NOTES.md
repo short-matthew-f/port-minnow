@@ -6,6 +6,8 @@
 
 **Beyond Hillpost.** Nine illustrated chapters add 36 expeditions, 18 optional favors, 9 banners, 6 smithy designs and 72 higher-rank rematches. Returning guilds keep routes they have already attempted and can revisit them from the map. Chapter records, bell bosses, island voyages and atlas seals stay separate.
 
+**Nightfall.** The Sky Dragon grows stronger at half health. Answer with a bell to stop two turns, strike its wings or revive your party. This is a one-trip option for returning guilds.
+
 **Checks.** Run `node test.mjs` for the full suite. The campaign test plays from the shield lesson through Starfall on earned supplies and checks both rematch tiers in Cider Vale. Build with `node pack.mjs --pages` for the web app or `node pack.mjs` for a single offline file.
 
 ## Earlier · Quest & updates

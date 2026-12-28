@@ -33,6 +33,8 @@ Go to **Map → Briar Wood → Cider Vale** after the crossing. For an older gui
 - **Learn from a loss.** Your report shows the final hit, remaining enemy health, supplies and rewards. If a tested rule saves someone on the last round, you can teach it and undo it. Retry from camp starts at wave 6 with everyone restored where that checkpoint is available. A full attempt earns more XP and loot.
 - **Try a matching set.** On a report or item page choose Compare & equip. Preview the full stat change including lost bonuses. Matching equipment, locked pieces and designated heirlooms stay on the hero. Replaced pieces go back to the Bag.
 
+**Nightfall** interrupts your first Sky Dragon fight when the dragon reaches half health. Choose one of three bells. Crews that reached Starfall before this update can turn Nightfall on for a single outing in the Starfall Peak party plan.
+
 ## The school atlas
 
 [Play](https://short-matthew-f.github.io/port-minnow/) · [Release notes, playtest results and limits](RELEASE-NOTES.md)
