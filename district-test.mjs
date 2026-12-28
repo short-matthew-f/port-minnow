@@ -28,7 +28,7 @@ const test=Function(`
    assert.equal(District.bonus('xp'),1);assert.ok(S.heroes[1].lv>1);
    G.offline(1000);assert.equal(d.graduates[1],1);
    for(const h of S.heroes)h.lv=150;
-   S.a.stats[0].win=1;plan.mode=2;plan.campOrder=2;
+   S.a.stats[0].win=1;plan.mode=2;plan.campOrder=2;play('A:limit:0:0');assert.equal(plan.potions,0);
    play('A:launch:0');G.offline(28800);assert.equal(S.a.list[0].done,'Victory');
    const serial=S.a.serial;S.lunch=99;
    play('D:dispatch:0:0');

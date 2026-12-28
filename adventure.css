@@ -81,3 +81,11 @@ button.a-seat{flex-direction:column;gap:2px;min-width:0;min-height:86px;padding:
 .a-seat small{color:#cfe2f2;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .a-plus{font:400 30px/38px Body}
 .a-moves:has(button:nth-child(5)) button{font-size:clamp(10px,3.1cqw,14px);padding-inline:0}
+.a-budget{margin:.65rem 0;display:grid;gap:.45rem}
+.a-budget .row{gap:5px}
+.a-budget .row button{padding-inline:3px;min-height:38px}
+.a-bellPrize{background:linear-gradient(130deg,#2d465a,#103844);border:1px solid #e5b65b}
+.a-bellPrize>button{margin-top:10px}
+.a-wear{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:5px;margin-top:6px}
+.j-reveal .a-wear button{padding:6px 3px;min-height:51px;text-align:center;font-size:13px;color:#fff;border-color:#417675;background:#184d52}
+.j-reveal .a-wear small{font-size:12px;line-height:1.25}

@@ -4,7 +4,7 @@ const Villages=(()=>{
  const quests=[
   [],
   ['Postmistress Mallow',12,'Stamp collection','Complete a brass delivery with two escorts.','bracket','Our mailbags keep wandering off. Would you look after this one?','jobs','8 packed lunches','lunch',8],
-  ['Moss, miller',3,'The missing flour','Clear Briar Wood.','clear','The drake nested in the wheel. Now the mill runs again, every loaf has a little too much spring.','route','30 timber','wood',30],
+  ['Moss, miller',3,'The missing flour','Clear Briar Wood.','clear','The drake nested in the wheel. Now the mill runs again, every loaf has a little too much spring.','route','30 wood','wood',30],
   ['Linn, lamp doctor',11,'A jar of daylight','Record 6 species in the aquarium.','fish','A sparkfin, a mirror and a little glass. Our children can read again after dark.','pier','12 potions','potions',12],
   ['Old Wick',7,'A familiar blade','Defeat the dragon on Starfall Peak.','clear','He recognized the old sword on your wall. You left it behind, and taught someone else to hold a shield. That’s how I knew you’d win.','route','100 gold','gold',100],
   ['Kit, the floating smith',14,'Salt in the fur','Clear the Endless Reef three times.','reef','Three new reefs on my map. Somewhere out there, there’s a fish with my name on it.','route','50 ore','ore',50]

@@ -192,8 +192,8 @@ const World=(()=>{
   el.textContent='Screen · '+mode+' · window '+innerWidth+'×'+innerHeight+' · display '+screen.width+'×'+screen.height+' @'+devicePixelRatio+' · game '+px(box.width)+'×'+px(box.height)+' at '+px(box.top)+' · insets '+['Top','Right','Bottom','Left'].map(k=>px(pad['padding'+k])).join('/')
  }
  function bag(){
-  const goods=[['gold','Gold',19,'T:shop'],['wood','Timber',18,'T:jobs'],['ore','Ore',17,'A:route:0'],['fish','Fish',9,'T:shop'],['rare','Rarities',23,'T:shop'],['lunch','Lunches',24,'inn'],['shells','Shells',3,'T:jobs'],['potions','Potions',15,'inn']];
-  return panel('Guild stores','<div class="grid">'+goods.map(([k,t,n,p])=>link(p,'<span class="grow">'+t+'<br>'+num(S[k])+'</span>',n)).join('')+'</div><h3>Dock supplies</h3><div class="stack">'+[['wood','6 logs',12,18],['ore','4 ore',16,17],['potions','1 potion',8,15]].map(([k,t,g,n])=>b('buy:'+k,t+' · '+g+'g',n,'',S.gold<g&&shortfall({gold:g}))).join('')+'</div><p class="muted">Your stored food keeps. Watch for spoilage on the market tray.</p>',3)
+  const goods=[['gold','Gold',19,'T:shop'],['wood','Wood',18,'T:jobs'],['ore','Ore',17,'A:route:0'],['fish','Fish',9,'T:shop'],['rare','Rarities',23,'T:shop'],['lunch','Lunches',24,'inn'],['shells','Shells',3,'T:jobs'],['potions','Potions',15,'inn']];
+  return panel('Guild stores','<div class="grid">'+goods.map(([k,t,n,p])=>link(p,'<span class="grow">'+t+'<br>'+num(S[k])+'</span>',n)).join('')+'</div><p class="muted">Spend shells on training, tempering and workshop orders. Trinkets on the guild shelf help both parties automatically.</p><h3>Dock supplies</h3><div class="stack">'+[['wood','6 wood',12,18],['ore','4 ore',16,17],['potions','1 potion',8,15]].map(([k,t,g,n])=>b('buy:'+k,t+' · '+g+'g',n,'',S.gold<g&&shortfall({gold:g}))).join('')+'</div><p class="muted">Your stored food keeps. Watch for spoilage on the market tray.</p>',3)
  }
  function inn(){
   const rate=S.smokeLocation==='inn'?2:3;
@@ -240,7 +240,7 @@ const World=(()=>{
   }
   if(S.flags.hill)for(let i=0;i<10;i++)r(84+i*2,125-i*3,7,2,S.flags.arrival==='trade'?'#ad6d37':S.flags.arrival==='fishing'?'#35e0ee':'#fdd25e')
  }
- const ways=[['pass','Clear the pass','Beat the stubborn ram on the old road.','A:route:1',2],['trade','Restore the bridge','Supply 32 logs and 90 gold.','T:bridge',18],['fishing','Mark the channel','Use the sounder on the three rocks from 52 to 92 m.','W:pier',9],['defense','Guard the pontoons','Build a watchtower. Save the engineers at the crossing.','W:defense',10]];
+ const ways=[['pass','Clear the pass','Beat the stubborn ram on the old road.','A:route:1',2],['trade','Restore the bridge','Supply 32 wood and 90 gold.','T:bridge',18],['fishing','Mark the channel','Use the sounder on the three rocks from 52 to 92 m.','W:pier',9],['defense','Guard the pontoons','Build a watchtower. Save the engineers at the crossing.','W:defense',10]];
  function crossing(){
   const rows=ways.map(([key,name,detail,page,icon])=>{
    const done=S.crossings.includes(key);
@@ -269,7 +269,7 @@ const World=(()=>{
  }
  function almanac(){
   return panel('Almanac','<h3>Day '+S.day+' · '+date()+'</h3><p class="muted">A day takes six minutes here. Seasons turn every five days. The town clock waits while you are away. Scheduled work can still finish.</p>'+
-   '<div class="card"><b>Lantern parade · '+S.festival+' invitations</b><p>Earn a parcel of timber and ore for lighting the promenade. Invitations never expire.</p>'+b('fest','Light the lamps',4,'wide',S.festival<1&&'A parade invitation arrives every third game day.')+'</div><h3>Weather journal</h3><p>'+S.weathers.join(' · ')+'</p>'+
+   '<div class="card"><b>Lantern parade · '+S.festival+' invitations</b><p>Earn a parcel of wood and ore for lighting the promenade. Invitations never expire.</p>'+b('fest','Light the lamps',4,'wide',S.festival<1&&'A parade invitation arrives every third game day.')+'</div><h3>Weather journal</h3><p>'+S.weathers.join(' · ')+'</p>'+
    '',4)
  }
  // Shown on the guild charter.
@@ -354,7 +354,7 @@ const World=(()=>{
    S.fish-=q*rate;S.lunch+=q;P.gain('cook',5*q);sound('win')
   }
   if(a==='fest'&&S.festival>0){
-   S.festival--;S.wood+=12;S.ore+=5;go('town');$('#harbor').classList.add('parade');sound('win');toast('Lantern parade · 12 timber and 5 ore');return
+   S.festival--;S.wood+=12;S.ore+=5;go('town');$('#harbor').classList.add('parade');sound('win');toast('Lantern parade · 12 wood and 5 ore');return
   }
   if(a==='export'||a==='import'){backup(a);return}
   render()

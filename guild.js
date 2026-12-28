@@ -55,7 +55,7 @@ const G=(()=>{
   ['Garden school','Add 2 job mastery to each practice session per rank.',7],
   ['Foundry bellows','Cut order times by 10% per rank.',6],
   ['Sail loft','Bring back 25% more cargo per trade route per rank.',1],
-  ['Breakwater','Gain 5 extra ore and timber per rank with each successful expedition.',18]
+  ['Breakwater','Gain 5 extra ore and wood per rank with each successful expedition.',18]
  ];
  function budget(i){
   const n=state().projects[i],gold=[320,980,2500,6800][n];
@@ -220,10 +220,10 @@ const G=(()=>{
   P.gain('explore',p.skipped?12:24);
   if(P.perk('explore',0)){S.shells++;p.loot.push('Explorer · +1 shell.')}
   const supplies=g.projects[3]*5;
-  if(supplies){S.wood+=supplies;S.ore+=supplies;p.loot.push('Breakwater · +'+supplies+' timber and ore.')}
+  if(supplies){S.wood+=supplies;S.ore+=supplies;p.loot.push('Breakwater · +'+supplies+' wood and ore.')}
   for(const u of p.units){
    if(u.bonusHP>0&&u.hp>0&&u.hp<=u.bonusHP){
-    p.loot.push(heroes(u.id).name+' finished at '+u.hp+' HP. Your shelf added '+u.bonusHP+' max HP.');
+    p.loot.push(heroes(u.id).name+' finished at '+Math.ceil(u.hp)+' HP. Your shelf added '+Math.ceil(u.bonusHP)+' max HP.');
     break
    }
   }

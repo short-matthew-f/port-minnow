@@ -232,6 +232,7 @@ const T=(()=>{
  }
  function advanceCustomer(s){
   s.i++;buyerIn=true;
+  if(s.people[s.i])s.price=s.people[s.i][2];
   if(s.i>=3&&s.fillets){s.log.push(s.fillets+' fillets lost freshness');s.fillets=0}
   if(s.i===s.people.length&&s.served===s.people.length)earned('served',s.served+' customers served')
  }
@@ -383,7 +384,7 @@ const T=(()=>{
  const contracts=[
   {name:'Brass fittings',n:2,legs:3,gold:40,note:'The ferryman supplies the cargo.'},
   {name:'Inn courier',n:1,legs:2,gold:20,shells:5,note:'Bring five shells for the inn sign.'},
-  {name:'Miller’s cart',n:1,legs:4,gold:12,wood:12,note:'Stack timber at the mill and share the take.'},
+  {name:'Miller’s cart',n:1,legs:4,gold:12,wood:12,note:'Stack wood at the mill and share the take.'},
   {name:'Lantern oil',n:2,legs:4,gold:30,ore:7,note:'Make a delivery to the quarry.'},
   {name:'Cross-valley post',n:3,legs:5,gold:80,wood:10,note:'Keep the air holes in the mailbags clear.'}
  ];
@@ -392,7 +393,7 @@ const T=(()=>{
  const roadStories=[
   ['Clatter Bridge','The old boards shake under the brass cart. Shore them up before crossing.','Knight'],
   ['Lunch thief','A gull has snatched the shell pouch. Lure it out of the rafters.','Cook'],
-  ['Timber jam','Two carts are wedged together on a hairpin turn. Unhook the front team.','Ranger'],
+  ['Wood jam','Two carts are wedged together on a hairpin turn. Unhook the front team.','Ranger'],
   ['Blackout','Something has blown out every lamp on the quarry path. Trace the old trail.','Mage'],
   ['Airmail','Tiny patients are peering from a punctured mailbag. Help them breathe.','Medic']
  ];
@@ -536,10 +537,10 @@ const T=(()=>{
  }
  function bridgeView(){
   const done=hillRoad();
-  return card(portrait(7,'Bridge foreman',done?'“The mail coach just came through! What a funny sack.”':'“The flood took the bridge. Can you supply thirty-two logs and pay my crew?”')+
-   hint('A permanent road brings Hillpost customers and reduces timber freight from 30g to 20g per ten logs.')+
-   (done?b('go:hill','Visit Hillpost',1,'wide primary'):!S.flags.bell?b('go:A:route:0','Recover the ferry bell',2,'wide'):btn('cross','Build · 32 logs + 90g',12,'primary wide',(S.wood<32||S.gold<90)&&shortfall({wood:32,gold:90}))))+
-   card(row('Timber · '+S.wood,ico(18))+btn('lumber','Buy ten · '+(done?20:30)+'g',19,'wide',S.gold<(done?20:30)&&shortfall({gold:done?20:30}))+btn('job:2','Escort a mill cart',11,'wide'))
+  return card(portrait(7,'Bridge foreman',done?'“The mail coach just came through! What a funny sack.”':'“The flood took the bridge. Can you supply 32 wood and pay my crew?”')+
+   hint('A permanent road brings Hillpost customers and reduces wood freight from 30g to 20g per 10 wood.')+
+   (done?b('go:hill','Visit Hillpost',1,'wide primary'):!S.flags.bell?b('go:A:route:0','Recover the ferry bell',2,'wide'):btn('cross','Build · 32 wood + 90g',12,'primary wide',(S.wood<32||S.gold<90)&&shortfall({wood:32,gold:90}))))+
+   card(row('Wood · '+S.wood,ico(18))+btn('lumber','Buy ten · '+(done?20:30)+'g',19,'wide',S.gold<(done?20:30)&&shortfall({gold:done?20:30}))+btn('job:2','Escort a mill cart',11,'wide'))
  }
  // The postmistress's racing book. Points are measured in shell lengths.
  const courses=['Post garden','Dew terrace','Tile roofs','Ribbon relay','Minnow Cup'];
@@ -701,13 +702,14 @@ const T=(()=>{
     hint('Personal best · '+state().best[r.course]+' lengths')+btn('finish','Back to the races',4,'primary wide'));
   const {type,rivals,inside,lanes,berry}=bendInfo(r);
   const paced=r.energy!==undefined,next=!lastBend(r)&&bendInfo(r,r.bend+1);
-  return html+'<div class="trBoard">'+row('<b>'+type+' · '+(r.bend+1)+' / '+r.steps+'</b>',btn('slice',r.slice?r.eat?'Boost ready':'Slice +5':'Used',-1,r.eat?'on':'',!r.slice&&'The boost is spent for this race.'))+
+  const first=!state().starts;
+  return html+'<div class="trBoard">'+(first?hint(['Tap a lane to move. Look for the most distance.','Sprint costs energy. Take the berry for +2.','Use Slice once for 5 extra lengths.'][r.bend]||bendText(type)):'')+row('<b>'+type+' · '+(r.bend+1)+' / '+r.steps+'</b>',btn('slice',r.slice?r.eat?'Boost ready':'Slice +5':'Used',-1,r.eat?'on':'',!r.slice&&'The boost is spent for this race.'))+
     (paced?'<div class="trEnergy">'+row('<b>'+s.name+' · '+r.energy+'/'+capacity(s)+'</b>','<small>'+surfaces[s.surface]+' · '+talents[s.trait]+'</small>')+
       '<div class="grid trThree">'+paces.map((p,n)=>btn('pace:'+n,p+' '+(n?'−':'+')+Math.abs(energyCost(r,n)),-1,n===r.pace?'on':'',energyCost(r,n)>r.energy&&'Not enough energy. Pick an easier pace.')).join('')+'</div></div>':'')+
     '<div class="grid trThree">'+lanes.map((x,n)=>btn('lane:'+n,
     '<span>'+(inside===n?'★ ':'')+surfaces[x]+'<br><b>+'+advance(r,n)+'</b><br><small>'+(berry===n?'Berry +2':rivals.map((a,j)=>a===n?names[j]:'').filter(Boolean).join(' '))+'</small></span>',-1,'trLane trLane'+x)).join('')+'</div>'+
-    row('<small>'+(next?'Next · '+next.type+' / '+runner(r,r.bend+1).name:'Final climb · double light')+'</small>',btn('scout','Scout'))+
-    '<p>'+r.note+'</p>'+hint(berry!==-1?'Take the berry lane for 2 extra energy.':bendText(type))+'</div>'
+    (first?'':row('<small>'+(next?'Next · '+next.type+' / '+runner(r,r.bend+1).name:'Final climb · double light')+'</small>',btn('scout','Scout')))+
+    '<p>'+r.note+'</p>'+(first?'':hint(berry!==-1?'Take the berry lane for 2 extra energy.':bendText(type)))+'</div>'
  }
  // Training and incubation are prepaid. Their clocks can advance together.
  const byId=id=>state().snails.find(s=>s.id===id);
@@ -783,10 +785,12 @@ const T=(()=>{
    hint('Tiny holes dot every mailbag. Something inside is crunching a cucumber.')+
    btn('reveal','Look inside the bag',11,'primary wide'));
   if(t.race)return trackView(t.race);
+  if(!t.starts)return card(portrait(12,'Postmistress','“Meet Number Seven. Get farther than Sage and Tulip in five bends.”')+
+    hint('Choose a pace, then tap a lane. A bigger + number moves Seven farther. Berries refill energy.')+
+    btn('run:0','Race Seven · '+courses[0],4,'wide primary'));
   const newest=courses.findIndex((_,i)=>available(i)&&!t.wins[i]);
   return card(row('Starts '+t.starts+' · Wins '+totalWins(),'<b class="gold">'+t.medals+' medals</b>')+
      hint(seasons[season()]+' · '+climate(season())+'. Win each course this season for a ribbon and 2 extra medals.')+
-     (!t.starts?portrait(12,'Postmistress','“Meet Number Seven. Pick a lane at each bend. The little star marks the faster inside turn!”'):'')+
      (totalWins()?hint('Champion rivals match your team’s traits at full training. Tie or beat the posted score for ★ and 5 medals.'):'')+
      courses.map((name,i)=>'<div class="row">'+btn('run:'+i,'<span class="grow">'+name+(t.club.titles[season()]&1<<i?' ◆':'')+'<br><small>'+(available(i)?(i>=3?'Relay · ':'')+t.wins[i]+(t.wins[i]===1?' win':' wins')+' · best '+t.best[i]:['','Race once','Race three times','Five starts & three snails','Coach, track, relay win & three snails'][i])+'</small></span>',available(i)?4:13,'grow trOffer'+(i===newest?' primary':''),!available(i)&&['','Race once.','Start three races.','Start five races and keep three snails.','Hire a coach, build a track and win a relay with three snails.'][i])+
       (t.wins[i]&&available(i)?btn('champion:'+i,'<span>Champion<br><small>'+(t.club.champions[season()]&1<<i?'★ ':'')+championMark(makeRace(i))+' lengths</small></span>'):'')+'</div>').join(''))+
@@ -864,7 +868,7 @@ const T=(()=>{
  }
  function pendings(){
   const t=state();
-  return [t.race?'T:race':'',t.till||t.prep?'T:stall':'',t.offer?'T:auction':'',t.jobs.some(j=>j.waiting)?'T:jobs':''].filter(Boolean)
+  return [t.race&&!t.race.place?'T:race':'',t.till||t.prep?'T:stall':'',t.offer?'T:auction':'',t.jobs.some(j=>j.waiting)?'T:jobs':''].filter(Boolean)
  }
  const pending=()=>pendings()[0]||'';
  function act(cmd){

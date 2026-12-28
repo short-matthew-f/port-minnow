@@ -237,7 +237,8 @@ const run=Function(`
   // A tap lands where you touch. A drag clears the fingertip, never jumps, and
   // still reaches the bottom, where holding the edge goes deeper.
   const {liftFor,aim}=W;
-  assert.equal(aim(150,liftFor(0)),150);assert.ok(150-aim(150,liftFor(60))>=50);
+  assert.equal(aim(150,liftFor(0)),150);assert.ok(150-aim(150,liftFor(120))>=50);
+  for(let dy=1;dy<160;dy++)assert.ok(aim(100+dy,liftFor(dy))>aim(99+dy,liftFor(dy-1)),'Downward drags never rise');
   assert.equal(aim(300,liftFor(60)),300);
   let prev=-Infinity;for(let y=0;y<=322;y+=2){const at=aim(y,64);assert.ok(at>prev);prev=at}
  }

@@ -112,6 +112,8 @@ assert.match(game.view('drill:1'),/Party fell/);
 assert.equal(JSON.stringify(state),frozen,'Replay must not change live game state');
 tap('learn:0:1');
 assert.deepEqual(pip.rules[0],[3,1,0]);
+// With Guard now covering all pounces, the fatal round is two light hits.
+tap('coach:0:8');assert.deepEqual(pip.rules[0],[13,1,0]);
 assert.match(game.view('drill:1'),/Still standing/);
 assert.match(game.view('drill:1'),/Party fell/);
 tap('copy:1');

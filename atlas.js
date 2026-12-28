@@ -332,7 +332,7 @@ function win(p){
  }
  if(p.escort&&!p.skipped&&!s.escorts[star]){
   s.escorts[star]=true;S.ore+=14;S.wood+=18;
-  tell(events[t.event][0]+' is safe. +14 ore, +18 timber.')
+  tell(events[t.event][0]+' is safe. +14 ore, +18 wood.')
  }
  if(!s.secrets[t.id]&&riddles[t.secret][1](p)){
   s.secrets[t.id]=true;

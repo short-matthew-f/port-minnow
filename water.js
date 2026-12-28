@@ -243,7 +243,7 @@ const W=(()=>{
    '<div class="w-directory">'+habitats.map((n,i)=>jump('W:folio:'+i,n+' '+localCount(i)+'/10',-1,'mini'+(group===i?' on':''))).join('')+'</div>'+
    '<div class="card"><h3>'+habitats[group]+'</h3><p>Hold the hook over the mint ring to tag a fish. Reel in to log its weight. Tagged fish return to the water.</p>'+
    '<p class="gold">'+now.sky+' · '+(now.night?'Night':'Day')+' · '+baits[s.bait][0]+' · '+reels[s.reel][0]+'</p>'+
-   (group>5?'<p>Dive at 150 m and reach chamber '+(group-5)+'.</p>':'')+
+   (group>5?'<p>Enter the trench at 150 m and reach chamber '+(group-5)+'.</p>':'')+
    (t?'<p>Tracking '+t.name+' · '+habitats[t.group]+'</p>':'')+
    '<div class="grid">'+button('depart:'+marker,launch?'Set marker':'Marker locked',1,'mini',(!launch||!!s.cast)&&(s.cast?'Reel in before choosing a marker.':'Reach this depth first.'))+jump('W:pier','Pier',9,'mini')+'</div></div>'+
    '<p class="muted">Track one fish for the next cast. It will appear if conditions match. Legendary fish need six discoveries in their own habitat.</p>'+
@@ -310,9 +310,9 @@ const W=(()=>{
    if(c.legend)return 'Stay with the crowned fish';
    return c.zone?'Light the beacon · '+c.charge+'/3':'Deep treasure · Follow the arrows'
   }
-  if(c.y>=1500&&c.n+c.r)return 'Dive ready · Bank and go deeper';
-  if(c.y>1320)return 'Descend to 150 m to unlock Dive';
-  return c.tides?.length?weatherName(c.tides)||'Rare schools · Night tide':'Drag to fish · Hold near a school'
+  if(c.y>=1500&&c.n+c.r)return 'Trench ready · Save fish and enter';
+  if(c.y>1320)return 'Hold near the bottom to reach 150 m';
+  return c.tides?.length?weatherName(c.tides)||'Rare schools · Night tide':'Hold at the bottom to go deeper'
  }
  function haul(c){
   return {n:c.n,r:c.r,tags:[...(c.tags||[])],loot:c.loot||0,gold:c.gold||0,special:!!c.special,fresh:[...c.fresh]}
@@ -342,7 +342,7 @@ const W=(()=>{
  }
  function offer(c){
   if(!diveReady(c)&&c.stage)return pop('Press on','<p>Catch a deep fish before pushing deeper. Reel in now to keep your haul.</p>'+b('close','Understood',-1,'wide'));
-  if(!diveReady(c))return pop('Dive to the Undertow','<p>Use your own pier, catch a fish and drag down to 150 m, below the bell. Then press Dive. You can launch from the bell marker.</p>'+b('close','Understood',-1,'wide'));
+  if(!diveReady(c))return pop('Dive to the Undertow','<p>Use your own pier, catch a fish and drag down to 150 m, below the bell. Then press Trench. You can launch from the bell marker.</p>'+b('close','Understood',-1,'wide'));
   const risk=c.stage?c.n+c.r-c.safe.n-c.safe.r:0;
   const line=deepLine(c,c.stage+1);
   pop(deepZones[c.stage],'<p>'+(c.stage?'Your original haul is safe. You’ll risk the '+risk+' extra fish and any bonus loot.':'Seal all '+(c.n+c.r)+' fish and treasure in a float. They stay yours even if the line snaps.')+'</p>'+
@@ -502,9 +502,9 @@ const W=(()=>{
   delete w().cast;render();save();chrome();sound(snapped?'bad':'win')
  }
  // A tap sends the hook exactly where you touched. A drag raises it above the
- // fingertip over the first 40 px, so you can see what you are about to catch.
+ // fingertip gradually. Lift must grow slower than touch travel on both axes.
  // The lift fades out near the bottom, where holding the edge goes deeper.
- const liftFor=dragged=>56*clamp(dragged/40,0,1);
+ const liftFor=dragged=>56*clamp(dragged/112,0,1);
  const aim=(y,lift)=>y-lift*clamp((288-y)/88,0,1);
  function steer(c,x,y){c.X=clamp(x,10,290);c.Y=clamp(y,10,c.max)}
  const slip=(c)=>({x:c.x+Math.sin(c.time*.8)*57,y:c.y-25});
@@ -1264,7 +1264,7 @@ const W=(()=>{
    '<div class="w-main"><div class="w-graph"><canvas aria-label="Move the lure with touch, a pointer or arrow keys" tabindex="0" id="w-lure" width="300" height="322"></canvas></div>'+
    '<div class="w-controls"><div class="w-data"><span id="w-depth"></span><span id="w-line"></span><span id="w-n"></span></div>'+
    '<div class="meter"><i id="w-bar" style="background:#ffdb71"></i></div><div class="row">'+button('tips','Guide',-1,'mini')+
-   (c.deepRod&&c.stage<3?button('dive',c.stage?'Push':'Dive',-1,'mini w-dive'):'')+button('pause',c.paused?'Resume':'Pause',-1,c.paused?'mini good':'mini')+button('land','Reel in',-1,'primary mini grow')+'</div></div></div></section>';
+   (c.deepRod&&c.stage<3?button('dive',c.stage?'Push':'Trench',-1,'mini w-dive'):'')+button('pause',c.paused?'Resume':'Pause',-1,c.paused?'mini good':'mini')+button('land','Reel in',-1,'primary mini grow')+'</div></div></div></section>';
   const unlock=ping();
   const passage='<div class="card"><h3>'+unlock[0]+'</h3><p>'+unlock[1]+'</p>'+
    (!pier()?jump('build','Build a pier',12):channelNeeded()&&!w().up[3]?jump('W:tackle','Find the sounder',12,'wide good'):'')+'</div>';
@@ -1272,7 +1272,7 @@ const W=(()=>{
    button('cast','Cast · '+(470+w().up[0]*225)+' line',9,'primary wide')+(channelNeeded()?passage:'')+
    (plate[w().target]?jump('W:folio:'+plate[w().target].group,'Track · '+plate[w().target].name+' · '+condition(plate[w().target]),-1,'wide mini'):'')+
    '<div class="row">'+button('kit','Rig · '+baits[w().bait][0],20,'grow mini')+button('launch','Markers',1,'mini')+button('weather','Sky',11,'mini')+'</div>'+
-   (w().depth===4?'<div class="card"><b class="gold">'+(island()?'Legend · '+island().fish:'The Undertow')+'</b><p>Start at the bell, catch one fish, reach 150 m and tap Dive.'+(island()?' Fill the blue beacon with three catches.':' Stow your fish and press on for sunken treasure.')+'</p>'+button('from:4','Start at bell',1,'wide mini',w().from===4&&'This launch marker is already selected.')+'</div>':'')+
+   (w().depth===4?'<div class="card"><b class="gold">'+(island()?'Legend · '+island().fish:'The Undertow')+'</b><p>Start at the bell, catch one fish, reach 150 m and tap Trench.'+(island()?' Fill the blue beacon with three catches.':' Stow your fish and press on for sunken treasure.')+'</p>'+button('from:4','Start at bell',1,'wide mini',w().from===4&&'This launch marker is already selected.')+'</div>':'')+
    (la?'<div class="card">'+(la.note?'<p class="gold">'+la.note+'</p>':'')+'Last haul · '+la.n+' ordinary · '+la.r+' rare<br><small class="gold">'+(la.fresh.length?'New · '+la.fresh.map(i=>fishData[i][0]).join(', '):'Best spark chain ×'+la.best)+'</small>'+(la.badges?.length?'<p>Stamp earned · '+la.badges.join(', ')+' · +'+la.badges.length*28+'g</p>':'')+(S.fish?jump('T:shop','Take '+S.fish+' fish to market',8,'wide good'):'')+'</div>':'<p>Drag the golden hook or tap a school. Let fish linger inside the ring. Yellow sparkfins sweep up the whole school.</p>')+
    '<div class="card"><div class="row"><strong class="grow">Dock · '+S.fish+' fish</strong>'+ico(23,17)+' '+S.rare+' rare</div><div class="grid">'+
    button('sell:5','Sell 5 · 10g',-1,'',S.fish<5&&'Catch five ordinary fish.')+button('sell:0','All · '+num(S.fish*2)+'g',-1,'',!S.fish&&'Catch ordinary fish first.')+'</div><small class="muted">Ordinary fish only. Aquarium entries stay forever.</small></div>'+
@@ -1358,7 +1358,7 @@ const W=(()=>{
    let cap=type===5;
    if(cap?(d.crew===null||d.placed||onDuty(d)):!unlocked(type))return '';
    return button('post:'+k+':'+type,'<span><b>'+(cap?who.name:name)+' · '+n+' brass</b><br><small>'+desc+'</small><br><small>'+ +strength(d,{type,lvl:1},cap&&who).toFixed(1)+' damage · '+reach(d,{type,lvl:1},cap&&who)+' range</small></span>',i,'w-left'+(cap?' primary':''),d.budget<n&&'Need '+(n-d.budget)+' more brass.')
-  }).join('')+'</div><p class="muted">Damage rises with upgrades. Tap a tower to improve it or sell for '+(d.placed?'80%':'full price')+'.</p>')
+  }).join('')+'</div><p class="muted">Damage rises with upgrades. Sell before wave 1 for full price. Once combat begins, towers refund 80%.</p>')
  }
  function forecast(d){
   const w=flood(d),h=highTide(d),forecast=d.wave<w?'Swim lane opens on wave '+w:h?'High tide · Swim lane':'Low tide · Sand lane';
@@ -1512,7 +1512,7 @@ const W=(()=>{
    case 'feature':feature(n);break;
    case 'land':land();return;
    case 'pause':if(w().cast){w().cast.paused=!w().cast.paused;w().cast.warning=false}break;
-   case 'tips':pop('Hook and line','<p>Tap or drag toward fish and keep them in the ring. A yellow sparkfin sends a wave of light through the school. Mint rings mark wildlife for your field guide. Tag these fish just like a normal catch, then reel in to record their weight. Tags earn XP and add no market stock.</p><p>The line pays out as you move and drifts a little while you wait. Hold over treasure chests to collect pearls. Hold near the bottom to descend, or the top to rise. Ordinary casts reel in automatically at zero line.</p><p>At 150 m, tap Dive to seal your whole haul and enter the Undertow. Swim with the green arrows to save line. Push deeper for more treasure or reel in at any time. Below 90 line, a warning sounds and the bar turns red. The line keeps running. Reel in before zero to keep your extra catches.</p><p>Hide in a side current beside the kelp to save line. Torch shrimp light up hidden moon veils for eight seconds.</p><p>'+ping()[1]+'</p>'+b('close','Back to the cast',9,'wide primary'));return;
+   case 'tips':pop('Hook and line','<p>Tap or drag toward fish and keep them in the ring. A yellow sparkfin sends a wave of light through the school. Mint rings mark wildlife for your field guide. Tag these fish just like a normal catch, then reel in to record their weight. Tags earn XP and add no market stock.</p><p>The line pays out as you move and drifts a little while you wait. Hold over treasure chests to collect pearls. Hold near the bottom to descend, or the top to rise. Ordinary casts reel in automatically at zero line.</p><p>At 150 m, tap Trench to seal your whole haul and enter the Undertow. Swim with the green arrows to save line. Push deeper for more treasure or reel in at any time. Below 90 line, a warning sounds and the bar turns red. The line keeps running. Reel in before zero to keep your extra catches.</p><p>Hide in a side current beside the kelp to save line. Torch shrimp light up hidden moon veils for eight seconds.</p><p>'+ping()[1]+'</p>'+b('close','Back to the cast',9,'wide primary'));return;
    case 'launch':pickLayer();return;
    case 'weather':weather();return;
    case 'sky':w().weather=v;break;

@@ -4,7 +4,7 @@ const District=(()=>{
  const buildings=[
   ['Guild annex',2,'+1% expedition XP and two more outings per dispatch.','The old counter had two pigeonholes. The new one has a pigeon.', '#d85d48'],
   ['Enchanters’ academy',23,'One more shard from every expedition victory.','A blackboard full of runes has started correcting its own spelling.', '#996de0'],
-  ['Shipyard',1,'+15% freight and two extra timber per expedition victory.','The shipwright sets a toy boat afloat before the real launch.', '#308fb3'],
+  ['Shipyard',1,'+15% freight and two extra wood per expedition victory.','The shipwright sets a toy boat afloat before the real launch.', '#308fb3'],
   ['Museum',13,'One extra shell on victory. Put the missing pages on display.','A very small child is explaining an exhibit to its inventor.', '#dc9440'],
   ['Row houses',5,'+1 apprentice bunk and longer stays, up to 24 hours.','Every bedroom looks out on a different adventure.', '#df6252'],
   ['Grand league',4,'+8% racing XP and one free packed meal per victory.','There is a grandstand and a tiny grandstand for visiting snails.', '#549456'],
@@ -63,7 +63,7 @@ const District=(()=>{
  const needed=i=>[0,5,25,75,160][lv(i)];
  function works(){
   const seals=Atlas.progress().stars;
-  return panel('Build the east quay',skyline()+'<p class="gold">'+(Atlas.ready()?seals+' seals · ':'')+num(S.gold)+'g · '+num(S.wood)+' timber · '+num(S.ore)+' ore</p>'+
+  return panel('Build the east quay',skyline()+'<p class="gold">'+(Atlas.ready()?seals+' seals · ':'')+num(S.gold)+'g · '+num(S.wood)+' wood · '+num(S.ore)+' ore</p>'+
    '<p>'+muted(Atlas.ready()?'Earn a seal for the first victory at each route and difficulty. You keep them when building. Each level adds its benefit again.':'The first level of each building needs only gold and supplies.')+'</p>'+
    buildings.map(([name,icon,line,story,color],i)=>{
     const max=lv(i)===5,cost=price(i);

@@ -84,7 +84,7 @@ function flush(){
 function cross(method){
  if(!S.flags.bell||S.crossings.includes(method))return;
  S.crossings.push(method);G.rep(3);
- const line={pass:'A very stubborn ram trots into Port Minnow. The old pass is clear.',defense:'The floating bridge is secure. Hillpost guards light a beacon.',fishing:'Your channel buoys guide the first ferry through the rocks.',trade:'A wagon of Hillpost peaches rattles over your timber bridge.'}[method];
+ const line={pass:'A very stubborn ram trots into Port Minnow. The old pass is clear.',defense:'The floating bridge is secure. Hillpost guards light a beacon.',fishing:'Your channel buoys guide the first ferry through the rocks.',trade:'A wagon of Hillpost peaches rattles over your wooden bridge.'}[method];
  if(!S.flags.hill){S.flags.hill=true;S.flags.arrival=method;report('Welcome to Hillpost',line+' Visit the post office on the map.','hill',true)}
  else report('Another way to Hillpost',line,'hill');
  sound('win');save()

@@ -27,7 +27,7 @@ const t=S.t
 
 // The two example contracts in the design document.
 doIt('buy:10','open','deal')
-for(let i=0;i<4;i++)doIt('adj:till:price:-1')
+assert.equal(t.till.price,2,'The next buyer starts at their own offer')
 doIt('deal','shut')
 assert.equal(S.gold,114)
 assert.ok(G.shelf.tray&&G.shelf.served)

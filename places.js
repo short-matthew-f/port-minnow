@@ -53,7 +53,7 @@ const Places=(()=>{
  const moved={more:'G:home','A:guild':'A:heroes','K:home':'K:bag','D:home':'D:build'};
  const alias=p=>typeof p!=='string'?'town':moved[p]||(p.startsWith('A:bonds:')?p.replace('bonds','hero'):p);
  const within=(p,root)=>p===root||p.startsWith(root+':');
- const heroRooms=[['A:hero','Hero'],['A:rules','Tactics'],['K:hero','Gear'],['A:mastery','Jobs'],['A:talents','Talents']];
+ const heroRooms=[['A:hero','Hero'],['A:rules','Tactics'],['K:hero','Gear'],['A:mastery','Classes'],['A:talents','Talents']];
  function heroAt(p=page){
   const [m,k,id]=p.split(':'),h=['A:hero','A:rules','K:hero','A:mastery','A:talents','A:calling'].includes(m+':'+k)&&G.heroes(+id);
   return h&&!h.retired?h:null
@@ -132,7 +132,7 @@ const Places=(()=>{
  function next(){
   const task=decisions()[0];
   if(task)return task;
-  const unfinished={'W:pier':['Your line is in the water','Finish this cast.',9],'W:defense':['The watch is waiting','Your towers are still set.',10],'T:stall':['Your stall is stocked','Customers are waiting.',8],'T:race':S.t.race?.place?['Your race is in','See how you placed.',4]:['A race is under way','Pick the next lane.',4],'T:auction':['A lot is on the block','The auctioneer is waiting.',23],'T:jobs':['A courier needs an answer','Something is on the road.',11]};
+  const unfinished={'W:pier':['Your line is in the water','Finish this cast.',9],'W:defense':['The watch is waiting','Your towers are still set.',10],'T:stall':['Your stall is stocked','Customers are waiting.',8],'T:race':['A race is under way','Pick the next lane.',4],'T:auction':['A lot is on the block','The auctioneer is waiting.',23],'T:jobs':['A courier needs an answer','Something is on the road.',11]};
   const open=paused().find(p=>unfinished[p]&&p!==page);
   if(open){const [title,text,icon]=unfinished[open];return {title,text,to:'go:'+open,verb:'Return',icon}}
   return story()
