@@ -62,6 +62,32 @@ const beyond=e=>{const r=modal.getBoundingClientRect();return e.target===modal&&
 modal.addEventListener?.('pointerdown',e=>{outside=beyond(e)});
 modal.addEventListener?.('click',e=>{if(outside&&beyond(e))closePop();outside=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.open&&page!=='town'&&S.flags.started)back()});
+// The visual viewport and WebKit's layout viewport can change in different
+// frames. Stay inside the shared hit-test area until both have caught up.
+if(typeof window!=='undefined'&&window.visualViewport){
+ const viewport=window.visualViewport,body=document.body,html=document.documentElement;
+ let settle,frame;
+ function align(){
+  if(document.hidden)return;
+  if(viewport.scale===1&&(scrollX||scrollY||viewport.offsetTop||viewport.offsetLeft))window.scrollTo(0,0);
+  if(innerWidth<=innerHeight){view.scrollLeft=0;view.scrollTop=0}
+  // Reattach the native layer without replacing controls or losing scroll.
+  body.style.position='fixed';
+  void body.offsetHeight;
+  body.style.removeProperty('position')
+ }
+ function layout(){
+  clearTimeout(held);outside=false;
+  Juice.resize();
+  cancelAnimationFrame(frame);
+  frame=requestAnimationFrame(align);
+  clearTimeout(settle);
+  settle=setTimeout(()=>requestAnimationFrame(align),400)
+ }
+ for(const event of ['orientationchange','resize','pageshow'])window.addEventListener(event,layout);
+ viewport.addEventListener('resize',layout);
+ new ResizeObserver(layout).observe(html)
+}
 function paused(){return [ ...W.pendings?.()||[W.pending()], ...T.pendings?.()||[T.pending()] ].filter(Boolean)}
 function upgrade(){
  for(const mod of [A,W,T,G,Kit,P,District])mod.migrate?.();

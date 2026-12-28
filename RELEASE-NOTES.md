@@ -1,5 +1,9 @@
 # Port Minnow · Harbor and Road
 
+### Phone rotation · `80487f434d26a824`
+
+A WebKit touch test of the previous build hit the boat at the former position of Road during a viewport change. The game now shares one layout frame with its controls. Rotating clears any old combat overlay and rechecks the frame as the screen settles. Repeated portrait, landscape and portrait taps passed in WebKit and Chromium on the Harbor, party setup, settings, map and assignments screens. These are emulated phone checks.
+
 Start with Pip at Gull Beach. The first campfire introduces Nell. Invite her on the next trip with one tap. The forge lights up the practice yard too. Try a side activity while your crew travels and call them up without leaving your cast or race behind. The Ferry Bell brings the map and a call when a crew needs an answer.
 
 At camp, read the last hit, check the enemy’s remaining HP and see what you kept. A suggested tactic must save a hero in a replay of that round. Change the rule and retry together or retry for free with your current plan. Refilling potions shows the price. Smithy orders show every piece and its cost before you commit. Change coaching in Settings or at a lost fight.

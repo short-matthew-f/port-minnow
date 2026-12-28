@@ -402,5 +402,10 @@ const Juice=(()=>{
   if(quiet()||!el.animate)return;
   el.animate([{transform:'translateX(0)'},{transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'translateX(0)'}],{duration:150})
  }
- return {cue,prime,tap,denied,before,mounted,frame,move,strike,hurt,burst,get turning(){return !!arena?.events.length}}
+ function resize(){
+  // Combat overlays use the screen coordinates measured at the start of a hit.
+  if(movie){finish(movie);movie=null}
+  point=null
+ }
+ return {cue,prime,tap,denied,before,mounted,frame,move,strike,hurt,burst,resize,get turning(){return !!arena?.events.length}}
 })();
