@@ -119,7 +119,7 @@ function battle(id){
  const s=state();
  if(!s||!int(id,99999))return null;
  function make(name,boss,zone,power,role,back,waves){
-  return {name,boss,zone,power,role,back,waves,tip:Atlas.roles[role][1]}
+  return {name,boss,zone,power,role,back,waves,tip:role===11?'Each living guard gives the boss +3 damage. Take them out first.':Atlas.roles[role][1]}
  }
  if(id<20&&S.flags.bell&&s.floor>=id*5+4){
   const [name,boss]=depths[id];
@@ -471,7 +471,7 @@ function finish(p){
    note('Keeper down · '+pay(3+Math.floor(id/3)+s.build[0])+(s.floor%10===0?' · Permanent +1 HP for all heroes.':''));
    if(s.cache){note('Risk paid off · Double haul · '+pay(s.cache*2));s.cache=s.streak=0}
    if(id===19){
-    note('You lower a rope. A child climbs down. The First Wish comes true.');
+    p.chapterEnding='You lower a rope. A child climbs down. The First Wish comes true.';
     report('At the bottom of the Well','Someone went all the way down to say hello. The rope is still there for whoever comes next.','H:well',true)
    }
   }else note('Keeper rematch · '+pay(1+s.build[0]))
@@ -480,7 +480,7 @@ function finish(p){
   s.won[i]=Math.min(s.won[i]+1,1e9);
   note((first?'New route · ':'Return crossing · ')+pay(first?5:1));
   if(first){
-   note(sites[i][4]);
+   p.chapterEnding=sites[i][4];
    if(side(i))note(addStamp(i));
    if(i%6===5){
     note('Permanent +1 ATK. Continue to choose the ending.');

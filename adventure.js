@@ -416,6 +416,7 @@ function spawn(p){
  let keys=fin?[body[p.voyage?.id]||forms[r]]:["crab"];
  if(!elite)keys=[['slime'],['slime'],['slime','slime'],['crab','slime'],[],['wing','wing'],cliff?['wing','crab']:['slime','slime','slime'],cliff?['slime','wing']:['slime','slime','slime'],['crab','wing','slime']][w-1];
  const pack=road(p)?Roads.pack(p):chart?Atlas.encounters(p):null;
+ if(fin&&p.mission?.role===11)keys.push('wing','wing');
  if(road(p))keys=pack.map(x=>x.key);
  if(chart){keys=pack.map(f=>f.key);Atlas.arrive(p,add)}
  const extraWing=!elite&&habit(p,'swarm')&&keys.length<3;
@@ -500,7 +501,8 @@ function launch(i,initial=false){
   foes:[],link:0,gains:[],saves:{},goal:plan.goal||0,skipped:!!(plan.checkpoint&&stats.camp),units:team.map(first),mode:initial?0:plan.mode,log:[],gold:0,shells:0,pots:0,hits:0,damage:0,pounces:0,lost:0,blocks:0,saved:0,xp:0,turns:0,elapsed:0,pauses:0};
  if(mission){
   Object.assign(p,{horizon:plan.horizon,mission:clones(mission),w:11-mission.waves,path:'cliff',skipped:false});
-  delete plan.horizon
+  delete plan.horizon;
+  if(!open(plan.route))plan.route=0
  }
  if(!mission&&r===4&&!map&&!road(p)&&plan.encore){
   p.encore=true;plan.encore=false
@@ -1408,8 +1410,9 @@ function result(p,archived=false){
   const [name,,[c,k]]=lessonDefs[j];
   return '<p><b>'+name+'</b><br>'+sub(conditionLabel(c)+' → '+skills[k])+'</p>'
  }).join('')+(S.built.includes('yard')?link('yard','Teach at the practice yard',13,'wide'):'Restore the practice yard to teach these rules.')):'';
+ const closing=p.chapterEnding?card(row(ico(11,30)+'<b class="gold">'+(p.horizon===19?'The First Wish':'A letter from Moss')+'</b>')+'<p>'+esc(p.chapterEnding)+'</p>'):'';
  const lastHit=lossReview(p,archived);
- return panel(isles(p)+' · '+p.done,lastHit+recovered+(!archived&&road(p)&&typeof Saga!=='undefined'?Saga.areaLink(Roads.zone(p.road)):'')+(road(p)&&p.done==='Victory'?Roads.result(p,archived,!archived&&onward(p,Roads.unfinished(p.r))):'')+intro+drop+card(title('Wave '+progressText(p))+'<p>'+p.fact+'</p>'+
+ return panel(isles(p)+' · '+p.done,lastHit+closing+recovered+(!archived&&road(p)&&typeof Saga!=='undefined'?Saga.areaLink(Roads.zone(p.road)):'')+(road(p)&&p.done==='Victory'?Roads.result(p,archived,!archived&&onward(p,Roads.unfinished(p.r))):'')+intro+drop+card(title('Wave '+progressText(p))+'<p>'+p.fact+'</p>'+
  '<p>+'+p.gold+' gold · +'+p.shells+' shells · +'+p.xp+' XP each</p>'+sub(p.units.map(u=>get(u.id).name+' Lv '+u.end+(u.end>u.lv?' ↑':'')).join(' · '))+
  '<p>'+plural(p.pots,'potion')+' used. Rested at the inn.</p>'+p.loot.map(t=>'<p class="gold">'+t+'</p>').join(''))+
  (!archived&&!p.mission&&!road(p)&&!t&&atlas()&&p.r===4&&p.done==='Victory'&&S.a.stats[4].win===1?card(title('A second map')+'<p>The school atlas opens at last. Its roads run beyond the Sound, alongside the voyages and the Reef.</p>'+link('atlas','Open atlas',1,'wide')):'')+
@@ -1450,6 +1453,10 @@ function bellFork(p){
  ][p.r-2]
 }
 function bossTip(p,h,u){
+ if(p.mission?.role===11){
+  const f=p.foes[0],n=live(p).length-1;
+  return !f.hp?'Finish the remaining guards.':n?f.name+' hits for +'+(3*n)+'. Defeat its guards first.':'No guards left. The attack bonus is gone.'
+ }
  if(p.night)return 'Nightfall · +10 enemy damage. '+skyBells[p.night-1]+' bell rang.';
  if(charted(p)||p.r!==0)return adviceBoss(p);
  const f=live(p)[0];
@@ -1520,6 +1527,8 @@ function fight(i){
  const tag=f=>{const same=p.foes.filter(x=>x.name===f.name);return same.length>1?'ABCDEFGH'[same.indexOf(f)]:''},called=f=>f.name+(tag(f)?' '+tag(f):'');
  const actors=p.units.map(v=>'<span data-hid="'+v.id+'" class="a-person '+(v.hp?'':'a-down')+'">'+sprite('hero',v.id===0?'#be5933':v.id===1?'#ffca40':'#568360','#63314d',v.id===1?'#185ad3':'#e33332')+(v.guard?ico(7,21):'')+'</span>').join('');
  const sky=p.r===4&&bossWave&&bellFork(p);
+ const guards=bossWave&&p.mission?.role===11&&p.foes[0].hp?
+  '<div class="a-pack">Guards · '+(fo.length-1)+' · Boss damage +'+Atlas.extra(p,p.foes[0])+'</div>':'';
  const mob=fo.map(f=>'<button data-foe="'+p.foes.indexOf(f)+'" data-family="'+f.key+'" aria-label="Target '+called(f)+' with '+display(f.hp)+' HP. '+strikeText(p,f)+'" data-do="A:target:'+p.i+':'+p.foes.indexOf(f)+'" class="a-mob '+(sky?'a-sky ':'')+(p.target===p.foes.indexOf(f)?'a-selected ':'')+(p.w%5?'':'a-elite')+'">'+sprite(sky?'sky':f.key,sky?(p.night?'#dc5af4':'#ff673b'):f.hue||((p.voyage&&f===p.foes[0]?islandColors[p.voyage.id]:({slime:['#46efca','#ffc365','#92ee58','#74dfff','#ffa7bc','#de98ff'][p.r],crab:['#ff6136','#cc5193','#a581f4','#24406a','#d4589b','#f34453'][p.r],wing:'#bca9ff',ram:'#d9a461',dragon:p.r===2?'#45c753':'#ff7048'})[f.key])),f.shade||(f.key==='slime'?['#239caa','#a65537','#28904a','#1774ab','#bc4a7b','#b647cc'][p.r]:'#85506b'))+(bossWave&&!p.r&&!charted(p)?'<span class="a-bell">'+sprite('bell','#ffca38','#d57719')+'</span>':'')+(tag(f)?'<i class="a-tag">'+tag(f)+'</i>':'')+'</button>').join('');
  let tip=p.target!=null?'Target · '+called(p.foes[p.target])+' ('+display(p.foes[p.target].hp)+' HP)':bossWave?(!charted(p)&&p.r===0?'Tide '+p.tide+' · ':'')+bossTip(p,h,u):p.r===0&&p.w===1&&!p.turns&&!S.flags.outing?'Try Attack twice. Your shield will come in handy soon.':p.w===2&&!S.a.lesson&&danger(p,u)?'It’s puffing up! Guard to block the pounce.':p.w===3&&p.round===1&&!S.flags.outing?'Arc hits both slimes. Cure heals a wounded ally.':charted(p)&&p.round===1?Atlas.roles[fo[0].role][1]:p.round===1&&fo.length>1?'Tap a foe to target it or attack the weakest.':p.log[0];
  const hpbar=fo.map(f=>btn('target:'+p.i+':'+p.foes.indexOf(f),'<span class="row"><small class="grow">'+called(f)+'</small><b>'+display(f.hp)+'</b></span>'+bar(f.hp,f.max,'#fe927a')+'<span class="a-next'+(f.heavy&&!f.stun?' a-heavy':'')+'">'+strikeText(p,f)+'</span>',-1,'a-foe'+(p.target===p.foes.indexOf(f)?' on':''),false,'Target '+called(f)+' with '+display(f.hp)+' HP. '+strikeText(p,f))).join('');
@@ -1527,7 +1536,7 @@ function fight(i){
  const commands=skillset(h).map(k=>btn('turn:'+i+':'+k,skills[k]+(cost(h,k,u)?' '+cost(h,k,u):''),icons[k],'vertical '+(hint.k===k&&p.mode===1?'on':''),reason(h,u,k,p),skills[k]+' · '+info[k]+(cost(h,k,u)?' · '+cost(h,k,u)+' MP':''))).join('');
  const party=p.units.map(v=>b('go:A:hero:'+v.id,face(get(v.id).face,36)+'<span class="a-hp'+(v.hp*3<v.max?' a-low':'')+'">'+display(v.hp)+'</span>',-1,'mini a-ally '+(u===v?'on':'')+(v.hp?'':' a-fallen'),false,get(v.id).name+' · '+display(v.hp)+' / '+display(v.max)+' HP')).join('');
  const tools=btn('auto:'+i,'Auto '+(p.mode===2?'✓':'○'),-1,p.mode===2?'good':'')+link('rules:'+h.id,'Tactics',13)+btn('log:'+i,'Run info',11);
- return '<section class="panel a-fight">'+head(isles(p)+' · '+progressText(p),2)+'<div class="a-battle"><div class="a-scene a-biome'+p.r+'">'+(p.mission?Roads.art(p.mission.zone):road(p)?Roads.art(Roads.zone(p.road)):charted(p)?'<canvas id="a-region" width="180" height="130" data-atlas="'+p.chart+'"></canvas>':p.r?'<canvas id="a-region"  width="180" height="130" data-region="'+p.r+'"></canvas>':'<div class="a-art"></div>')+'<div class="a-party">'+actors+'</div><div class="a-bad">'+mob+'</div></div><div class="a-console">'+
+ return '<section class="panel a-fight">'+head(isles(p)+' · '+progressText(p),2)+'<div class="a-battle"><div class="a-scene a-biome'+p.r+'">'+(p.mission?Roads.art(p.mission.zone):road(p)?Roads.art(Roads.zone(p.road)):charted(p)?'<canvas id="a-region" width="180" height="130" data-atlas="'+p.chart+'"></canvas>':p.r?'<canvas id="a-region"  width="180" height="130" data-region="'+p.r+'"></canvas>':'<div class="a-art"></div>')+'<div class="a-party">'+actors+'</div><div class="a-bad">'+mob+'</div>'+guards+'</div><div class="a-console">'+
   '<div class="row a-foes">'+hpbar+'</div>'+row(party+'<div class="grow"><small>'+h.name+' · '+display(u.hp)+' HP · '+u.mp+' MP'+(u.poison?' · Poison':'')+(u.chill?' · Chill':'')+(pair?' · Link '+p.link:'')+'</small>'+bar(u.hp,u.max)+'<div style="height:3px"></div>'+bar(u.mp,u.mana,'#50c7ff')+'</div>')+
   (pair&&p.link>=100?btn('turn:'+i+':9','Link · '+get(pair.id).name+' · '+talent(get(pair.id)),4,'good mini wide'):'<div class="a-note">'+tip+'</div>')+'<div class="a-moves">'+commands+'</div><div class="a-control">'+tools+'</div></div></div></section>'
 }

@@ -40,7 +40,7 @@ const Saga=(()=>{
  }
  const rank=m=>Math.round(m.power<0?4+(40+m.power)*.65:30+m.power*1.3);
  function foe(p,f,j){
-  const m=p.mission,n=rank(m),z=m.zone,end=p.w===10,mid=p.w===5;
+  const m=p.mission,n=rank(m),z=m.zone,end=p.w===10&&!j,guard=p.w===10&&j>0,mid=p.w===5;
   const t=Roads.land(z*4),colors=t[4].split(' '),k=(p.w+j+z)%3;
   f.name=end?m.boss:t[1].split('|')[k]+(mid?' chief':'');
   f.key=end?['moth','snake','owl','beetle','helm','ray','ram','hare','dragon'][z]:['wing','crab','slime'][k];
@@ -49,6 +49,11 @@ const Saga=(()=>{
   f.dmg=Math.round(4+n*.6+.26*Math.max(0,m.power)+(end?3:0));
   f.arm=Math.floor(n/13)+(f.role===1?2:0);
   f.hp=f.max=Math.round((60+n*13+Math.max(0,m.power)*5)*(end?1:mid?.44:.135));
+  if(guard){
+   f.key='wing';f.role=0;f.clock=j+1;f.arm=0;
+   f.name=p.horizon===100?'Silk moth':t[1].split('|')[j];
+   f.hp=f.max=Math.ceil(f.max*.42);f.dmg=Math.ceil(f.dmg*.45)
+  }
   if(f.role===9)f.steady=true
  }
  function reward(p){

@@ -111,10 +111,12 @@ const Chronicle=(()=>{
  }
  function bell(i){
   const [k,name,area,desc,story,dest]=G.bells[i],yes=G.known(k);
-  const final=['Choose a crossing','Visit the mill','Enter the forge','Sail beyond the map','Return to the keeper'];
+  const final=['Choose a crossing','Visit the mill','Enter the forge','Trade islands · Six partner ports','Return to the keeper'];
   const letter=i===3&&yes&&g().ending;
+  const next=letter&&g().finaleSeen&&Horizons.next();
+  const storyLink=next?b(next.to,'Continue · '+next.title,1,'wide primary')+link('ending','Reread Pip’s letter',11,'wide'):letter?link('ending','Read Pip’s letter',11,'wide primary'):'';
   return panel(name+' bell',place([6,0,2,5,1][i],'bells',yes?'RESTORED':area,name+' bell')+talk([0,3,11,7,10][i],area,yes?story:desc)+
-   (yes?(letter?link('ending','Read Pip’s letter',11,'wide primary'):'')+'<p>'+desc+'</p>'+link('bells','Choose a tide',10,letter?'wide':'wide primary')+nav(['cross','G:workshop','G:workshop','G:sea','W:pier'][i],final[i],1,'wide'):nav(dest,'Search · '+area,1,'wide primary')),10)
+   (yes?storyLink+'<p>'+desc+'</p>'+link('bells','Choose a tide',10,letter?'wide':'wide primary')+nav(['cross','G:workshop','G:workshop','G:sea','W:pier'][i],final[i],1,'wide'):nav(dest,'Search · '+area,1,'wide primary')),10)
  }
  function shelf(){
   const s=g().shelf,n=Object.keys(s).length;
@@ -171,7 +173,8 @@ const Chronicle=(()=>{
  function sea(){
   if(!G.known('sky'))return panel('The Uncharted Sea',poster(5,'ending')+talk(7,'Old Wick','There used to be six more lights out there. Let’s see if they remember us.')+'<p>Defeat the dragon at Starfall Peak. Restore the Sky bell to sail beyond the old map.</p>'+nav('map','Minnow Sound',1,'primary wide'),1);
   const s=g(),picked=G.island();
-  return panel('The Uncharted Sea',place(5,'ending','TRADE NETWORK   '+G.links()+' / 6',picked?picked.name:'Minnow Sound')+
+  return panel('Trade islands',place(5,'ending','TRADE NETWORK   '+G.links()+' / 6',picked?picked.name:'Minnow Sound')+
+  (s.finaleSeen?nav('H:home','Return to the main story',1,'wide'):link('ending','Read Pip’s letter',11,'wide'))+
   (s.freight?card('<b>Trade fleet · '+s.freight.ids.length+' ports</b>'+wait('freight',0,s.freight)):G.links()?btn('freight','Collect cargo from '+G.links()+' ports · 5m',18,'primary wide'):'')+
   (picked?btn('anchor','Return pier and watch to Minnow Sound',0,'wide'):'')+
   '<p>Chart each island by winning its expedition. Restore a settlement for a permanent trade partner. The fleet can collect one shipment from each partner per trip.</p>'+
@@ -247,7 +250,7 @@ const Chronicle=(()=>{
    talk(10,'A new apprentice','Did you really kill a dragon with that sword?')+
    talk(1,'Pip','No. Here. Take the shield.')+
    '<p class="gold">Outside, six distant lamps answer the lighthouse.</p>'+
-   b('go:H:home','Act II · The Thousand Isles',1,'wide primary')+grid(link('sea','Partner ports',1)+link('crew','Legacy',13)),4)
+   b('go:H:home',Horizons.arc()===2?'Act II · The Thousand Isles':'Beyond Starfall · Continue',1,'wide primary')+grid(link('sea','Partner ports',1)+link('crew','Legacy',13)),4)
  }
  function act(cmd){
   const [,k,a,d,e,f]=cmd.split(':'),i=+a,j=+d;

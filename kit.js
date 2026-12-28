@@ -140,7 +140,7 @@ const Kit=(()=>{
   k.last[p.i]=p.serial;
   const won=p.done==='Victory';
   if(!won&&!['Party fell','An ally fell'].includes(p.done))return;
-  if(!won&&(p.w<3||p.turns<2))return;
+  if(!won&&((p.mission?p.w+p.mission.waves-10:p.w)<3||p.turns<2))return;
   const set=p.mission?Math.min(5,Math.max(0,Math.floor((40+p.mission.power)/10))):p.voyage?.id??p.r;
   if(!sets[set])return;
   const count=won?++k.wins[set]:k.wins[set],id=k.next;

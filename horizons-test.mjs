@@ -57,6 +57,10 @@ function fight(id){
  const p=s.a.list[0];
  assert.equal(p.horizon,id,'Departure');
  A.offline(36000);
+ if(p.pause==='boss'&&p.mission.role===11){
+  assert.equal(p.foes.length,3);assert.equal(p.foes[0].role,11);
+  assert.ok(p.foes.slice(1).every(f=>f.hp>0&&f.hp<=f.max&&f.max<p.foes[0].max/4))
+ }
  if(p.pause==='boss'){tap('A:bossfight:0:2');A.offline(36000)}
  assert.ok(p.done,'Stopped at '+p.pause);
  return p
