@@ -1,0 +1,32 @@
+.cc .cc-cover{
+ position:relative;
+ overflow:hidden;
+ background:linear-gradient(105deg,#153856ee,#184659b8 60%,#566483aa),repeating-linear-gradient(135deg,#182e48 0 8px,#284866 8px 10px);
+ border-color:#6b909d;
+ box-shadow:inset 0 0 0 2px #152d49;
+ padding:11px
+}
+.cc-cover .face{outline:2px solid #edcf91;border-radius:3px;margin:2px 5px 2px 1px}
+.cc-cover h3{margin:0 0 3px;color:#fff4d9}
+.cc .cc-tabs,.cc .cc-schools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-bottom:9px}
+.cc .cc-tabs button,.cc .cc-schools button{padding:4px 1px;min-width:0;letter-spacing:-.12px}
+.cc .cc-schools button{flex-direction:column;gap:2px;background:#203e57;min-height:57px;font-size:11.5px}
+.cc .cc-tabs .on,.cc .cc-schools .on{background:#153146}
+.cc .cc-quote{padding:8px 10px;border-left:3px solid var(--sun);background:#1c3b54;border-radius:2px;margin:7px 0 10px}
+.cc .cc-quote p{margin:4px 0 0}
+.cc .cc-focus{border-color:#f3c878;box-shadow:inset 3px 0 0 #f3c878}
+.cc-meter{margin:9px 0;font-size:12px}
+.cc-meter .meter{margin-top:5px;border-radius:2px;height:7px}
+.cc-list{width:100%;text-align:left;padding:8px;gap:9px;background:#234560;overflow-wrap:anywhere;line-height:1.26}
+.cc-list small,.cc-cover small{font-weight:600;color:#c5dfed}
+.cc-list[aria-disabled=true]{opacity:.8;background:#1b354b}
+.cc-seal{flex:none;vertical-align:middle;filter:drop-shadow(0 2px 0 #06182488);pointer-events:none}
+.cc .card .stack{margin-top:7px}
+.cc .row>.grow{overflow-wrap:anywhere}
+.cc .grid>button{min-width:0;overflow-wrap:anywhere}
+@container (max-width:350px){
+ .cc .cc-schools button{font-size:10px}
+ .cc .cc-tabs button{font-size:11px}
+ .cc-list{gap:6px;padding:7px}
+ .cc-cover .face{--size:42px!important}
+}
