@@ -101,6 +101,8 @@ const World=(()=>{
  function nextGoal(){
   const say=(title,text,to,verb='Go',icon=1,route,story=title)=>Object.assign([title,text,to,verb,icon],{route,story});
   const march=(r,title,text)=>{
+   const n=Roads.next(r);
+   if(n>=0){title=Roads.name(n);text=Roads.land(n)[0]+' · '+Roads.tip({road:n})}
    const i=A.availableParty(),story=r===0?'Find the ferry bell':title;
    const underway=S.a.list.find(p=>p&&!p.done&&!(p.chart>=0)&&!p.voyage&&p.r===r);
    if(underway){
@@ -115,14 +117,17 @@ const World=(()=>{
     return h?say('Heroes away','Check '+h.name+'’s assignment or wait for a return.','go:'+A.locate(h),'View',2,r,story):say('Recruit a hero','Your guild needs an active hero.','go:A:heroes','Meet',2,r,story)
    }
    const lost=A.lostLast(r),plan=S.a.plans[i];
-   const help=(lost||!S.flags.bell||!plan.ids.length||plan.ids.some(id=>G.heroes(id)?.away))&&A.remedy(i,lost);
+   const failed=S.a.list[i];
+   const canRetry=failed?.failure&&(failed.road??-1)===n&&!(failed.grade>0)&&failed.r===r&&failed.w>=6&&!failed.voyage&&!(failed.chart>=0)&&failed.goal!==5&&
+    (n>=0?Roads.record(n).camp:S.a.stats[r].camp);
+   const help=(lost||!S.flags.bell||!plan.ids.length||plan.ids.some(id=>G.heroes(id)?.away))&&A.remedy(i,lost&&!canRetry);
    if(help){
     const dest=help.to==='A:enlist:'+i&&(plan.route!==r||plan.chart>=0||G.voyage(i))?help.to+':'+r:help.to;
     return say(help.title,help.text,dest,help.verb,help.icon,r,story)
    }
-   const failed=S.a.list[i];
-   if(failed?.failure&&failed.r===r&&failed.w>=6&&!failed.voyage&&!(failed.chart>=0)&&failed.goal!==5&&S.a.stats[r].camp)
+   if(canRetry)
     return say(title,'Your camp is ready. Return with a full crew.','A:retryCamp:'+i+':'+failed.serial,'Retry',2,r,story);
+   if(n>=0)return say(title,text,'go:A:roads:'+Roads.zone(n),'Plan',2,r,story);
    return say(title,text,'A:route:'+i+':'+r,'Set out',2,r,story)
   };
   if(!S.flags.outing)return say('The tide is late','A slime stole the ferry bell. Guard when it puffs up.','go:A:fight:0','Go',2,0,'Find the ferry bell');
@@ -163,6 +168,8 @@ const World=(()=>{
     'Tap a building to go inside. Its rooms run across the top. A gold dot means something there is new or ready.',
     'The two portraits above your tabs open parties. Tap again to return. A glowing frame means a decision or a report is waiting.',
     'Guard a pounce and let Pip remember it. In Tactics, the first legal rule wins. Auto takes turns anywhere while you play.',
+    'After Hillpost, open the bell roads on the map. Clear both middle roads before the keeper. Earn thread with optional favors and use it to weave stronger banners in your party plan.',
+    'Turn on potions in orders. A crew can drink up to three per trip. Auto keeps its supplies when you are away.',
     'A hero can only serve in one place. The founder can always fish. Town guards can defend without heroes.',
     'Revisit a hard turn in the practice yard. Reorder a tactic, then replay the same moment without risking loot.',
     'At 30 job mastery choose a specialty. At 75 its passive can travel to another job. Train to 150 for its full power.',
@@ -196,7 +203,7 @@ const World=(()=>{
  }
  function bag(){
   const goods=[['gold','Gold',19,'T:shop'],['wood','Wood',18,'T:jobs'],['ore','Ore',17,'A:route:0'],['fish','Fish',9,'T:shop'],['rare','Rarities',23,'T:shop'],['lunch','Lunches',24,'inn'],['shells','Shells',3,'T:jobs'],['potions','Potions',15,'inn']];
-  return panel('Guild stores','<div class="grid">'+goods.map(([k,t,n,p])=>link(p,'<span class="grow">'+t+'<br>'+num(S[k])+'</span>',n)).join('')+'</div><p class="muted">Spend shells on training, tempering and workshop orders. Trinkets on the guild shelf help both parties automatically.</p><h3>Dock supplies</h3><div class="stack">'+[['wood','6 wood',12,18],['ore','4 ore',16,17],['potions','1 potion',8,15]].map(([k,t,g,n])=>b('buy:'+k,t+' · '+g+'g',n,'',S.gold<g&&shortfall({gold:g}))).join('')+'</div><p class="muted">Your stored food keeps. Watch for spoilage on the market tray.</p>',3)
+  return panel('Guild stores','<div class="grid">'+goods.map(([k,t,n,p])=>k==='potions'?b('stock','<span class="grow">Potions<br>'+num(S[k])+' · Stock up</span>',15):link(p,'<span class="grow">'+t+'<br>'+num(S[k])+'</span>',n)).join('')+'</div><p class="muted">Spend shells on training, tempering and workshop orders. Trinkets on the guild shelf help both parties automatically.</p><h3>Dock supplies</h3><div class="stack">'+[['wood','6 wood',12,18],['ore','4 ore',16,17],['potions','1 potion',8,15],['potions:10','10 potions',80,15]].map(([k,t,g,n])=>b('buy:'+k,t+' · '+g+'g',n,'',S.gold<g&&shortfall({gold:g}))).join('')+'</div><p class="muted">Your stored food keeps. Watch for spoilage on the market tray.</p>',3)
  }
  function inn(){
   const rate=S.smokeLocation==='inn'?2:3;
@@ -349,8 +356,13 @@ const World=(()=>{
   }
   if(a==='gift'||a==='exchange'){Villages.act(a,+k);return}
   if(a==='post'){S.flags.letter=true;go('T:race');return}
+  if(a==='stock'){
+   pop('Potions · '+S.potions+' in bag','<p>Enable potions in party orders. On Auto, heroes drink at low health unless guarding or following their own potion rules.</p>'+
+    [1,10].map(q=>b('buy:potions:'+q,'Buy '+q+' · '+8*q+' gold',15,'wide',S.gold<8*q&&shortfall({gold:8*q}))).join(''));return
+  }
   if(a==='buy'){
-   const [q,g]={wood:[6,12],ore:[4,16],potions:[1,8]}[k];if(S.gold>=g){S.gold-=g;S[k]+=q;sound('coin')}
+   if(k==='potions')closePop();
+   const [q,g]={wood:[6,12],ore:[4,16],potions:n==='10'?[10,80]:[1,8]}[k];if(S.gold>=g){S.gold-=g;S[k]+=q;sound('coin')}
   }
   if(a==='cook'){
    const rate=S.smokeLocation==='inn'?2:3,q=Math.min(k==='all'?Infinity:1,Math.floor(S.fish/rate));

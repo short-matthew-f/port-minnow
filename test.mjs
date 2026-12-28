@@ -1,3 +1,4 @@
+import './roads-test.mjs';
 import './interface-test.mjs';
 import './district-test.mjs';
 import './kit-test.mjs';

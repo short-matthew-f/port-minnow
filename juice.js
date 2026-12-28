@@ -195,7 +195,7 @@ const Juice=(()=>{
    const good=delta>0,ret=e.perfect&&!d.hero;
    d.hp=Math.min(d.max,Math.max(0,d.hp+delta));d.bar.style.setProperty('--hp',d.hp/d.max*100+'%');
    if(!good){d.hit=t;d.push=(d.hero?-1:1)*(big?14:8)}
-   word(m,d,(ret?'Counter ':'')+(good?'+':'')+String(+delta.toFixed(2)).replace('-','−'),colors[good?3:ret||k===9?1:d.hero?6:0],t);
+   word(m,d,(ret?'Counter ':'')+(good?'+':'')+(delta<0?'−':'')+Math.ceil(Math.abs(delta)),colors[good?3:ret||k===9?1:d.hero?6:0],t);
    spray(m,d.x,d.y,good?9:big?24:13,good?3:k===7?2:k===9?5:1,t,good?0:d.hero?-1:1);
    if(ret)cue('swing',1.2)
   }

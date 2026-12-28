@@ -8,7 +8,7 @@ const Places=(()=>{
  // [page, tab name, other pages that belong to this room, when it appears]
  const places=[
   {tab:'map',name:'Minnow Sound',icon:1,rooms:[
-   ['map','Sound',['A:route','cross','hill','village','T:bridge']],
+   ['map','Sound',['A:route','A:roads','cross','hill','village','T:bridge']],
    ['G:sea','Islands',['G:port','G:ending'],known('G:sea')],
    ['A:atlas','Atlas',['A:trail','D:pages'],()=>Atlas.ready()],
    ['G:bells','Tides',['G:bell','G:orders'],known('G:bells')]]},

@@ -93,3 +93,22 @@ button.a-seat{flex-direction:column;gap:2px;min-width:0;min-height:86px;padding:
 .a-loss .row,.a-retry button{margin:8px 0}
 .a-loss .a-kept{font-weight:700;color:#8df4d9;margin:.6em 0 .2em}
 .a-retry{border-left:3px solid #6cd7bd}
+.r-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 10px}
+.r-tabs button{display:block;font-size:13px;padding:7px 2px;min-height:52px}
+.r-tabs .pic{display:none}
+.r-band{position:relative;overflow:hidden;aspect-ratio:2.46;margin-bottom:10px;border-radius:5px;border:2px solid #081d36}
+.r-band>div{position:absolute;inset:0;display:flex;justify-content:flex-end;flex-direction:column;padding:10px;background:linear-gradient(0deg,#081a31ed,transparent 70%);text-shadow:1px 2px #172038}
+.r-band small{font-size:11px;letter-spacing:1px;font-weight:800;color:#ffdf94}
+.r-band strong{font-size:24px;color:#fffbea;font-family:var(--display,inherit)}
+.r-sky{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.r-band .r-sky{height:auto;top:-25%}
+.r-stop .row,.r-win button{margin-top:8px}
+.r-stop button{padding:5px;min-height:39px}
+.r-stop{border-left:3px solid #e9b04e}
+.r-brief{padding:10px 2px;margin-bottom:9px}
+.r-brief p{margin:6px 0 3px}
+.r-win{background:linear-gradient(115deg,#11464e,#1d3753);border-color:#62beab}
+
+.r-errand{border-left:3px solid #7edbb5;padding-left:8px;color:#a4f1d0;font-size:14px}
+.r-win button+button{margin-top:5px}
+.r-loom{margin-top:5px}

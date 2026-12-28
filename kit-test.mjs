@@ -111,3 +111,25 @@ assert.ok(kit.validate())
 assert.match(kit.inspect('bag'),/pieces/)
 assert.match(kit.inspect('salvage'),/Auto-salvage/)
 console.log('Nine slots, sets, named gear, route guarantees, socket refunds, forging, salvage locks, auto-salvage and inheritance passed.')
+
+// A set fitting uses only the offered spare items and protects heirlooms.
+{
+ const {play,win,S,kit}=fixture()
+ for(let i=0;i<24;i++)win(4)
+ const [a,b]=S.kit.bag
+ play('wear:'+a.id+':1','fit:4','outfit:4:0')
+ const equipped=S.kit.bag.filter(v=>v.owner===0)
+ assert.equal(a.owner,1)
+ assert.ok(equipped.length>=6)
+ assert.equal(new Set(equipped.map(v=>v.slot)).size,equipped.length)
+ assert.match(kit.inspect('item:'+b.id),/Compare & equip/)
+ const locked=equipped[0]
+ play('lock:'+locked.id)
+ for(let i=0;i<24;i++)win(3)
+ play('fit:3','outfit:3:0')
+ assert.equal(locked.owner,0)
+ assert.ok(S.kit.bag.some(v=>v.owner===0&&v.set===3))
+ const spare=S.kit.bag.find(v=>v.owner===-1&&v.set===4)
+ play('fit:4','wear:'+spare.id+':1','outfit:4:1')
+ assert.equal(S.kit.bag.filter(v=>v.owner===1).length,a.slot===spare.slot?1:2)
+}

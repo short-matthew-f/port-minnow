@@ -117,7 +117,7 @@ const run=Function(`
   {
    const keep=[S.flags.bell,S.a.plans.map(p=>p.ids),S.heroes.map(h=>h.rules),S.a.history];
    S.flags.bell=false;S.flags.grant=true;S.a.list=[null,null];S.heroes.forEach(h=>h.away='');
-   const [x,y,z]=S.heroes;S.a.plans[0].ids=[x.id];
+   const [x,y,z]=S.heroes;S.a.plans[0].route=1;S.a.plans[0].ids=[x.id];
    assert.equal(Places.next().to,'A:enlist:0:0');action(Places.next().to);assert.equal(page,'A:plan:0');assert.ok(modal.open);
    action('A:join:0:'+y.id+':1');action('A:join:0:'+z.id+':2');
    S.a.book[0]=true;x.rules=[[1,1,0],[8,0,0]];z.rules=[[1,1,0],[8,0,0]];y.rules=[[8,0,0]];

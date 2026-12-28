@@ -439,8 +439,9 @@ function shelf(r){
  const p=progress(),next=p.next,count=p.cleared;
  const hero=count===108?'The atlas is whole':'Continue · '+p.name;
  return panel('The school atlas',banner(next,hero)+
- card(title('A missing coast '+badge(count,108))+bar(count,108,'#f3bc67')+
- '<p>'+p.stars+' / 432 seals · '+p.secrets+' / 108 secrets</p>'+
+ card(title(regionFor(next).name+' · '+routeIds(p.region).filter(i=>won(i)).length+' / 9')+
+ bar(routeIds(p.region).filter(i=>won(i)).length,9,'#f3bc67')+
+ '<details><summary>Collection totals</summary><p>'+p.stars+' / 432 seals · '+p.secrets+' / 108 secrets</p></details>'+
  (count===108?'<p>'+p.stars+' seals charted. Win under Eclipse to unlock that road’s Night watch. '+data().nights+' watch fires lit.</p>':
  '<p>'+regionFor(next).opening+'</p>')+
  home(count===108?'atlas:11':'trail:'+next,hero,1,'wide primary')+b('go:D:pages','Missing pages · '+Object.values(S.d?.books||{}).filter(n=>n>=3).length+' / 12',13,'wide'))+

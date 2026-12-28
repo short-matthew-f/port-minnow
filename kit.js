@@ -224,7 +224,7 @@ const Kit=(()=>{
  const members=to=>alive().map(h=>link(to+h.id,face(h.face,37)+grow('<b>'+h.name+'</b><br>'+small((h.away||h.job)+' · '+worn(h).length+'/9'))+'›',-1,'wide kitLeft')).join('');
  const funds=()=>'<div class="kitFunds">'+ico(19,18)+num(S.gold)+'g '+ico(17,19)+S.ore+' ore '+ico(23,18)+state().shards+' shards</div>';
  function setNote(i,n){
-  return '<div class="kitSet"><b>'+names[i]+' · '+n+(n===1?' piece':' pieces')+'</b>'+
+  return '<div class="kitSet"><b>'+names[i]+(n===null?' · Set bonuses':' · '+n+(n===1?' piece':' pieces'))+'</b>'+
    sets[i].map(([key,b],j)=>'<span class="'+(n>=(j+1)*2?'kitPlus':'muted')+'">'+(j+1)*2+' · '+attr(key,b)+'</span>').join('')+'</div>'
  }
  // The three smithy pieces sit with the nine found ones: one page for what a
@@ -250,11 +250,42 @@ const Kit=(()=>{
  }
  function compare(h,a){
   const current=worn(h);
-  const before=aggregate(current),after=aggregate([...current.filter(x=>x.slot!==a.slot),a]);
+  return delta(current,[...current.filter(x=>x.slot!==a.slot),a])
+ }
+ function delta(current,next){
+  const before=aggregate(current),after=aggregate(next);
   const diff=Object.keys(labels).map(k=>after[k]===before[k]?'':'<b class="'+(after[k]>before[k]?'kitPlus':'kitMinus')+'">'+attr(k,after[k]-before[k])+'</b>').filter(Boolean);
   if(before.echo!==after.echo)diff.push(after.echo?'Gains Returning Tide':'Loses Returning Tide');
   return diff.join(' · ')||'Same bonuses'
  }
+ // Freeze the items shown in the fitting room, including slots being replaced.
+ // An expedition finishing behind the dialog must never change this selection.
+ let fitting=null;
+ function preview(set){
+  if(!sets[set])return;
+  const spares=state().bag.filter(a=>a.owner<0&&a.set===set);
+  const items=slotNames.map((_,i)=>best(spares.filter(a=>a.slot===i))).filter(Boolean);
+  fitting=new Map();
+  const rows=alive().filter(canEdit).map(h=>{
+   const current=worn(h),replaced=[],add=[];
+   for(const a of items){
+    const old=current.find(v=>v.slot===a.slot);
+    if(old&&(old.locked||state().heirs[h.id]===old.id||old.set===set))continue;
+    if(old)replaced.push(old);
+    add.push(a)
+   }
+   if(!add.length)return '';
+   const after=current.filter(v=>!replaced.includes(v)).concat(add);
+   fitting.set(h.id,{add,replaced,old:current});
+   const n=after.filter(a=>a.set===set).length;
+   return card(row(face(h.face)+grow('<b>'+h.name+' · '+n+' / 9</b><br>'+delta(current,after)))+
+    '<p>'+small('Equip '+add.map(a=>name(a)+rank(a)).join(', '))+'</p>'+
+    (replaced.length?'<p>'+small('Return to Bag · '+replaced.map(name).join(', '))+'</p>':'')+
+    btn('outfit:'+set+':'+h.id,'Equip '+add.length+' on '+h.name,2,'wide good'))
+  }).join('');
+  pop(names[set]+' set',setNote(set,null)+note('Uses the highest rarity spares. Keeps matching, locked and inheritance pieces. Changes include all set bonuses.')+(rows||note('No open slots on heroes at home.')))
+ }
+ const ensemble=a=>btn('fit:'+a.set,names[a.set]+' set · Compare & equip',22,'wide mini');
  function slotView(h,slot){
   const current=worn(h).find(a=>a.slot===slot);
   const available=state().bag.filter(a=>a.slot===slot&&a.owner<0).sort((a,b)=>b.tier-a.tier||b.id-a.id);
@@ -298,18 +329,20 @@ const Kit=(()=>{
   h=hero(a.owner)||h;
   const owner=a.owner>=0;
   const away=h?.away&&!h.retired?card('<b class="gold">'+h.name+' · '+h.away+'</b><p>Equipment changes are available when '+h.name+' returns home.</p>'+b('go:'+A.locate(h),'View assignment',1,'wide')):'';
-  return header(a)+away+card(
+  const party=alive().filter(canEdit).sort((left,right)=>Number(S.a?.plans?.[0].ids.includes(right.id))-Number(S.a?.plans?.[0].ids.includes(left.id)));
+  const shortcuts=!h&&party.length?quick(a.id,party.slice(0,3),false):'';
+  return header(a)+away+shortcuts+card(
    (undertow(a)?'<b class="gold">Returning Tide</b><p>+12% counter damage · +8% healing received</p>'+note('Every third counterattack repeats the last offensive spell cast by an ally.'):'')+
    a.mods.map(mod=>'<p>'+affix(mod)+'</p>').join('')+
    (a.history.length?note('Heirloom · '+a.history.map(id=>hero(id).name).join(' → ')):'')+
    (a.enchant<0?'':note('Enchanted · '+enchants[a.enchant][0]+' · '+attr(...enchants[a.enchant].slice(1))))+
    (a.stones.length?row(a.stones.map(i=>i<0?small('◇ Empty'):'<b style="color:'+gems[i][3]+'">◆ '+gems[i][0]+' '+attr(...gems[i].slice(1,3))+'</b>').join('')):'')+
    (h?owner?row(face(h.face)+grow(h.name+' · '+(h.away||h.job))+btn('off:'+a.id,'Unequip',-1,'',!canEdit(h)&&unavailable(h))):
-    note('Change for '+h.name+' · '+compare(h,a))+btn('wear:'+a.id+':'+h.id,'Equip '+h.name,2,'wide primary',!canEdit(h)&&unavailable(h)):link('choose:'+a.id,'Choose a hero',2,'wide primary'))+
+    note('Change for '+h.name+' · '+compare(h,a))+btn('wear:'+a.id+':'+h.id,'Equip '+h.name,2,'wide primary',!canEdit(h)&&unavailable(h)):(shortcuts&&party.length<=3?'':link('choose:'+a.id,shortcuts?'Other heroes':'Choose a hero',2,shortcuts?'wide':'wide primary')))+
    grid(link('bench:'+a.id,'Forge',6)+btn('lock:'+a.id,a.locked?'Unlock':'Lock',-1,a.locked?'on':'',a.tier===6&&'This unique item is always protected.'))+
    (owner?btn('legacy:'+a.id,state().heirs[h.id]===a.id?'★ Selected for inheritance':'Pass down on retirement',4,'wide',!canEdit(h)&&unavailable(h)):
     btn('break:'+a.id,'Salvage · '+value(a)+' shards',-1,'wide',!extractable(a)&&(a.owner>=0?'Unequip before salvaging.':a.tier===6?'Unique items cannot be salvaged.':'Unlock the item first.'))))+
-   setNote(a.set,h?worn(h).filter(v=>v.set===a.set).length:0)+
+   setNote(a.set,h?worn(h).filter(v=>v.set===a.set).length:0)+ensemble(a)+
    link('hunt:'+a.slot+':'+a.set,'Find more of this set',1,'wide')
  }
  function terms(a){
@@ -373,6 +406,19 @@ const Kit=(()=>{
  function act(cmd){
   const [,verb,x,y]=cmd.split(':'),i=+x,j=+y,k=state(),a=item(i),h=hero(j);
   switch(verb){
+   case 'fit':return preview(i);
+   case 'outfit':{
+    const plan=fitting?.get(j);
+    if(!plan||!canEdit(h))return;
+    fitting=null;closePop();
+    const current=worn(h);
+    if(current.length!==plan.old.length||current.some(v=>!plan.old.includes(v))||
+     plan.replaced.some(v=>v.locked||k.heirs[j]===v.id)||
+     plan.add.some(v=>item(v.id)!==v||v.set!==i||v.owner>=0))return toast('Equipment changed. Compare again.');
+    for(const v of plan.replaced)v.owner=-1;
+    for(const v of plan.add)v.owner=j;
+    cue('shield');toast(h.name+' · '+plan.add.length+' equipped');break
+   }
    case 'browse':{
     const section=cmd.split(':')[2];
     if(section!=='bag'&&section!=='hunt')return;
@@ -430,16 +476,19 @@ const Kit=(()=>{
   const a=state()&&item(id);
   return a?{id:a.id,slot:a.slot,name:name(a),rarity:tiers[a.tier],tier:a.tier,color:colors[a.tier]}:null
  }
- function quick(id,units){
+ function quick(id,units,offerSet=true){
   const a=item(id);
   if(!a)return '';
-  if(a.owner>=0)return note('Equipped by '+hero(a.owner).name);
+  const offer=offerSet?ensemble(a):'';
+  if(a.owner>=0)return note('Equipped by '+hero(a.owner).name)+offer;
   const choices=units.map(u=>hero(u.id)).filter(canEdit);
   if(!choices.length)return '';
   return '<div class="a-wear">'+choices.map(h=>{
-   const old=worn(h).find(v=>v.slot===a.slot);
-   return btn('wear:'+id+':'+h.id,'<span>Equip '+h.name+'<br><small>'+compare(h,a)+(old?'<br>Replaces '+name(old):'')+'</small></span>',-1,'grow mini')
-  }).join('')+'</div>'
+   const list=worn(h),old=list.find(v=>v.slot===a.slot);
+   const pieces=1+list.filter(v=>v.set===a.set&&v!==old).length;
+   const bonus=pieces%2===0&&pieces<=6&&old?.set!==a.set?'<br>★ Set of '+pieces:'';
+   return btn('wear:'+id+':'+h.id,'<span>Equip '+h.name+'<br><small>'+compare(h,a)+bonus+(old?'<br>Replaces '+name(old):'')+'</small></span>',-1,'grow mini')
+  }).join('')+'</div>'+offer
  }
  function sprite(id){const a=item(id);return a?part(a):''}
  const ready=()=>({'K:bag':state().bag.length?['k'+state().bag.at(-1).id]:[]});

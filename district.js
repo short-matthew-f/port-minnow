@@ -178,18 +178,19 @@ const District=(()=>{
  const limit=()=>3+2*lv(0);
  function hallmark(i){
   const p=S.a.plans[i];
-  return [p.ids.join(','),p.route,p.chart,p.rank,p.escort,p.mode,p.stop,p.campOrder,p.checkpoint,p.goal,p.potions].join(':')
+  return [p.ids.join(','),p.route,p.chart,p.rank,p.escort,p.mode,p.stop,p.campOrder,p.checkpoint,p.goal,p.potions,p.road,p.grade,p.flag].join(':')
  }
  function ready(i){
   const p=S.a.list[i],q=S.a.plans[i];
   if(!p||p.done!=='Victory'||p.voyage||G.voyage(i))return 'Finish a route with this party first.';
+  if((q.road??-1)!==(p.road??-1)||q.road>=0&&q.grade!==p.grade)return 'Finish this road first.';
   if(q.ids.join()!==p.units.map(u=>u.id).join()||(q.chart>=0?q.chart!==p.chart||q.rank!==p.rank:p.chart>=0||q.route!==p.r))return 'Win on this route with this lineup first.';
   if(q.ids.some(id=>G.heroes(id).away))return 'Wait for everyone to return.';
   if(q.mode!==2||!q.campOrder||q.potions!==0||q.stop!==0)return 'Set Auto, a camp path, no potions and return at victory or defeat.';
   return ''
  }
  function orders(i){
-  const o=state().orders[i],q=S.a.plans[i],note=ready(i),name=Atlas.trails[q.chart]?.name||A.routes[q.route];
+  const o=state().orders[i],q=S.a.plans[i],note=ready(i),name=Roads.name(q.road)||Atlas.trails[q.chart]?.name||A.routes[q.route];
   return panel(A.crews[i]+' · Dispatch',card('<h3 class="gold">'+esc(name)+'</h3>'+
     '<p>Repeat a cleared route while the game is open. Stop on a loss, an order change or leaving the app. Only the current trip can finish while away.</p>'+
     (o?'<b>'+goals[o.goal]+' · '+o.left+' trips left</b><p>Food budget remaining · '+o.food+'</p>'+b('D:stop:'+i,'Stop after this trip',-1,'wide bad'):

@@ -22,6 +22,17 @@ The tide is late and your first recruit has borrowed your shield. Teach Pip to f
 
 Set **Camp** in a party’s orders before departure. **Ask me** waits at the fork, including on existing saves. On Auto, **Short path** skips wave 7 and **Long path** takes all waves. Both automatically restore the party, even if you leave from the checkpoint or close the game. Use the long path to rescue Tansy or recover a relic. Whole route also requires a wave 1 start. An explicit return order still brings everyone home. First-time bosses wait for you. Only the current outing runs while you are away.
 
+## From Hillpost to Starfall
+
+Go to **Map → Briar Wood → Cider Vale** after the crossing. For an older guild, open any bell destination on the map to play the new chapters. Destinations you have already attempted stay open.
+
+- **Choose a road.** Each of the nine chapters opens with a story, offers two roads in either order and ends with a keeper. Clear three chapters before taking on each of the three bell bosses. A local guide of the indicated class gives everyone 5 extra HP. From a victory report, Plan lets you review the next trip. Depart repeats your crew and orders there if your supplies are ready.
+- **Choose a banner.** Each keeper unlocks one. Equip one per party in the plan. Collect local thread to weave it twice, for 14 and 32 thread. Full trips earn 2, starts at camp earn 1, and each first win adds 1. On the middle roads, the optional favor adds another thread when you start at wave 1. The first four wins plus both favors can pay for your first upgrade.
+- **Take another shot.** Tempest and Midnight open one road at a time. Their enemies change tactics. They pay 1 and 2 additional thread per win respectively. Win every Tempest road in a chapter to add 4 max HP to all parties. The same feat on Midnight adds 1 attack. Bonuses apply when a crew leaves.
+- **Check your potions.** New crews allow up to two per trip. Pick Off, 1, 2 or 3 in party orders. Auto uses them below 30% HP when a hero has no custom potion rule and isn't guarding. The no-potions challenge and offline travel never spend potions. Existing limits stay as saved. Buy a refill in the plan or ten at once in the Bag.
+- **Learn from a loss.** Your report shows the final hit, remaining enemy health, supplies and rewards. If a tested rule saves someone on the last round, you can teach it and undo it. Retry from camp starts at wave 6 with everyone restored where that checkpoint is available. A full attempt earns more XP and loot.
+- **Try a matching set.** On a report or item page choose Compare & equip. Preview the full stat change including lost bonuses. Matching equipment, locked pieces and designated heirlooms stay on the hero. Replaced pieces go back to the Bag.
+
 ## The school atlas
 
 [Play](https://short-matthew-f.github.io/port-minnow/) · [Release notes, playtest results and limits](RELEASE-NOTES.md)

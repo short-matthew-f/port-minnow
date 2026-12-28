@@ -1,4 +1,14 @@
-# Port Minnow · Quest & updates
+# Port Minnow · The bell roads
+
+**Finding the way.** Pounce rules now match every pounce. Auto stays on when you tap Link. Camp restores the party when you arrive. The party screen shows its healing budget and available supplies. Reports reveal bell stories, let you try on drops and lead to the next goal. The fishing hook follows short downward drags. New customer prices, tower refund descriptions, the first race and the quest list have been revised.
+
+**Trying again.** See the last hit and enemy HP, what you kept, how much closer you got and a shortcut to camp. Practice uses recorded gear and combat state. A suggested rule must save a hero in that round before it appears. Boss replays can jump to low health, the biggest hit or the last turn.
+
+**Beyond Hillpost.** Nine illustrated chapters add 36 expeditions, 18 optional favors, 9 banners, 6 smithy designs and 72 higher-rank rematches. Returning guilds keep routes they have already attempted and can revisit them from the map. Chapter records, bell bosses, island voyages and atlas seals stay separate.
+
+**Checks.** Run `node test.mjs` for the full suite. The campaign test plays from the shield lesson through Starfall on earned supplies and checks both rematch tiers in Cider Vale. Build with `node pack.mjs --pages` for the web app or `node pack.mjs` for a single offline file.
+
+## Earlier · Quest & updates
 
 - The top bar keeps the story visible during side activities. Open it to resume a manual turn, answer a camp or boss choice, see results and catch up on discoveries. Town and the Guild charter update during Auto.
 - A defeat shows the last hit up front. New recruits, Link, Ambush and battle lessons explain how to use them. A result stays marked until you open it deliberately or act on it.

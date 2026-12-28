@@ -206,7 +206,7 @@ function validateSave(raw){
 }
 function validateExpansion(d){
  const g=d.g;
- Kit.validate();P.validate();Atlas.validate?.(d);W.validate?.();District.validate();
+ Kit.validate();P.validate();Atlas.validate?.(d);Roads.validate();W.validate?.();District.validate();
  function check(ok){if(!ok)throw Error('Incompatible guild data')}
  check(Array.isArray(g.bells)&&g.bells.every(k=>G.bells.some(b=>b[0]===k))&&Array.isArray(g.ring)&&g.ring.every(k=>g.bells.includes(k)));
  check(Array.isArray(g.ports)&&g.ports.length===6&&g.ports.every(p=>Number.isInteger(p.wins)&&p.wins>=0)&&g.picks.length===2);

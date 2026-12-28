@@ -111,7 +111,7 @@ const Chronicle=(()=>{
  }
  function bell(i){
   const [k,name,area,desc,story,dest]=G.bells[i],yes=G.known(k);
-  const final=['Board the ferry','Visit the mill','Enter the forge','Sail beyond the map','Return to the keeper'];
+  const final=['Choose a crossing','Visit the mill','Enter the forge','Sail beyond the map','Return to the keeper'];
   return panel(name+' bell',place([6,0,2,5,1][i],'bells',yes?'RESTORED':area,name+' bell')+talk([0,3,11,7,10][i],area,yes?story:desc)+
    (yes?'<p>'+desc+'</p>'+link('bells','Choose a tide',10,'wide primary')+nav(['cross','G:workshop','G:workshop','G:sea','W:pier'][i],final[i],1,'wide'):nav(dest,'Search · '+area,1,'wide primary')),10)
  }
@@ -269,7 +269,7 @@ const Chronicle=(()=>{
    case 'settle':G.settle(i);break;
    case 'sail':{
     if(!G.open(i)||A.status(j).busy)return;
-    g().picks[j]=i;S.a.plans[j].route=5;S.a.plans[j].chart=-1;S.a.plans[j].checkpoint=false;go('A:plan:'+j);return
+    g().picks[j]=i;S.a.plans[j].road=-1;S.a.plans[j].grade=0;S.a.plans[j].route=5;S.a.plans[j].chart=-1;S.a.plans[j].checkpoint=false;go('A:plan:'+j);return
    }
    case 'cancel':G.cancel(i);break;
    case 'resolve':G.resolve(i);sound('win');break;

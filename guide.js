@@ -9,20 +9,21 @@ const Guide=(()=>{
  }
  function hud(){
   if(!S.flags.started)return '';
-  const task=Places.decisions()[0],goal=Places.story(),items=news();
-  const line=task?.brief||(items.length?items[0].title:'Quest & updates ›');
+  const task=Places.decisions()[0],goal=Places.story();
+  if(page==='G:ending')return b('guide',face(1)+'<span class="grow"><strong>The fourth dragon</strong><small>Pip’s letter · Quest ›</small></span>',-1,'clear quest');
+  const line=task?.brief||(goal.title===goal.story?'Quest · '+goal.verb+' ›':goal.title+' ›');
   return b('guide',face(0)+'<span class="grow"><strong>'+esc(goal.story)+'</strong><small aria-live="polite">'+esc(line)+'</small></span>',-1,
-   'clear quest'+(task||items.length?' alert':''),false,goal.story+' · '+line)
+   'clear quest'+(task||S.unread?' alert':''),false,goal.story+' · '+line)
  }
  function content(){
-  const tasks=Places.decisions(),story=Places.story(),next=Places.next(),items=news();
+  const tasks=Places.decisions(),story=Places.story(),next=Places.next(),items=news().filter(o=>!o.seen);
   if(!tasks.some(t=>t.to===next.to)&&next.to!==story.to)tasks.push(next);
   const queue=tasks.map(t=>Places.nextBar(t)).join('');
   const more=tasks.some(t=>t.to===story.to.replace('go:A:fight:','party:'))?'':Places.nextBar(story);
   return '<div id="guide"><h3 class="gold">'+esc(story.story)+'</h3>'+queue+more+
-   (items.length?'<h3>New in the guild · '+items.length+'</h3>'+items.map(o=>
+   (items.length?'<div class="row"><h3 class="grow">Guild · '+items.length+' new</h3>'+b('news:all','Mark news read',-1,'mini')+'</div>'+items.slice(0,3).map(o=>
     b('news:'+o.id,'<span class="grow"><b>'+esc(o.title)+'</b><small>'+esc(o.text)+'</small></span>›',11,'guide-news')).join('')+
-    b('news:all','Mark news read',-1,'wide mini'):'')+
+    (items.length>3?'<p>See all '+items.length+' updates in the log.</p>':''):'')+
    '<p class="grid">'+b('go:reports','Log'+(S.unread?' · '+S.unread:''),11)+b('go:help','How to play',13)+'</p></div>'
  }
  // Background Auto can finish while a player reads a menu. Only replace
@@ -78,6 +79,11 @@ const Guide=(()=>{
    if(item){acknowledge(item);go(item.link||'reports')}
    return true
   }
+  // Opening the destination directly also counts as reading its notice.
+  if(/^(?:root|go|tab):/.test(cmd)){
+   const dest=cmd.slice(cmd.indexOf(':')+1);
+   for(const o of news())if(o.link===dest&&dest!=='G:home')acknowledge(o)
+  }
   const inGuide=modal.open&&!!$('#guide');
   if(inGuide&&cmd!=='close'){
    closePop();
@@ -98,7 +104,7 @@ const Guide=(()=>{
   }
   if(/^A:fight:[01]$/.test(page)&&!inGuide){
    const p=S.a.list[+page.at(-1)];
-   if(p?.done&&p.unread&&/^(A:|G:sail:|go:(A:|K:|G:port:|build$|cross$|hill$))/.test(cmd))p.unread=false
+   if(p?.done&&p.unread&&/^(A:|K:wear:|G:sail:|go:(A:|K:|G:port:|build$|cross$|hill$))/.test(cmd))p.unread=false
   }
   return false
  }

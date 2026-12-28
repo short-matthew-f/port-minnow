@@ -43,6 +43,9 @@ function hush(){const el=$('#toast');el.classList.remove('visible','offer','expl
 function report(title,text,link='',pin=false){
  const entry={title,text,link,day:S.day};
  if(pin){
+  // Repeated promotions and skill points lead to the same decision.
+  if(link.startsWith('P:tree:')||title==='Guild promoted')for(const o of S.log)
+   if(o.pin&&o.link===link&&(title!=='Guild promoted'||o.title===title))delete o.pin;
   S.newsId=(S.newsId||0)+1;entry.id=S.newsId;entry.pin=true
  }
  S.log.unshift(entry);

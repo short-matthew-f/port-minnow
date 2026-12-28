@@ -99,6 +99,14 @@ Object.assign(arts,{
  giant:['   ######   ','  #pppppp#  ','  #h#yy#h#  ','  #hhhhhh#  ','###ppwwpp###','#pphyyyyhpp#','#pphpyyphpp#','#hhhpppphhh#',' ##h####h## ',' #pp#  #pp# ',' ####  #### '],
  shade:['    ##   ','   #pp#  ','  #pppp# ',' #pppppp#','#p#wwww#p#','#p##yy##p#','#hh####hh#','#hppyypph#',' #hpppph# ',' #hh##ph# ','#h##  ### ','##        ']
 });
+Object.assign(arts,{
+ hare:[' ##     ## ','#wp#   #pw#','#yp#   #py#','#pp#####pp#',' #ppppppp# ','#p#wpppw#p#','#ph#pyp#hp#',' #hppwpph# ',' #phhhphp# ',' ##yy#yy## '],
+ owl:['##       ##','#p#######p#','#pypppppyp#','#wwwwpwwww#','#w#wwyww#w#','#hwwyyywwh#',' #pphhppp# ',' #hypppyh# ','  #hhhhh#  ','  ##   ##  '],
+ moth:['#    # #    #','##   # #   ##','#p## ### ##p#','#ywp#pwp#pwy#','#ppph#y#hppp#',' #hhp#p#phh# ','  #pp#y#pp#  ',' #pyh#p#hyp# ',' #hh# # #hh# ','  ##     ##  '],
+ helm:['   ###y#   ','  #ppyp#   ',' #wwpppp#  ','#pppppppp# ','#hhyyyyhh# ','#h##ww##h# ','#p#y##y#p# ',' #h####h#  ','##ppyypp## ','#h######h# '],
+ spider:[' # ##   ## # ','# # ##### # #','#  #pwwp#  # ',' ##pwppwp##  ','#ppphyyhppp# ','###hhpphh### ','  #ywyywy#   ','##h######h## ','# #      # # ','# #      # # '],
+ sun:['     #     ',' #  #y#  # ',' #y#####y# ','  #pwwwp#  ',' ##wy#yw## ','#yy#yyy#yy#',' ##pyhyp## ','  #hppph#  ',' #y#####y# ',' #  #y#  # ','     #     ']
+});
 const artCache={};
 function sprite(key,primary,shade,accent='#e53c39'){
  const id=key+primary+shade+accent;
@@ -136,10 +144,16 @@ const weapons=[
  ['Viper knife',3,'Attack and counters poison for two rounds'],
  ['Storm guard',0,'Pounce counters splash every foe'],
  ['Star coat',0,'−4 damage, recover 2 HP on stun'],
- ['Twin saber',5,'Link deals +50% and refills 25 charge']
+ ['Twin saber',5,'Link deals +50% and refills 25 charge'],
+ ['Windfall bow',3,'+3 attack. Opening sweeps hit for 4 more.'],
+ ['Pearl mantle',0,'3 DEF. +10 HP and +5 MP.'],
+ ['Starlit aegis',0,'Counter and restore 3 HP per perfect block.'],
+ ['Meridian lens',6,'+6 attack. Flare and Arc ignore 2 armor and cost 1 less MP.'],
+ ['Aurora plate',0,'6 DEF and 18 extra HP.'],
+ ['Dawn flint',8,'+8 attack. A lone foe takes 4 more damage.']
 ];
-const prices=[0,26,26,30,55,70,140,140,160,320,280,300,520,560,660];
-const slots=['blade','blade','shield','mail','shield','blade','blade','mail','shield','blade','mail','blade','shield','mail','blade'];
+const prices=[0,26,26,30,55,70,140,140,160,320,280,300,520,560,660,280,580,870,1540,2750,4200];
+const slots=['blade','blade','shield','mail','shield','blade','blade','mail','shield','blade','mail','blade','shield','mail','blade','blade','mail','shield','blade','mail','blade'];
 const clones=x=>JSON.parse(JSON.stringify(x));
 const kids=['Orris','Rin','Theo','Kiki','Yara','Hector','Fen','Cress','Tam','Rosie','Lin','Rosa','Taro','Rune','Milo','Penny','Bram','Cora','Alf','Sage','Pike','Sol','Ludo','Momo','Wren','Blue','Iris','Lark','Arlo','Robin','Dale','Etta','Kai','Nico','Ember','Uma','Hugo','May','Demi','Gus','Oz','Sid'];
 // An equipped keepsake, unlocked job paths and a single cross-job passive
@@ -151,14 +165,18 @@ const atlas=()=>typeof Atlas==='undefined'?null:Atlas;
 const charted=p=>!!atlas()?.isAtlas(p);
 const onMap=q=>q.route===0&&charted(q);
 const biome=plan=>Math.min(5,Math.floor(Atlas.active(plan).region/2));
-const records=p=>charted(p)?Atlas.record(p.chart,p.rank):S.a.stats[p.r];
-const track=(p,long)=>charted(p)?Atlas.track(p,long):(long?detours:shortcuts)[p.r];
+const roads=()=>typeof Roads!=='undefined'?Roads:null;
+const road=p=>roads()?.on(p);
+const flag=(p,z)=>roads()?.emblem(p,z)||0;
+const pathPerk=(p,z,long)=>roads()?.choice(p,z,long);
+const records=p=>road(p)?Roads.record(p.road,p.grade):charted(p)?Atlas.record(p.chart,p.rank):S.a.stats[p.r];
+const track=(p,long)=>road(p)?Roads.tracks(p,long):charted(p)?Atlas.track(p,long):(long?detours:shortcuts)[p.r];
 const trained=(h,row,choice)=>atlas()?.chosen(h,row,choice);
 const kit=h=>practice?(practice.kits?.[h.id]||{}):typeof Kit!=='undefined'?Kit.stats(h):{};
 const effects=()=>!practice&&!awayNow()&&typeof Juice!=='undefined';
 function chartSetup(){
  if(!atlas())return;
- Atlas.migrate();
+ Atlas.migrate();roads()?.migrate();
  if(skills.length===10)for(const [,,,move,mp,desc,icon] of Atlas.callings){
   skills.push(move);costs.push(mp);info.push(desc);icons.push(icon)
  }
@@ -221,8 +239,8 @@ function bondWave(p){
 const seaBoss=['Cicada Empress','The Iron Hull','Fen Lamplighter','Coalheart','Winter Matron','Stormcaller'];
 const body=['wing','crab','slime','dragon','ram','wing'];
 const islandColors=['#ffee66','#ff9d63','#8cf475','#fb5e4b','#6cd2ff','#a187ff'];
-const captain=p=>charted(p)?Atlas.active(p).leader:seaBoss[p.voyage?.id]||boss[p.r];
-const adviceBoss=p=>charted(p)?Atlas.roles[p.foes[0].role][1]:p.voyage?traits[p.voyage.trait]:threats[p.r];
+const captain=p=>road(p)?Roads.captain(p):charted(p)?Atlas.active(p).leader:seaBoss[p.voyage?.id]||boss[p.r];
+const adviceBoss=p=>road(p)?Roads.tip(p):charted(p)?Atlas.roles[p.foes[0].role][1]:p.voyage?traits[p.voyage.trait]:threats[p.r];
 const objectiveNames=['No challenge','No potions','3 perfect blocks','Nobody falls','Manual only','Whole route','Recover a relic','Two heroes','Link finisher'];
 const objectiveDetail=['','Win without drinking a potion.','Block three pounces and win.','Win without anyone falling, even before camp.','Win using only your own commands.','Start at wave 1 and take the long path.','Take the long path. Beat the relic guardian on wave 8 and bring the relic home.','Win with only two heroes.','Finish the boss with a Link attack.'];
 const prizeFor=(r,goal)=>(28+r*30)*(goal>=6?2:1);
@@ -237,7 +255,7 @@ const traits={
 };
 const modifiers={ferry:'frost',hedge:'swarm',drowned:'drain',sky:'storm',deep:'rage'};
 const voyageAt=i=>guildApi()?.voyage?.(i)||null;
-const isles=p=>charted(p)?Atlas.active(p).name:p.voyage?.name||routes[p.r];
+const isles=p=>road(p)?Roads.name(p.road):charted(p)?Atlas.active(p).name:p.voyage?.name||routes[p.r];
 const habit=(p,name)=>p.hazards?.includes(name);
 const awayNow=()=>catchingUp||guildApi()?.away;
 const journal=(...args)=>{if(!awayNow()&&!practice)report(...args)};
@@ -302,10 +320,11 @@ const need=h=>18+4*h.lv+Math.round(1.53*Math.max(0,h.lv-6)**2);
 const exact=n=>Math.round(n*100)/100;
 const display=n=>Math.ceil(n);
 const power=h=>exact((4+(kit(h).atk||0)+(trained(h,2,2)?2:0)+(trained(h,6,1)?6:0)+(h.temper||0)+weapons[h.blade][1]+Math.floor(h.lv/5)+(h.job==='Ranger'?1:0))*bonus('damage'));
-const armor=h=>(kit(h).def||0)+(trained(h,1,2)?1:0)+(trained(h,6,2)?4:0)+(h.mail===3||h.mail===10?2:h.mail===7?3:h.mail===13?4:0)+(h.job==='Knight'?1:0);
-const hp=h=>exact((22+(kit(h).hp||0)+(trained(h,0,1)?8:0)+(trained(h,5,2)?20:0)+(trained(h,7,2)?32:0)+2*(h.temper||0)+Math.floor(h.lv*1.6)+(h.mail===7?4:0)+(h.job==='Knight'?6:0)+(artifact(h)===4?8:0))*bonus('hp'));
-const mp=h=>10+(kit(h).mp||0)+(trained(h,0,2)?5:0)+(h.mail===10?6:0)+Math.floor(h.lv*.6)+(h.job==='Mage'||h.job==='Medic'?5:0);
-const cost=(h,k,u)=>costs[k]?Math.max(1,costs[k]-(h.blade===5?1:0)+(u?.chill?1:0)):0;
+const protection=id=>({3:2,7:3,10:2,13:4,16:3,19:6})[id]||0;
+const armor=h=>(kit(h).def||0)+(trained(h,1,2)?1:0)+(trained(h,6,2)?4:0)+protection(h.mail)+(h.job==='Knight'?1:0);
+const hp=h=>exact((22+(kit(h).hp||0)+(trained(h,0,1)?8:0)+(trained(h,5,2)?20:0)+(trained(h,7,2)?32:0)+2*(h.temper||0)+Math.floor(h.lv*1.6)+(h.mail===19?18:h.mail===16?10:h.mail===7?4:0)+(h.job==='Knight'?6:0)+(artifact(h)===4?8:0))*bonus('hp'));
+const mp=h=>10+(kit(h).mp||0)+(trained(h,0,2)?5:0)+(h.mail===10?6:h.mail===16?5:0)+Math.floor(h.lv*.6)+(h.job==='Mage'||h.job==='Medic'?5:0);
+const cost=(h,k,u)=>costs[k]?Math.max(1,costs[k]-(h.blade===5||h.blade===18&&[2,7].includes(k)?1:0)+(u?.chill?1:0)):0;
 function addXP(h,n){
  if(h.lv>=200)return;
  h.xp+=n;
@@ -315,7 +334,7 @@ function addXP(h,n){
 function status(i){
  const p=S.a.list[i],plan=S.a.plans[i],busy=p&&!p.done;
  const h=get((busy?p.units[0].id:plan.ids[0]))||S.heroes[0];
- return {face:!busy&&!plan.ids.length?0:h.face,label:busy?(charted(p)?'Atlas':short[p.r]):p?.unread?'Report':crews[i],hp:busy?sum(p.units,'hp'):hp(h),max:busy?sum(p.units,'max'):hp(h),wave:p?.w||0,total:10,busy:!!busy,waiting:!!(busy?p.pause:p?.unread),manual:!!(busy&&p.mode!==2)}
+ return {face:!busy&&!plan.ids.length?0:h.face,label:busy?(road(p)?'Road':charted(p)?'Atlas':short[p.r]):p?.unread?'Report':crews[i],hp:busy?sum(p.units,'hp'):hp(h),max:busy?sum(p.units,'max'):hp(h),wave:p?.w||0,total:10,busy:!!busy,waiting:!!(busy?p.pause:p?.unread),manual:!!(busy&&p.mode!==2)}
 }
 // Prefer a crew that can actually depart. An empty or busy lineup still
 // allows planning, but is never the suggested launch when everyone is out.
@@ -365,7 +384,8 @@ function spawn(p){
  const forms=['slime','ram','wing','crab','dragon','slime'];
  let keys=fin?[body[p.voyage?.id]||forms[r]]:["crab"];
  if(!elite)keys=[['slime'],['slime'],['slime','slime'],['crab','slime'],[],['wing','wing'],cliff?['wing','crab']:['slime','slime','slime'],cliff?['slime','wing']:['slime','slime','slime'],['crab','wing','slime']][w-1];
- const pack=chart?Atlas.encounters(p):null;
+ const pack=road(p)?Roads.pack(p):chart?Atlas.encounters(p):null;
+ if(road(p))keys=pack.map(x=>x.key);
  if(chart){keys=pack.map(f=>f.key);Atlas.arrive(p,add)}
  const extraWing=!elite&&habit(p,'swarm')&&keys.length<3;
  if(extraWing)keys.push('wing');
@@ -374,7 +394,7 @@ function spawn(p){
  if(relic)keys[0]='ram';
  p.target=null;
  p.foes=keys.map((key,j)=>{
-  const name=chart?'':fin?captain(p):relic&&!j?'Relic guard':p.voyage&&!j?p.voyage.enemy||'Outrider':mid?['Hermit Crab','Road Warden','Thorn Claw','Gatekeeper','Star Husk','Cloud Claw'][r]:
+  const name=pack?'':fin?captain(p):relic&&!j?'Relic guard':p.voyage&&!j?p.voyage.enemy||'Outrider':mid?['Hermit Crab','Road Warden','Thorn Claw','Gatekeeper','Star Husk','Cloud Claw'][r]:
   ({slime:['Slime','Pebble','Dewdrop','Foam','Meteor','Pearl'],wing:['Gull','Finch','Hornet','Ray','Kite','Harpy'],crab:['Crab','Claw','Weevil','Warden','Husk','Lobster']})[key][r];
   let max=(r===5?p.depth%3*(fin?12:2):0)+(fin?42:mid?21:w<=2?8:w===3?5:key==='crab'?9:key==='wing'?7:8)+(fin?18:mid?10:2)*v+Math.round((fin?5.7:mid?1.8:.36)*v*v);
   max=Math.round(max*(1+Math.min(3,r)*0.25)*(relic&&!j?2:1));
@@ -382,44 +402,71 @@ function spawn(p){
   const f={key,name,hp:max,max,arm:(key==='crab'&&w!==5?1:0)+(habit(p,'armor')?3:0),dmg:(elite?5:w===1?2:w<=3?3:key==='crab'?5:w===8&&!cliff?5:4)+v+Math.floor(v*0.9)+r,
    clock:w===2||fin?1:j,heavy:false};
   if(chart)Atlas.foe(p,f,j,pack,v);
+  if(road(p)){
+   Roads.foe(p,f,j,pack[j]||{name:'Stray',role:0},keys.length);
+   if(extraWing&&j===keys.length-1)f.max=f.hp=Math.ceil(f.hp/2)
+  }
+  if(!road(p)&&!chart&&r>=2&&r<=4&&S.roads&&!S.roads.prior[r-2]){
+   f.hp=f.max=Math.round(f.max*[1,1,2.5,2.1,2.15][r]);f.dmg+=2*r+(r===2?4:r===3?2:0);
+  }
   if(relic&&!j)f.name='Relic guard';
   return f
  });
  p.round=1;
  stats.far=Math.max(stats.far,w);
  p.tide=0;
- if(fin)p.reel=[];
+ if(fin&&bellFork(p)&&p.path==='sand'){
+  if(p.r===2)p.foes[0].venom=5;
+  if(p.r===3)p.link=100
+ }
+ if(fin){p.reel=[];p.rematch=!!stats.met;stats.met=true}
  intent(p);
  add(p,'Wave '+w+' · '+p.foes.map(f=>f.name).join(' + '));
  const seen=p.voyage?S.g?.ports?.[p.voyage.id]?.wins:stats.win;
- if(fin&&!seen&&p.mode===2){p.pause='boss';journal('First sighting',captain(p)+' is waiting.','A:fight:'+p.i)}
+ if(fin&&!seen&&p.mode===2){p.pause='boss';journal(p.rematch?'Rematch':'First sighting',captain(p)+' is waiting.','A:fight:'+p.i)}
 }
 function intent(p){
  p.a=p.units.findIndex(u=>u.hp>0);
  const team=standing(p);
  p.units.forEach(u=>{u.guard=false;u.guardAuto=false;u.covered=false;u.buff=Math.max(0,(u.buff||0)-1)});
- const burst=p.w===10&&p.r>=4&&!charted(p)&&p.round%3===0;
+ const burst=!road(p)&&p.w===10&&p.r>=4&&!charted(p)&&p.round%3===0;
  p.burst=burst;
  p.foes.forEach((f,j)=>{
   f.heavy=p.burst||f.clock%(p.w===10&&p.r===1&&!charted(p)?2:4)===1;f.stun=false;
   f.target=team[(p.round+j-1)%team.length].id;
-  if(charted(p))Atlas.intent(p,f,team)
- })
+  if(road(p))Roads.intent(p,f,team);else if(charted(p))Atlas.intent(p,f,team)
+ });
+ if(p.w===10&&bellFork(p)){
+  if(p.r===3&&p.path==='cliff')for(const u of team)restore(u,2);
+  if(p.r===4&&p.path==='sand'&&p.round===3)for(const f of p.foes)f.stun=true
+ }
+ roads()?.round(p)
 }
 function first(h){const max=hp(h);return {id:h.id,max,hp:max,bonusHP:exact(max-max/bonus('hp')),mp:mp(h),mana:mp(h),lv:h.lv}}
+function provision(u,p){
+ const health=4*(p.endurance||0)+8*flag(p,0)+(p.scoutBonus?5:0),mana=5*flag(p,1);
+ if(health)u.hp=u.max=exact(u.max+health);
+ if(mana)u.mp=u.mana+=mana;
+ return u
+}
 function launch(i,initial=false){
+ roads()?.prepare(S.a.plans[i]);
  const plan=S.a.plans[i],map=onMap(plan)&&!initial;
  const chart=map?plan.chart:-1,rank=map?plan.rank:0;
  const r=map?biome(plan):plan.route;
  const team=plan.ids.map(get),voyage=!map&&r===5?voyageAt(i):null;
  if(!team.length||team.some(h=>!h||h.away||h.retired)||status(i).busy)return false;
  if(map?!Atlas.open(chart,rank):!open(r))return false;
- const stats=records({chart,rank,r});
+ const {road:rid,grade=0}=plan;
+ const stats=records({chart,rank,r,road:rid,grade});
  const escort=map&&plan.escort&&!plan.checkpoint;
  S.a.serial=(S.a.serial||0)+1;
- const p=S.a.list[i]={serial:S.a.serial,i,r,chart,rank,escort,w:plan.checkpoint&&stats.camp?6:1,depth:!map&&r===5&&!voyage?stats.win:0,voyage:voyage?clones(voyage):null,
+ const p=S.a.list[i]={serial:S.a.serial,i,r,chart,rank,road:rid,grade,escort,w:plan.checkpoint&&stats.camp?6:1,depth:!map&&r===5&&!voyage?stats.win:0,voyage:voyage?clones(voyage):null,
   bells:initial?[]:guildApi()?.tide?.()||[],hazards:initial?[]:hazardsFor(r,voyage,map?plan:null),
   foes:[],link:0,gains:[],saves:{},goal:plan.goal||0,skipped:!!(plan.checkpoint&&stats.camp),units:team.map(first),mode:initial?0:plan.mode,log:[],gold:0,shells:0,pots:0,hits:0,damage:0,pounces:0,lost:0,blocks:0,saved:0,xp:0,turns:0,elapsed:0,pauses:0};
+ roads()?.embark(p,plan);
+ p.link=flag(p,5)*20;
+ p.units.forEach(u=>provision(u,p));
  for(const h of team){h.away=isles(p);if(S.lunch>0){S.lunch--;const u=p.units.find(x=>x.id===h.id);u.lunch=6;u.hp=u.max=exact(u.max+6);add(p,h.name+' ate a lunch (+6 HP).')}}
  if(p.w===6)campStop(p);else spawn(p);
  return true
@@ -429,6 +476,7 @@ function repeat(i){
  const prev=S.a.list[i],plan=S.a.plans[i];
  if(!prev||prev.done!=='Victory'||prev.voyage||voyageAt(i)||plan.mode!==2)return false;
  if(prev.units.map(u=>u.id).join()!==plan.ids.join())return false;
+ if(road(prev)&&(prev.road!==plan.road||prev.grade!==plan.grade))return false;
  if(onMap(plan)?prev.chart!==plan.chart||prev.rank!==plan.rank:charted(prev)||plan.route!==prev.r)return false;
  return launch(i)
 }
@@ -454,7 +502,7 @@ function finish(p,reason,win=false){
  }
  if(win){
   if(!p.voyage){rec.win++;rec.best=Math.min(rec.best??Infinity,exact(p.damage))}
-  if(atlas()&&p.r===4&&!p.voyage&&rec.win===1)report('A second map','Open Map › Atlas for the next 108 roads. Start on the first trail and clear each tier to unlock the next.','A:atlas',true);
+  if(!road(p)&&atlas()&&p.r===4&&!p.voyage&&rec.win===1)report('A second map','Open Map › Atlas for the next 108 roads. Start on the first trail and clear each tier to unlock the next.','A:atlas',true);
   if(p.goal){
    if(objectiveMet(p)){
     const reward=payout('gold',prizeFor(p.r,p.goal));
@@ -463,7 +511,8 @@ function finish(p,reason,win=false){
    }else p.loot.push('Missed challenge · '+objectiveNames[p.goal])
   }
   S.ore+=4;S.wood+=6;p.loot.push('Found 4 ore and 6 wood.');
-  if(charted(p)){
+  if(road(p))Roads.win(p);
+  else if(charted(p)){
    Atlas.win(p);
    if(typeof P!=='undefined')P.gain('explore',p.skipped?12:24)
   }else if(p.voyage)p.loot.push(p.voyage.name+' charted.');
@@ -474,7 +523,7 @@ function finish(p,reason,win=false){
   }else p.loot.push(['The ferryman polishes the bell.','The pass is safe again.','A thorn splits open, revealing the Sunken Keep.','The old king gives you his chart to Starfall Peak.','A comet lands offshore. The Endless Reef rises.','Reef depth '+(rec.win+1)+' awaits.'][p.r])
  }
  if(win){
-  if(!charted(p)){
+  if(!charted(p)&&!road(p)){
    const bell=!p.voyage&&rec.win===1?[0,-1,1,2,3][p.r]:-1;
    if(bell>=0&&guildApi()?.bells&&!G.known(G.bells[bell][0]))p.bell=bell;
    guildApi()?.victory?.(p)
@@ -502,7 +551,7 @@ function clearWave(p){
  const scale=(p.voyage?1+.18*p.voyage.level:1+.04*(p.depth||0))*(1+.15*(p.hazards?.length||0));
  const r=p.r;
  const bounty=p.w===10?[0,10,165,550,1310,1800][r]*(p.skipped?.5:1):0;
- const award=charted(p)?Atlas.rewards(p):null;
+ const award=road(p)?Roads.reward(p):charted(p)?Atlas.rewards(p):null;
  const loot=payout('gold',award?award.gold:([6,11,20,34,66,115][r]+(p.w%5===0?[9,15,30,58,120,208][r]:0)+bounty)*scale);
  const xp=payout('xp',award?award.xp:(5+2*r+r*r*.3+(p.w%5===0?8+2*r:0))*scale*[1,1.4,2.8,5.15,8.9,11.5][r]);
  S.gold+=loot;p.gold+=loot;p.shells+=p.foes.length;S.shells+=p.foes.length;
@@ -518,7 +567,7 @@ function clearWave(p){
    if(prev<step&&jobXP(h)>=step)p.gains.push(h.name+' · '+h.job+' '+text+' ready!')
   }
   u.mp=Math.min(u.mana,u.mp+(mentor===2?2:1)+(trained(h,3,2)?1:0));
-  if(u.hp)u.hp=Math.min(u.max,exact(u.hp+(trained(h,3,1)?3:0)+(meal?4:pathRank(h,8)?2:0)));
+  if(u.hp)u.hp=Math.min(u.max,exact(u.hp+(pathPerk(p,0,true)?3:0)+(trained(h,3,1)?3:0)+(meal?4:pathRank(h,8)?2:0)));
   u.poison=0;u.chill=false
  }
  if(!charted(p)&&p.r===0&&p.w===8&&p.path==='cliff'&&!get(2)){
@@ -553,7 +602,7 @@ function refill(p){
  if(p.replenished)return;
  p.replenished=true;
  p.units=p.units.map(v=>{
-  const u=first(get(v.id));u.lv=v.lv;u.counters=v.counters||0;u.lunch=v.lunch||0;
+  const u=provision(first(get(v.id)),p);u.lv=v.lv;u.counters=v.counters||0;u.lunch=v.lunch||0;
   u.hp=u.max=exact(u.max+(v.lunch||0));return u
  });
 }
@@ -595,7 +644,10 @@ function decide(h,p,u){
  return {k:rescue?8:0,t:0,notes,index:-1}
 }
 const strike=f=>f.heavy?f.dmg+5:f.dmg;
-const blow=(p,f,h)=>(charted(p)?Atlas.extra(p,f):0)+Math.max(1,strike(f)-armor(h))+(!charted(p)&&p.r===0&&p.w===10&&f.heavy?Math.min(4,p.tide||0):0)+(p.burst?6:0)+(habit(p,'storm')&&p.round%3===0?4:0);
+const blow=(p,f,h)=>{
+ const n=(charted(p)||road(p)?Atlas.extra(p,f):0)+Math.max(1,strike(f)-armor(h)-flag(p,3)*2-(pathPerk(p,3,true)?2:0))+(!charted(p)&&p.r===0&&p.w===10&&f.heavy?Math.min(4,p.tide||0):0)+(p.burst?bellFork(p)&&p.path==='cliff'?-2:6:0)+(habit(p,'storm')&&p.round%3===0?4:0);
+ return Math.max(1,pathPerk(p,8,true)&&p.round<=3&&!f.heavy?Math.ceil(n/2):n)
+};
 const threats=['Arc the bell on a pounce to stun.','The ram charges every other round.','Pounce poisons you and heals the drake.','The king steals 3 MP per pounce.','Dragon grows stronger. Burst every third round.','Queen leeches HP and MP. Burst every third round.'];
 function remember(p,h,k,n){
  if(practice)return;
@@ -616,7 +668,7 @@ function strikeText(p,f){
  const target=p.units.find(u=>u.id===f.target);
  const amount=blow(p,f,get(f.target));
  const ward=target.guard||target.covered&&f.heavy;
- return f.stun?'Stunned':(f.steady?'Steady · ':'')+(p.burst?'Burst ':f.heavy?'Pounce ':'Hit ')+(ward?f.heavy?0:Math.ceil(amount/2):amount)+' → '+get(f.target).name
+ return f.stun?'Stunned':(f.steady?'Steady · ':'')+(p.burst?'Burst ':f.heavy?'Pounce ':'Hit ')+display(ward?f.heavy?0:Math.ceil(amount/2):amount)+' → '+get(f.target).name
 }
 function damage(p,u,n,via){
  if(effects())Juice.hurt(p,u,n,via);
@@ -627,7 +679,7 @@ function damage(p,u,n,via){
  }
  u.hp=exact(u.hp-hpLost);p.damage=exact(p.damage+hpLost);p.hits++;
  if(!p.worst||n>p.worst.n)p.worst={n,via,id:u.id,heavy:via.endsWith(' pounce'),w:p.w};
- add(p,via+' hit '+get(u.id).name+' for '+n+' HP.');
+ add(p,via+' hit '+get(u.id).name+' for '+display(n)+' HP.');
  if(!u.hp){
   p.fallen=true;
   if(!standing(p).length){finish(p,'Party fell');return true}
@@ -662,13 +714,13 @@ function foeTurn(p){
   const dmg=blow(p,f,h);
   const timely=f.heavy&&(u.guard||u.covered);
   if(effects())Juice.strike(p,f,u,dmg,timely);
-  if(charted(p))Atlas.reaction(p,f,u,timely,h.mail===10);
+  if(charted(p)||road(p))Atlas.reaction(p,f,u,timely,h.mail===10);
   else if(p.w===10&&f.heavy){
    if(p.r===0)p.tide++;
    if(p.r===4)f.dmg++;
    if(!timely){
     if(p.r===2||p.r===5&&!p.voyage||p.voyage?.trait==='drain')f.hp=Math.min(f.max,exact(f.hp+10));
-    if(p.r===2&&h.mail!==10)u.poison=3;
+    if(p.r===2&&h.mail!==10&&!(bellFork(p)&&p.path==='cliff'))u.poison=3;
     if(p.r===3||p.r===5&&!p.voyage)u.mp=Math.max(0,u.mp-(p.r===3?3:2))
    }
   }
@@ -679,9 +731,10 @@ function foeTurn(p){
    p.saved+=dmg;p.blocks++;
    const duel=pathRank(g,3);
    const gear=kit(g);
-   const ret=[2,8,12].includes(shield)||duel?exact(power(g)*(duel===2?2:1)*(1+((gear.counter||0)+(trained(g,4,1)?25:0))/100)):0;
+   const ret=[2,8,12,17].includes(shield)||duel?exact(power(g)*(duel===2?2:1)*(1+((gear.counter||0)+(trained(g,4,1)?25:0))/100)):0;
    restore(defender,(shield===8?1:0)+(artifact(g)===0?2:0));
    if(pathRank(g,2)===2)heal(defender,4);
+   if(shield===17)heal(defender,3);
    if(ret){
     if(shield===12)for(const enemy of live(p))hurt(enemy,ret);
     else hurt(f,ret);
@@ -701,7 +754,7 @@ function foeTurn(p){
    discover(p,1);if(f.key==='slime')discover(p,0);
    charge(p,defender,32);
    add(p,g.name+' blocked '+dmg+' from '+f.name+(ret?' · riposte '+ret:'')+'.');
-   if(!charted(p)&&f.key==='slime'&&!S.a.lesson&&!p.offered&&g.id===0&&p.mode!==2&&!practice)lesson=true
+   if(!road(p)&&!charted(p)&&f.key==='slime'&&!S.a.lesson&&!p.offered&&g.id===0&&p.mode!==2&&!practice)lesson=true
   }else{
    const n=u.guard?Math.ceil(dmg/2):dmg;
    if(u.guard){
@@ -725,8 +778,8 @@ function snapshot(p){
   const {drill,...h}=get(u.id);
   return clones(h)
  });
- const {foes,units,a,w,round,i,r,tide,link,pots,burst,hazards,voyage,chart,rank,echoes}=p;
- return {battle:clones({foes,units,a,w,round,i,r,tide,link,pots,burst,hazards,voyage,chart,rank,echoes}),
+ const {foes,units,a,w,round,i,r,tide,link,pots,burst,hazards,voyage,chart,rank,echoes,road,grade,flag,stitch,path,goal,keen}=p;
+ return {battle:clones({foes,units,a,w,round,i,r,tide,link,pots,burst,hazards,voyage,chart,rank,echoes,road,grade,flag,stitch,path,goal,keen}),
   heroes,moves:[],stop:S.a.plans[p.i].stop,potionOK:potion(p)?Math.min(S.a.plans[p.i].potions-p.pots,S.potions):0,bonds:Object.fromEntries(units.flatMap(u=>units.map(v=>[pairKey(u.id,v.id),bond(u.id,v.id)]))),
   bonuses:{heal:bonus('heal'),damage:bonus('damage')},
   kits:Object.fromEntries(heroes.map(h=>[h.id,clones(kit(h))])),
@@ -791,6 +844,7 @@ function turn(p,k,t=0,auto=false,recipient=null){
   t===3?xs.find(f=>f.role===2)||byHP[0]:t===4?xs.slice().sort((a,b)=>b.arm-a.arm)[0]:
   t===5?xs.find(f=>f.target!==h.id&&f.heavy)||byHP[0]:t===6?xs.find(f=>f.venom)||byHP[0]:byHP[0];
  const selection=p.foes[p.target],chosen=!auto&&selection?.hp?selection:target;
+ if(k===9){p.usedLink=true;if(p.w===10)p.bossLink=true}
  if(k>=2&&k!==8&&k!==9){p.casts??=[];if(!p.casts.includes(k))p.casts.push(k)}
  const stunned=xs.filter(f=>f.stun).length;
  let echoDamage=0;
@@ -813,7 +867,7 @@ function turn(p,k,t=0,auto=false,recipient=null){
    p.pots++
   }
   if(k===3&&targets[0].hp<targets[0].max*.45)discover(p,3);
-  const n=exact(((k===8?16:k===6?7:11)+Math.floor(h.lv/3)+(pathRank(h,4)&&k!==8?4:0))*bonus('heal')*(artifact(h)===1?1.25:1));
+  const n=exact(((k===8?16+(pathPerk(p,4,true)?12:0):k===6?7:11)+flag(p,4)*5+Math.floor(h.lv/3)+(pathRank(h,4)&&k!==8?4:0))*bonus('heal')*(artifact(h)===1?1.25:1));
   for(const v of targets){
    heal(v,n);
    if(k===8&&pathRank(h,5)===2)restore(v,3);
@@ -824,14 +878,16 @@ function turn(p,k,t=0,auto=false,recipient=null){
    const second=standing(p).filter(v=>v!==targets[0]).sort((a,b)=>a.hp-b.hp)[0];
    if(second)heal(second,4)
   }
-  effect=' · +'+n+' HP'
+  effect=' · +'+display(n)+' HP'
  }else{
   if(k===2&&xs.length>1)discover(p,2);
   if(k===5)discover(p,4);
   if(k===4&&!chosen.steady&&p.w%5===0)discover(p,6);
   for(const f of k===2||k===5?xs:[chosen]){
    const pierce=k===7||h.blade===6||k===0&&pathRank(h,6);
-   let n=Math.max(1,d+[0,0,1,0,-1,-1,0,6][k]-(pierce?0:f.arm));
+   let n=Math.max(1,d+[0,0,1,0,-1,-1,0,6][k]-(pierce?0:Math.max(0,f.arm-(pathPerk(p,3,false)?3:0)-(h.blade===18&&k===2?2:0))));
+   if(h.blade===15&&[2,5].includes(k)&&p.round===1||h.blade===20&&xs.length===1)n+=4;
+   n+=(roads()?.bonus(p,f)||0)+([2,5].includes(k)?2*flag(p,2):0);
    if((k===2||k===7)&&pathRank(h,10))n+=3;
    if(k===0&&pathRank(h,6)===2)n+=5;
    if(k===2&&f.venom&&h.blade===9)n*=2;
@@ -845,7 +901,7 @@ function turn(p,k,t=0,auto=false,recipient=null){
     if(trained(h,7,1))n=exact(n*1.15);
     echoDamage=Math.max(echoDamage,exact(n))
    }
-   hurt(f,n);effect+=' −'+exact(n);
+   hurt(f,n);effect+=' −'+display(n);
    if(!f.hp&&pathRank(h,11)===2)restore(u,2)
   }
   charge(p,u,10+(trained(h,2,1)?5:0)+(artifact(h)===5?8:0))
@@ -873,7 +929,7 @@ function turn(p,k,t=0,auto=false,recipient=null){
  if(effects())Juice.move(p,u,k,chosen,effect);
  add(p,h.name+' · '+skills[k]+effect);
  p.target=null;
- if(p.reel&&p.reel.length<150)p.reel.push({
+ if(p.reel&&p.reel.length<350)p.reel.push({
    label:p.log[0],enemy:p.foes[0].hp,allies:p.units.map(v=>v.hp),incoming:p.foes[0].target,blocked:p.foes[0].stun||p.units.find(v=>v.id===p.foes[0].target)?.guard
  });
  if(!live(p).length){
@@ -1056,58 +1112,71 @@ function hazardsFor(r,voyage,plan=null){
 function hazardsText(hazards){
  return hazards.length?title('Rough water · +'+hazards.length*15+'% gold & XP')+hazards.map(k=>'<p>'+traits[k]+'</p>').join(''):''
 }
-const available=j=>j>=12?cleared(4):j>=9?cleared(2):j>=6?S.flags.hill:j===5?S.flags.bell:true;
+const available=j=>j>=15?!!roads()?.won([3,7,15,19,27,31][j-15]):j>=12?cleared(4):j>=9?cleared(2):j>=6?S.flags.hill:j===5?S.flags.bell:true;
+function smithChoice(h){
+ for(const slot of ['blade','shield','mail']){
+  const now=h[slot]||0,j=weapons.map((_,id)=>id).filter(id=>id&&slots[id]===slot&&available(id)&&!h.bag.includes(id)&&
+   prices[id]>prices[now]&&prices[id]<=S.gold&&(slot!=='blade'||weapons[id][1]>weapons[now][1])&&
+   (slot!=='mail'||protection(id)>protection(now)||id===16&&now===7))
+   .sort((a,b)=>weapons[b][1]-weapons[a][1]||protection(b)-protection(a)||prices[b]-prices[a])[0];
+  if(j>0)return j
+ }
+ return -1
+}
 function forge(h){
  if(!S.built.includes('smith'))return panel('Smithy',build('smith'),6);
  if(!h)return panel('Smithy',card('Choose a hero. A saber can end a fight one hit sooner. A buckler counters a well-timed block. Pair a Viper knife with an ally’s Spark pike to double their Arc damage.')+roster(S.heroes.filter(h=>!h.retired),h=>'go:A:forge:'+h.id),6);
- const suggested=typeof Places==='undefined'?null:Places.story();
- const pick=suggested?.to==='go:A:forge:'+h.id?weapons.findIndex(([name])=>suggested.title===name+' for '+h.name):-1;
- return panel('Smithy · '+h.name,(h.away?card(unavailable(h)):'')+card(row(unit(h,'Temper '+(h.temper||0)+' · '+power(h)+' ATK · '+display(hp(h))+' HP')))+weapons.map((_,j)=>j).sort((a,b)=>Number(b===pick)-Number(a===pick)).map(j=>{
+ const pick=h.away?-1:smithChoice(h);
+ return panel('Smithy · '+h.name,(h.away?card(unavailable(h)):'')+card(row(unit(h,'Temper '+(h.temper||0)+' · '+power(h)+' ATK · '+display(hp(h))+' HP')))+weapons.map((_,j)=>j).sort((a,b)=>Number(b===pick)-Number(a===pick)||Number(b>=15)-Number(a>=15)||(a>=15&&b>=15?b-a:0)).map(j=>{
   const [name,,desc]=weapons[j];
   const equipped=h[slots[j]]===j,own=h.bag.includes(j)||!j;
   if(!available(j))return '';
   return card(row(ico(slots[j]==='blade'?22:7)+'<div class="grow"><b>'+(pick===j?'Recommended · ':'')+name+'</b><br>'+sub(desc)+'</div>'+btn('buy:'+h.id+':'+j,equipped?'Worn':own?'Equip':prices[j]+' G',-1,equipped?'on':own?'good':pick===j?'primary':'',(equipped||!!h.away||!own&&S.gold<prices[j])&&(equipped?'Already equipped. Choose another item to swap.':unavailable(h)||shortfall({gold:prices[j]})))))
- }).join('')+sub('New plans after the bell, Hillpost, Briar Wood and Starfall Peak. Gear binds to its owner.'),6)
+ }).join('')+sub('Keepers on the bell roads unlock six new designs. Gear binds to its owner.'),6)
 }
 const stopRules=['Until victory or defeat','At next camp','After 10 shells','If anyone falls','After 15 shells'];
 function route(r){
  const st=S.a.stats[r],name=routes[r],best=availableParty(),running=S.a.list.find(p=>p&&!p.done&&!charted(p)&&!p.voyage&&p.r===r);
  let description=[(S.flags.bell?'The ferry bell is home.':'Bring back the ferryman’s bell.')+' '+(S.flags.scout?'Tansy is safe. Ambush is unlocked in Tactics.':'Rescue Tansy on the cliffs at wave 8.'),'Lead the ram off the narrow pass to open the Hillpost shortcut.','A dragon’s shadow stretches over the old mill.','At low tide an underwater king opens the castle gates.','Meet the dragon that remembers your sword.','Every victory raises the water and the danger.'][r];
- return panel(name,card(title(boss[r])+'<p>'+description+'</p>'+sub('Best wave '+st.far+' · Wins '+st.win+(st.win?' · Best loss '+st.best+' HP':'')+(st.camp?' · Camp open':'')))+
+ const chapter=roads()?.next(r)??-1;
+ return panel(name,(roads()&&r>=2&&r<=4&&open(r)?Roads.links(r):'')+card(title(boss[r])+'<p>'+description+'</p>'+sub('Best wave '+st.far+' · Wins '+st.win+(st.win?' · Best loss '+st.best+' HP':'')+(st.camp?' · Camp open':'')))+
  (open(r)?(r>=2?b('go:village:'+r,'Visit settlement',0,'wide'):''):card('Clear '+(r===2?'a crossing to Hillpost':routes[r-1])+' first.')),1,
- open(r)?row([0,1].map(i=>status(i).busy?link('fight:'+i,'See '+crews[i],1,'grow'+(running?.i===i?' primary':'')):btn('route:'+i+':'+r,(best==null?'Plan ':'Send ')+crews[i],2,'grow'+(!running&&i===best?' primary':''))).join('')):'')
+ chapter>=0?b('go:A:roads:'+Roads.zone(chapter),'Continue · '+Roads.name(chapter),1,'primary wide'):open(r)?row([0,1].map(i=>status(i).busy?link('fight:'+i,'See '+crews[i],1,'grow'+(running?.i===i?' primary':'')):btn('route:'+i+':'+r,(best==null?'Plan ':'Send ')+crews[i],2,'grow'+(!running&&i===best?' primary':''))).join('')):'')
 }
 function planView(i){
  if(status(i).busy)return panel('Party on expedition',link('fight:'+i,'See '+status(i).label,2,'wide primary'),1);
  const plan=S.a.plans[i],r=plan.route,team=plan.ids.map(get).filter(Boolean);
+ roads()?.prepare(plan);
  const map=onMap(plan),voyage=r===5?voyageAt(i):null,hazards=hazardsFor(r,voyage,map?plan:null);
- const rec=map?Atlas.record(plan.chart,plan.rank):S.a.stats[r];
- const shortPath=map?Atlas.track(plan,false):shortcuts[r],longPath=map?Atlas.track(plan,true):detours[r];
+ const rec=road(plan)?records(plan):map?Atlas.record(plan.chart,plan.rank):S.a.stats[r];
+ const shortPath=road(plan)?track(plan,false):map?Atlas.track(plan,false):shortcuts[r],longPath=road(plan)?track(plan,true):map?Atlas.track(plan,true):detours[r];
  const custom=team.filter(h=>h.rules.some(r=>r[1]===8)).map(h=>h.name);
+ const topUp=Math.max(1,Math.min(plan.potions-S.potions,Math.floor(S.gold/8)));
  const supplies='<div class="a-budget"><b>Potions · '+S.potions+' in bag</b>'+
   '<div class="row">'+[0,1,2,3].map(n=>btn('limit:'+i+':'+n,n?'Up to '+n:'Off',-1,'grow mini '+(plan.potions===n?'on':''),plan.goal===1&&'Remove the No potions challenge first.')).join('')+'</div>'+
   sub(plan.goal===1?'No potions challenge · disabled':!plan.potions?'Off for this trip. Choose a limit to allow healing.':'Auto drinks below 30% HP unless guarding. Shared limit per trip.'+(custom.length?' Own potion rules override this for '+custom.join(', ')+'.':''))+
-  (!S.potions&&plan.potions&&plan.goal!==1?b('go:bag','Buy potions · 8 gold',15,'wide mini'):'')+'</div>';
+  (S.potions<plan.potions&&plan.goal!==1?btn('restock:'+i,'Buy '+plural(topUp,'potion')+' · '+8*topUp+' gold',15,'wide mini',S.gold<8&&'Earn 8 gold first.'):'')+'</div>';
  const warnings=team.filter(h=>h.rules.some(([,k])=>missing(h,k)));
  // Who goes, where and Depart share the first screen. The roster opens in a
  // dialog, so a guild of 45 never pushes the other orders out of reach.
  const seats=[0,1,2].map(j=>{const h=team[j];return h?btn('seat:'+i+':'+j,face(h.face,38)+'<b>'+h.name+'</b><small>'+(h.away||(j?'Lv '+h.lv+' '+h.job:'Leads · Lv '+h.lv))+'</small>',-1,'a-seat on',false,'Change '+h.name):
   btn('seat:'+i+':'+j,'<span class="a-plus">+</span><b>Add hero</b>',-1,'a-seat',j>team.length&&'Fill the seat to the left first.','Add a hero')}).join('');
- return panel(crews[i]+' party',card(title(map?Atlas.active(plan).name:voyage?.name||(r===5?'Reef · Depth '+(1+S.a.stats[5].win):routes[r]))+'<div class="a-seats">'+seats+'</div>'+
- row((map||voyage?sub(map?'Start':'Island expedition'):pick('route',r,routes.map((t,j)=>open(j)?t:'')))+btn('camp:'+i,plan.checkpoint?'Start at camp · 6':rec.camp?'Wave 1 ⇄ Camp':'Start at wave 1',1,'grow',!rec.camp&&'Complete wave 5 here to unlock a camp start.'))+
+ return panel(crews[i]+' party',card(title(road(plan)?Roads.name(plan.road):map?Atlas.active(plan).name:voyage?.name||(r===5?'Reef · Depth '+(1+S.a.stats[5].win):routes[r]))+'<div class="a-seats">'+seats+'</div>'+
+ row((road(plan)?link('roads:'+Roads.zone(plan.road),'Roads',1,'mini'):map||voyage?sub(map?'Start':'Island expedition'):pick('route',r,routes.map((t,j)=>open(j)?t:'')))+btn('camp:'+i,plan.checkpoint?'Start at camp · 6':rec.camp?'Wave 1 ⇄ Camp':'Start at wave 1',1,'grow',!rec.camp&&'Complete wave 5 here to unlock a camp start.'))+
  (voyage?b('G:cancel:'+i,'Switch to Endless Reef',1,'wide'):'')+
  (rec.camp?sub(plan.checkpoint?'Skip waves 1–5 for a faster retry. Tap to take the full route for more loot.':'Tap the wave button to start from camp instead.'):'')+
  (plan.goal?'<p class="gold">'+objectiveNames[plan.goal]+' · +'+prizeFor(map?biome(plan):r,plan.goal)+' G</p>':'')+
- '<p>'+sub(S.lunch&&team.length?'Packs '+plural(Math.min(team.length,S.lunch),'lunch')+' · +6 HP each':'No lunches to pack')+'</p>'+
+ (S.lunch&&team.length?'<p>'+sub('Packs '+plural(Math.min(team.length,S.lunch),'lunch')+' · +6 HP each')+'</p>':'')+
  (team.some(h=>h.away)?sub(team.filter(h=>h.away).map(h=>h.name).join(' and ')+' must return first.'):''))+(map?Atlas.orders(i,plan):'')+
- (hazards.length?card(hazardsText(hazards)):'')+
- card(row('<b class="grow">Orders</b>'+pick('mode',plan.mode,modes))+
+ (roads()?.banner(plan)||'')+(road(plan)?Roads.briefing(plan):'')+
+ card(row('<b class="grow">Orders</b>'+pick('mode',plan.mode,modes))+supplies+
  '<p>'+row('Camp '+pick('campOrder',plan.campOrder,['Ask me','Short path · '+shortPath,'Long path · '+longPath]))+'</p>'+
  (plan.campOrder===1&&[5,6].includes(plan.goal)?'<p class="gold">This challenge requires the long path · '+longPath+'.</p>':'')+
- '<p>'+row('Return '+pick('stop',plan.stop,stopRules))+'</p>'+supplies+
+ '<p>'+row('Return '+pick('stop',plan.stop,stopRules))+'</p>'+
  '<p>'+row('Challenge '+pick('goal',plan.goal||0,objectiveNames))+'</p>'+
  (plan.goal?'<p>'+sub(objectiveDetail[plan.goal]+' +'+prizeFor(map?biome(plan):r,plan.goal)+' gold.')+'</p>':'')+
  sub('Auto follows camp orders. New bosses wait for you.'))+
+ (hazards.length?card(hazardsText(hazards)):'')+
  (rec.win&&!voyage?b('go:D:orders:'+i,'Dispatch orders',11,'wide'):'')+
  (warnings.length?card('<p>Missing skills skip their rule. Replace them in tactics or train a job.</p>'+warnings.map(h=>link('rules:'+h.id,h.name,13)).join('')):'')+
  '',2,btn('launch:'+i,'Depart',2,'wide primary',(!team.length||team.some(h=>h.away)||(map?!Atlas.open(plan.chart,plan.rank):!open(r)))&&(!team.length?'Add a hero to the first seat.':team.some(h=>h.away)?'Swap out away heroes or wait for them to return.':'Clear the preceding route first.')))
@@ -1143,8 +1212,8 @@ function remedy(i,lost){
  if(raw)return {title:'Teach '+raw.name+' to guard',text:'“Every time it puffs up?”',to:'A:learn:'+raw.id+':'+lesson,verb:'Teach',icon:7};
  if(!lost)return null;
  if(team.length<3&&S.a.hire&&S.gold>=hirePrice())return {title:team.length===2?'Hire a third hero':'Hire '+S.a.hire.name,text:S.a.hire.name+' is looking for work.',to:'go:A:heroes',verb:'Meet',icon:2};
- if(S.built.includes('smith'))for(const h of team)for(const slot of ['blade','shield','mail']){
-  const now=h[slot]||0,j=weapons.findIndex((_,j)=>j&&slots[j]===slot&&available(j)&&!h.bag.includes(j)&&prices[j]>prices[now]&&prices[j]<=S.gold&&(slot!=='blade'||weapons[j][1]>weapons[now][1]));
+ if(S.built.includes('smith'))for(const h of team){
+  const j=smithChoice(h);
   if(j>0)return {title:weapons[j][0]+' for '+h.name,text:weapons[j][2]+' · '+prices[j]+'g',to:'go:A:forge:'+h.id,verb:'Smithy',icon:6}
  }
  return null
@@ -1152,22 +1221,37 @@ function remedy(i,lost){
 const lostLast=r=>['Party fell','An ally fell'].includes(S.a.history.find(p=>p.r===r&&!(p.chart>=0)&&!p.voyage)?.done);
 // The way forward after an outing, pinned under the report. A win leads to
 // whatever it opened. A loss leads to the turn that lost it.
+function onward(p,id){
+ if(!p||!road(p)||p.done!=='Victory'||p.grade||!Roads.open(id)||Roads.zone(p.road)!==Roads.zone(id)||Roads.won(id))return false;
+ const q=S.a.plans[p.i];
+ return q.road===p.road&&q.mode===2&&!q.stop&&!q.goal&&q.potions<=S.potions&&!voyageAt(p.i)&&
+  q.ids.join()===p.units.map(u=>u.id).join()&&q.ids.every(i=>!get(i).away&&!get(i).retired)
+}
 function after(p,archived){
  const i=p.i,t=charted(p)&&Atlas.active(p),busy=status(i).busy;
  const camp=!!p.failure&&p.w>=6&&p.goal!==5&&!!records(p).camp;
- const replay=camp?'A:retryCamp:'+i+':'+p.serial:p.voyage?'G:sail:'+p.voyage.id+':'+i:t?'A:chart:'+i+':'+t.id+':'+p.rank:'A:route:'+i+':'+p.r;
+ const replay=camp?'A:retryCamp:'+i+':'+p.serial:road(p)?'A:road:'+i+':'+p.road+':'+p.grade:p.voyage?'G:sail:'+p.voyage.id+':'+i:t?'A:chart:'+i+':'+t.id+':'+p.rank:'A:route:'+i+':'+p.r;
  const same=b(replay,camp?'Retry from camp':p.voyage?'Replay '+p.voyage.name:p.done==='Victory'?'Go again':'Try again',2,archived?'grow primary':'grow',busy&&'Wait for '+crews[i]+' to return.');
  if(archived)return row(same);
  const win=p.done==='Victory',goal=typeof Places==='undefined'?null:Places.story();
  let ahead='';const help=win?null:remedy(i,true);
  if(help?.to==='A:enlist:'+i&&!t&&!p.voyage)help.to+=':'+p.r;
- if(win&&p.voyage){
+ if(win&&road(p)){
+  const z=Roads.zone(p.road),n=Roads.unfinished(p.r);
+  if(onward(p,n))return row(btn('road:'+i+':'+n+':0','Plan · '+Roads.name(n),1,'grow primary')+
+   btn('onward:'+i+':'+n,'Depart · '+Roads.name(n),2,'grow good'));
+  ahead=p.grade?link('roads:'+z,'Bell roads',1,'grow primary'):
+   n>=0&&Roads.zone(n)!==z?link('roads:'+Roads.zone(n),'On to '+Roads.land(n)[0],1,'grow primary'):
+   n>=0?btn('road:'+i+':'+n+':0','Plan · '+Roads.name(n),1,'grow primary',busy&&'Wait for this crew to return.'):
+   btn('route:'+i+':'+p.r,'On to '+routes[p.r],2,'grow primary',busy&&'Wait for this crew to return.')
+ }else if(win&&p.voyage){
   ahead=b('go:G:port:'+p.voyage.id,'Visit port',1,'grow primary')
  }else if(t&&win&&p.rank===0){
   const next=Atlas.progress().next;
   if(next!==t.id)ahead=btn('chart:'+i+':'+next+':0','On to '+Atlas.trails[next].name,1,'grow primary')
  }else if(win&&!p.voyage&&!t&&goal&&goal.route!==p.r)
   ahead=b(goal.to,goal.to.startsWith('A:route:')?'On to '+routes[goal.route]:goal.title,goal.icon,'grow primary');
+ else if(camp&&help?.verb==='Smithy')return row(same.replace('class="grow"','class="grow primary"')+b(help.to,help.title,help.icon,'grow'));
  else if(help&&S.flags.outing)ahead=b(help.to,help.title,help.icon,'grow primary');
  else if(!win&&p.check)ahead=S.built.includes('yard')?link('drill:'+p.serial,'Replay that turn',13,'grow primary'):goal?b(goal.to,goal.title,goal.icon,'grow primary'):'';
  return row(ahead+(ahead?same:same.replace('class="grow"','class="grow primary"')))
@@ -1197,10 +1281,12 @@ function counterplay(p){
 }
 function lossReview(p,archived){
  if(!p.failure)return '';
- const fall=p.lastFall,held=p.foes.filter(f=>f.hp>0),boss=held.length===1&&p.w%5===0?held[0]:null;
+ const fall=p.lastFall,held=p.foes.filter(f=>f.hp>0),boss=p.w%5===0&&p.foes[0]?.hp?p.foes[0]:null;
  const remaining=held.reduce((a,f)=>a+f.hp,0),full=sum(p.foes,'max');
- const prev=S.a.history.find(x=>x.serial<p.serial&&x.r===p.r&&x.chart===p.chart&&x.rank===p.rank&&x.voyage?.id===p.voyage?.id&&x.road===p.road&&x.failure);
- const closer=prev&&p.w===prev.w&&boss?display(prev.foes[0]?.hp)-display(boss.hp):0;
+ const prev=S.a.history.find(x=>x.serial<p.serial&&x.r===p.r&&x.chart===p.chart&&x.rank===p.rank&&x.voyage?.id===p.voyage?.id&&(x.road??-1)===(p.road??-1)&&(x.grade||0)===(p.grade||0)&&x.failure);
+ const comparable=prev&&p.w===prev.w&&boss&&prev.foes[0]?.name===boss.name;
+ const closer=comparable?display(prev.foes[0].hp)-display(boss.hp):0;
+ const repeated=comparable&&!closer;
  const gain=prev&&p.w>prev.w?'Reached wave '+p.w+' after falling on '+prev.w+'.':closer>0?closer+' HP closer than last time.':'';
  const note=fall&&p.done!=='Turn limit reached'?get(fall.id).name+' had '+fall.hp+' HP. '+fall.via+' dealt '+fall.n+'.':p.failure;
  const depleted=p.log.find(x=>x.includes('Cure skipped')&&x.includes('MP'));
@@ -1210,19 +1296,30 @@ function lossReview(p,archived){
  if(p.done==='Turn limit reached')hint='Use more attacks. Put Guard behind a condition instead of Always.';
  else if(first)hint='Nell can stun enemies with Bash. Bring her along after the free town repairs.';
  else if(p.goal===1)hint='The No potions challenge blocks healing items. Turn it off to use your supplies.';
- else if(depleted)hint='Cure ran out of MP. A Moon rod lowers spell costs, and potions use no MP.';
- else if(fall?.via==='Poison')hint='Guard the Drake’s pounce to prevent poison.';
+ else if(repeated)hint='Same boss HP as last time. '+(p.skipped?'Start at wave 1 for more XP, or try matching gear from the Bag.':'Try a matching set in Bag › Equipment. Two, four and six pieces unlock bonuses.');
+ else if(p.pots>=p.cap&&p.cap<3&&p.cap>0&&plan.potions===p.cap)hint='You hit the potion limit. Allow one more on the next attempt.';
+ else if(road(p)&&p.w===10&&p.units.some(u=>get(u.id).blade>=6))hint=Roads.tip(p)+' '+(p.path==='sand'?'Try '+track(p,true)+' at camp. '+Roads.fork(p)[1]:'Try '+track(p,false)+' at camp. '+Roads.fork(p)[0]);
+ else if(bellFork(p)&&p.w===10)hint=adviceBoss(p)+' Try '+track(p,p.path==='sand')+' at camp. '+bellFork(p)[p.path==='sand'?1:0];
+ else if(depleted)hint=p.check?.heroes.some(h=>h.blade===5&&skillset(h).includes(3))?
+  'Cure ran out of MP even with a Moon rod. Bring a Medic, or camp with a Cook to share the healing.':
+  'Cure ran out of MP. A Moon rod lowers spell costs, and potions use no MP.';
+ else if(fall?.via==='Poison')hint=road(p)||charted(p)?'Try Night cap at the smithy to resist poison.':'Guard the Drake’s pounce to prevent poison.';
  else if(p.path==='sand'&&p.w===8)hint='Try '+track(p,true)+' at camp for a smaller wave 8.';
+ const equipment=repeated&&!archived&&typeof Kit!=='undefined'?b('go:K:bag','Compare spare gear',22,'wide mini'):'';
  const crew=(!archived&&p.goal!==1&&!first)?(
   !plan.potions?btn('limit:'+p.i+':2','Enable 2 potions for next trip',15,'wide good'):
-  !S.potions?btn('restock:'+p.i,'Buy a potion · 8 gold',15,'wide',S.gold<8&&'Earn 8 gold first.'):
+  S.potions<plan.potions?btn('restock:'+p.i,'Buy '+Math.max(1,Math.min(plan.potions-S.potions,Math.floor(S.gold/8)))+' · 8 gold each',15,'wide',S.gold<8&&'Earn 8 gold first.'):
+  p.pots>=plan.potions&&plan.potions<3?btn('limit:'+p.i+':'+(plan.potions+1),'Allow '+(plan.potions+1)+' potions next trip',15,'wide good'):
+  p.bag<plan.potions||plan.potions>p.cap?sub('Ready · '+S.potions+' in bag · Up to '+plan.potions+' next trip'):
   ''):'';
  const budget=p.cap!=null?'Used '+p.pots+' of '+(p.goal===1?0:p.cap)+' allowed potions · '+p.bag+' left in bag at defeat.':'';
  return '<div class="card a-loss">'+title('Last hit · Wave '+p.w+' / 10')+'<p>'+note+'</p>'+
-  (held.length?row('<b class="grow">'+(boss?boss.name:held.length+' foes left')+'</b><b>'+display(remaining)+' / '+display(full)+' HP</b>')+bar(remaining,full,'#ff927a'):'')+
+  (boss?row('<b class="grow">'+boss.name+'</b><b>'+display(boss.hp)+' / '+display(boss.max)+' HP</b>')+bar(boss.hp,boss.max,'#ff927a')+
+   (held.length>1?sub('Also fighting · '+held.slice(1).map(f=>f.name+' '+display(f.hp)+' HP').join(', ')):''):
+   held.length?row('<b class="grow">'+plural(held.length,'foe')+' left</b><b>'+display(remaining)+' / '+display(full)+' HP</b>')+bar(remaining,full,'#ff927a'):'')+
   (gain?'<p class="gold">'+gain+'</p>':'')+
   '<p class="a-kept">Kept +'+p.gold+' gold · +'+p.xp+' XP each</p>'+sub(budget)+'</div>'+
-  (!archived?'<div class="card a-retry">'+title('Next attempt')+'<p>'+hint+'</p>'+crew+
+  (!archived?'<div class="card a-retry">'+title('Next attempt')+'<p>'+hint+'</p>'+equipment+crew+
    (choice?.solved?'<p class="gold">Your current tactics survived that round in practice.</p>':
    choice?'<p>In a replay, putting this rule first for '+choice.h.name+' kept '+choice.saved+' at '+choice.hp+' HP.</p>'+
     btn('rescue:'+p.i+':'+choice.h.id+':'+choice.n,choice.h.name+' · '+choice.move,13,'wide good')+sub('Tap to teach it. You can undo this.'):'')+
@@ -1248,14 +1345,14 @@ function result(p,archived=false){
   return '<p><b>'+name+'</b><br>'+sub(conditionLabel(c)+' → '+skills[k])+'</p>'
  }).join('')+(S.built.includes('yard')?link('yard','Teach at the practice yard',13,'wide'):'Restore the practice yard to teach these rules.')):'';
  const lastHit=lossReview(p,archived);
- return panel(isles(p)+' · '+p.done,lastHit+recovered+intro+drop+card(title('Wave '+p.w+' / 10')+'<p>'+p.fact+'</p>'+
+ return panel(isles(p)+' · '+p.done,lastHit+recovered+(road(p)&&p.done==='Victory'?Roads.result(p,archived,!archived&&onward(p,Roads.unfinished(p.r))):'')+intro+drop+card(title('Wave '+p.w+' / 10')+'<p>'+p.fact+'</p>'+
  '<p>+'+p.gold+' gold · +'+p.shells+' shells · +'+p.xp+' XP each</p>'+sub(p.units.map(u=>get(u.id).name+' Lv '+u.end+(u.end>u.lv?' ↑':'')).join(' · '))+
- '<p>'+p.pots+' potions used. Rested at the inn.</p>'+p.loot.map(t=>'<p class="gold">'+t+'</p>').join(''))+
- (!archived&&!t&&atlas()&&p.r===4&&p.done==='Victory'&&S.a.stats[4].win===1?card(title('A second map')+'<p>The school atlas opens at last. Its roads run beyond the Sound, alongside the voyages and the Reef.</p>'+link('atlas','Open atlas',1,'wide')):'')+
+ '<p>'+plural(p.pots,'potion')+' used. Rested at the inn.</p>'+p.loot.map(t=>'<p class="gold">'+t+'</p>').join(''))+
+ (!archived&&!road(p)&&!t&&atlas()&&p.r===4&&p.done==='Victory'&&S.a.stats[4].win===1?card(title('A second map')+'<p>The school atlas opens at last. Its roads run beyond the Sound, alongside the voyages and the Reef.</p>'+link('atlas','Open atlas',1,'wide')):'')+
  (deciding.length?b(deciding.length===1?'go:'+needs(deciding[0])[0].room+':'+deciding[0].id:'go:A:heroes',deciding.map(h=>h.name).join(', ')+(deciding.length===1?' has':' have')+' something to choose',4,'wide'):'')+
  newRules+(p.check?lessonFor(p):'')+
  (Object.keys(p.saves||{}).length?card(title('Auto saves')+Object.entries(p.saves).map(([key,n])=>{
-   const [id,k]=key.split(':');return '<p>'+get(id).name+' · '+skills[k]+' saved '+n+' HP</p>'
+   const [id,k]=key.split(':');return '<p>'+get(id).name+' · '+skills[k]+' saved '+display(n)+' HP</p>'
  }).join('')):'')+
  (p.reel?.length?btn('replay:'+p.serial+':0','Replay · '+captain(p),13,'wide good'):'')+
  title('Turn log · newest first')+logs(p),11,after(p,archived))
@@ -1264,12 +1361,29 @@ function entry(n){return S.a.history.find(p=>p.serial===n)||S.a.list.find(p=>p?.
 function reel(p,n){
  if(!p?.reel?.length){closePop();toast('Replay expired.');return}
  const frame=p.reel[n],f=p.foes[0];
+ if(!frame)return;
+ const peak=p.reel.reduce((best,x,i,list)=>{
+  const hit=(i?list[i-1].enemy:f.max)-x.enemy;
+  return hit>best.hit?{hit,index:i}:best
+ },{hit:0,index:0});
+ const rescue=p.reel.findIndex(x=>x.allies.some((v,i)=>v>0&&v<.25*p.units[i].max));
+ const jump=(i,label)=>btn('replay:'+p.serial+':'+i,label,-1,'mini grow '+(n===i?'on':''));
  pop(captain(p)+' · '+(n+1)+' / '+p.reel.length,card(
-   title(frame.label)+row('<b class="grow">'+captain(p)+'</b>'+frame.enemy+' HP')+bar(frame.enemy,f.max,'#ff967b')+
+   title(frame.label)+row('<b class="grow">'+captain(p)+'</b>'+display(frame.enemy)+' HP')+bar(frame.enemy,f.max,'#ff967b')+
    '<p>'+sub((frame.blocked?'Blocked':'Aiming at')+' · '+get(frame.incoming).name)+'</p>'+
    p.units.map((u,i)=>row(face(get(u.id).face,28)+'<div class="grow">'+bar(frame.allies[i],u.max)+'</div>'+display(frame.allies[i])+' HP')).join(''))+
+   row(jump(0,'Start')+(rescue>=0?jump(rescue,'Low HP'):'')+jump(peak.index,'Big hit')+jump(p.reel.length-1,'End'))+
    grid(btn('replay:'+p.serial+':'+(n-1),'Previous',-1,'',n===0&&'This is the first turn.')+btn('replay:'+p.serial+':'+(n+1),'Next',-1,'primary',n===p.reel.length-1&&'This is the last turn.'))+
    '<p>'+sub(n===p.reel.length-1?p.done:'Health after each ally’s command, before the enemy responds.')+'</p>')
+}
+// The earlier chapter keepers teach the mechanic that each bell tests.
+function bellFork(p){
+ if(!S.roads||road(p)||charted(p)||p.voyage||p.r<2||p.r>4)return null;
+ return [
+  ['Poison the Drake for 5 rounds.','Block the Drake’s poison.'],
+  ['Start the King with full Link.','Regain 2 MP each round against the King.'],
+  ['Stun the Dragon on its first burst.','A shelter absorbs 8 damage from every burst.']
+ ][p.r-2]
 }
 function bossTip(p,h,u){
  if(charted(p)||p.r!==0)return adviceBoss(p);
@@ -1285,16 +1399,17 @@ function fight(i){
  const p=S.a.list[i];
  if(!p)return planView(i);
  if(p.done)return result(p);
+ const fork=bellFork(p);
  const u=active(p),h=get(u.id),rescue=!charted(p)&&p.r===0&&!get(2);
  if(p.pause==='camp')return panel(isles(p)+' · Camp',card(title('The trail divides')+
   '<p>HP and MP restored for everyone. You can start future trips here.</p>'+
   (p.skipped?'<p class="gold">Checkpoint · The first five waves are already behind you.</p>':'')+
   (p.goal?'<p class="gold">'+objectiveDetail[p.goal]+'</p>':'')+
   row(p.units.map(v=>face(get(v.id).face)).join('')))+
-  stack(btn('path:'+i+':0',track(p,false)+' · Skip wave 7',22,rescue?'':'primary')+sub('Shorter, but three foes ambush you on wave 8.')+
-  btn('path:'+i+':1',track(p,true)+(rescue?' · Rescue Tansy':' · All waves'),1,rescue?'primary':'')+sub(rescue?'Fight all waves. Rescue Tansy on wave 8 and unlock ambush tactics.':'Longer route with a smaller wave 8.')+
+  stack(btn('path:'+i+':0',track(p,false)+' · Skip wave 7',22,rescue?'':'primary')+sub(road(p)?Roads.fork(p)[0]+' Extra foe on wave 8.':fork?fork[0]+' Extra foe on wave 8.':'Shorter, but three foes ambush you on wave 8.')+
+  btn('path:'+i+':1',track(p,true)+(rescue?' · Rescue Tansy':' · All waves'),1,rescue?'primary':'')+sub(road(p)?Roads.fork(p)[1]:fork?fork[1]:rescue?'Fight all waves. Rescue Tansy on wave 8 and unlock ambush tactics.':'Longer route with a smaller wave 8.')+
   btn('home:'+i,'Return to town',0)),1);
- if(p.pause==='boss')return panel('A new foe',card(title(captain(p))+sub(bossTip(p,h,u))+'<p>Your party is waiting outside the boss room.</p>')+stack(btn('bossfight:'+i+':0','Take command',2,'primary')+btn('bossfight:'+i+':2','Fight on Auto · save log',13)+btn('home:'+i,'Return to town',0)),2);
+ if(p.pause==='boss')return panel(p.rematch?'Rematch':'A new foe',card(title(captain(p))+sub(bossTip(p,h,u))+'<p>Your party is waiting outside the boss room.</p>')+stack(btn('bossfight:'+i+':2','Fight on Auto · save log',13,'primary')+btn('bossfight:'+i+':0','Take command',2)+btn('home:'+i,'Return to town',0)),2);
  if(p.pause==='learn')return panel('Shield lesson','<div class="a-teach"></div>'+card(row(unit(get(0),'Pounce blocked'))+'<p>“Aha! Every time it puffs up?”</p>'+title('If a pounce targets me → Guard')+'<p>Teach this rule to Pip. You can let him fight while you fish.</p>')+stack(btn('teach:'+i+':2','Teach & run Auto',13,'primary')+btn('teach:'+i+':1','Teach & suggest moves',13)+btn('teach:'+i+':0','Keep manual control',2)),7);
  const hint=decide(h,p,u);
  let fo=live(p),bossWave=p.w===10;
@@ -1308,7 +1423,7 @@ function fight(i){
  const commands=skillset(h).map(k=>btn('turn:'+i+':'+k,skills[k]+(cost(h,k,u)?' '+cost(h,k,u):''),icons[k],'vertical '+(hint.k===k&&p.mode===1?'on':''),reason(h,u,k,p),skills[k]+' · '+info[k]+(cost(h,k,u)?' · '+cost(h,k,u)+' MP':''))).join('');
  const party=p.units.map(v=>b('go:A:hero:'+v.id,face(get(v.id).face,36)+'<span class="a-hp'+(v.hp*3<v.max?' a-low':'')+'">'+display(v.hp)+'</span>',-1,'mini a-ally '+(u===v?'on':'')+(v.hp?'':' a-fallen'),false,get(v.id).name+' · '+display(v.hp)+' / '+display(v.max)+' HP')).join('');
  const tools=btn('auto:'+i,'Auto '+(p.mode===2?'✓':'○'),-1,p.mode===2?'good':'')+link('rules:'+h.id,'Tactics',13)+btn('log:'+i,'Run info',11);
- return '<section class="panel a-fight">'+head(isles(p)+' · '+p.w+' / 10',2)+'<div class="a-battle"><div class="a-scene a-biome'+p.r+'">'+(charted(p)?'<canvas id="a-region" width="180" height="130" data-atlas="'+p.chart+'"></canvas>':p.r?'<canvas id="a-region"  width="180" height="130" data-region="'+p.r+'"></canvas>':'<div class="a-art"></div>')+'<div class="a-party">'+actors+'</div><div class="a-bad">'+mob+'</div></div><div class="a-console">'+
+ return '<section class="panel a-fight">'+head(isles(p)+' · '+p.w+' / 10',2)+'<div class="a-battle"><div class="a-scene a-biome'+p.r+'">'+(road(p)?Roads.art(Roads.zone(p.road)):charted(p)?'<canvas id="a-region" width="180" height="130" data-atlas="'+p.chart+'"></canvas>':p.r?'<canvas id="a-region"  width="180" height="130" data-region="'+p.r+'"></canvas>':'<div class="a-art"></div>')+'<div class="a-party">'+actors+'</div><div class="a-bad">'+mob+'</div></div><div class="a-console">'+
   '<div class="row a-foes">'+hpbar+'</div>'+row(party+'<div class="grow"><small>'+h.name+' · '+display(u.hp)+' HP · '+u.mp+' MP'+(u.poison?' · Poison':'')+(u.chill?' · Chill':'')+(pair?' · Link '+p.link:'')+'</small>'+bar(u.hp,u.max)+'<div style="height:3px"></div>'+bar(u.mp,u.mana,'#50c7ff')+'</div>')+
   (pair&&p.link>=100?btn('turn:'+i+':9','Link · '+get(pair.id).name+' · '+talent(get(pair.id)),4,'good mini wide'):'<div class="a-note">'+tip+'</div>')+'<div class="a-moves">'+commands+'</div><div class="a-control">'+tools+'</div></div></div></section>'
 }
@@ -1372,7 +1487,7 @@ function targets(k){
 }
 function navLog(p){
  pop(isles(p)+' · '+p.w+' / 10',card(title(p.w<6?'Start → Midboss → Camp':'Camp → '+(p.path==='sand'?track(p,false):track(p,true))+' → Boss')+
- sub('+'+p.gold+' G · '+p.shells+' shells · '+p.pots+' potions used')+
+ sub('+'+p.gold+' G · '+p.shells+' shells · '+plural(p.pots,'potion')+' used')+
  p.units.map(v=>'<p>'+get(v.id).name+' · '+display(v.hp)+' / '+display(v.max)+' HP · '+v.mp+' MP</p>').join('')+
  sub('Guard stops pounces, halves ordinary hits and counters pounces with a buckler. Steady bosses resist stun for one turn. A Ranger Link can still stop them.')+
  (p.goal?'<p>'+objectiveNames[p.goal]+' · '+objectiveDetail[p.goal]+'</p>':'')+
@@ -1382,6 +1497,7 @@ function navLog(p){
 function viewPage(){
  const [,key,n]=page.split(':'),i=+(n||0);
  switch(key){
+  case 'roads':return Roads.book(i);
   case 'fight':return fight(i);
   case 'atlas':return Atlas.shelf(n===undefined?undefined:i);
   case 'trail':return !Atlas.ready()?Atlas.sealed():Atlas.preview(i,Number(page.split(':')[3]||0),party=>!status(party).busy);
@@ -1415,12 +1531,26 @@ function act(cmd){
  const [,action,num,extra,target]=cmd.split(':'),i=+num,j=+extra;
  const a=S.a,h=get(i),p=a.list[i],plan=a.plans[i];
  switch(action){
+ case 'weave':Roads.weave(i);break;
+ case 'onward':
+  if(onward(p,j)){
+   Object.assign(plan,{road:j,grade:0,checkpoint:false,escort:false});
+   confirmLaunch(i);return
+  }
+  toast('Review your supplies and crew first.');break;
+ case 'road':{
+  const grade=+target;
+  if(!plan||status(i).busy||!Roads.open(j,grade))return;
+  G.cancel(i);
+  Object.assign(plan,{route:Roads.route(j),road:j,grade,chart:-1,rank:0,checkpoint:false,escort:false});
+  go('A:plan:'+i);return
+ }
  case 'read':if(p?.done)p.unread=false;break;
  case 'chart':{
   const rank=+target;
   if(!plan||status(i).busy||!Atlas.open(j,rank))return;
   guildApi()?.cancel?.(i);
-  Object.assign(plan,{chart:j,rank,route:0,checkpoint:false,escort:false});
+  Object.assign(plan,{road:-1,grade:0,chart:j,rank,route:0,checkpoint:false,escort:false});
   go('A:plan:'+i);return
  }
  case 'unchart':
@@ -1465,7 +1595,7 @@ function act(cmd){
   plan.mode=p.mode=j;p.pause='';p.elapsed=0;break;
  case 'enlist':{
   if(status(i).busy)return;
-  if(Number.isInteger(j)&&open(j)){guildApi()?.cancel?.(i);Object.assign(plan,{route:j,chart:-1,checkpoint:false})}
+  if(Number.isInteger(j)&&open(j)){guildApi()?.cancel?.(i);Object.assign(plan,{route:j,road:-1,grade:0,chart:-1,checkpoint:false})}
   go('A:plan:'+i);
   const swap=plan.ids.findIndex(id=>get(id)?.away||get(id)?.retired);
   seat(i,swap<0?Math.min(2,plan.ids.length):swap);return
@@ -1484,7 +1614,7 @@ function act(cmd){
   closePop();
   break;
  case 'restock':
-  if(p?.failure&&S.gold>=8){S.gold-=8;S.potions++;sound('coin');toast('Ready · '+S.potions+' in bag')}
+  if(plan&&!status(i).busy&&plan.goal!==1&&S.gold>=8&&plan.potions>S.potions){const n=Math.min(plan.potions-S.potions,Math.floor(S.gold/8));S.gold-=8*n;S.potions+=n;sound('coin');toast('Ready · '+S.potions+' in bag')}
   break;
  case 'rescue':{
   const pick=p?.failure&&counterplay(p);
@@ -1502,13 +1632,13 @@ function act(cmd){
    if(!G.open(former.voyage.id))return;
    S.g.picks[i]=former.voyage.id
   }else guildApi()?.cancel?.(i);
-  Object.assign(plan,{route:charted(former)?0:former.r,chart:former.chart??-1,rank:former.rank??0,escort:false,checkpoint:true,goal:former.goal===5?0:former.goal||0});
+  Object.assign(plan,{road:former.road??-1,grade:former.grade||0,route:charted(former)?0:former.r,chart:former.chart??-1,rank:former.rank??0,escort:false,checkpoint:true,goal:former.goal===5?0:former.goal||0});
   go('A:plan:'+i);return
  }
  case 'route':
   if(!status(i).busy&&open(j)){
    guildApi()?.cancel?.(i);
-   plan.chart=-1;plan.route=j;plan.checkpoint=false;go('A:plan:'+i)
+   plan.road=-1;plan.grade=0;plan.chart=-1;plan.route=j;plan.checkpoint=false;go('A:plan:'+i)
   }
   return;
  case 'launch':confirmLaunch(i);return;
@@ -1697,6 +1827,7 @@ function panorama(el,r){
  }
 }
 function mounted(){
+ if(roads())for(const c of document.querySelectorAll('canvas[data-land]'))Roads.draw(c);
  const scene=$('#a-region');
  if(scene&&scene.dataset.region!=null)panorama(scene,+scene.dataset.region);
  if(atlas())for(const el of document.querySelectorAll('canvas[data-atlas]'))Atlas.draw(el,+el.dataset.atlas);
@@ -1708,7 +1839,7 @@ function mounted(){
    else if(key==='plan'||key==='fight'){
     const plan=S.a.plans[id];
     if(name==='route'){
-     plan.checkpoint=false;plan.chart=-1;
+     plan.checkpoint=false;plan.chart=-1;plan.road=-1;plan.grade=0;
      if(+select.value!==5)guildApi()?.cancel?.(+id)
     }
     plan[name]=+select.value
