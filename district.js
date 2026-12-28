@@ -71,7 +71,7 @@ const District=(()=>{
      '<div class="row">'+ico(icon,27)+'<b class="grow">'+name+'</b><span class="gold">'+lv(i)+'/5</span></div><p>'+line+'</p>'+
      (lv(i)?'<p>'+muted(story)+'</p>':'')+
      (max?'<b class="gold">Complete</b>':seals<needed(i)?Atlas.ready()?nav('A:atlas','Earn '+(needed(i)-seals)+' more seals',1,'wide'):'<p>'+muted('The next level needs '+needed(i)+' seals from the school atlas, past Starfall Peak.')+'</p>':
-      b('D:build:'+i+(lv(i)?':'+lv(i):':0'),(lv(i)?'Improve':'Build')+' · '+num(cost.gold)+'g · '+cost.wood+' wood · '+cost.ore+' ore',12,'wide',!G.afford(cost)))+'</div>'
+      b('D:build:'+i+(lv(i)?':'+lv(i):':0'),(lv(i)?'Improve':'Build')+' · '+num(cost.gold)+'g · '+cost.wood+' wood · '+cost.ore+' ore',12,'wide',!G.afford(cost)&&shortfall(cost)))+'</div>'
    }).join(''),12)
  }
  function build(i,n){
@@ -131,13 +131,13 @@ const District=(()=>{
    '<p>Reserve a lesson with gold. Time passes while away unless paused in Settings. Assign a veteran teacher for 50% more training. Each hero’s first three graduations add 1% guild XP apiece, up to 12% total.</p>'+
    ''+
    s.lessons.map(t=>'<div class="row d-line">'+npc(G.heroes(t.id))+'<div>'+program(t.focus)+'<br><span data-lesson="'+t.id+'">'+timer(t)+'</span></div>'+b('D:ask:'+t.id,'Recall',-1,'mini')+'</div>').join(''))+
-   S.heroes.filter(h=>!h.retired&&!h.away).map(h=>b('go:D:course:'+h.id,npc(h)+muted((s.graduates[h.id]||0)+'/3'),-1,'d-line wide',s.lessons.length>=n)).join(''),7)
+   S.heroes.filter(h=>!h.retired&&!h.away).map(h=>b('go:D:course:'+h.id,npc(h)+muted((s.graduates[h.id]||0)+'/3'),-1,'d-line wide',s.lessons.length>=n&&'Wait for a lesson to finish or open another place.')).join(''),7)
  }
  function course(h){
   return panel(h.name+' · Lessons',card('<div class="row">'+npc(h)+'</div><p>Pick one prepaid stay. Recall early for partial credit and no refund. Training takes this hero off the road.</p>')+
    [0,1,2].map(f=>card('<h3>'+program(f)+'</h3>'+[15,120,hours()*60].map(m=>{
     const t=terms(h,m,f);
-    return b('D:study:'+h.id+':'+m+':'+f,'<span class="grow">'+(m<60?m+' min':m/60+' hr')+' · '+t.gold+'g'+(t.teacher?' · '+t.teacher:'')+'<br>'+muted('+'+(h.lv===200?0:t.xp)+' XP · +'+t.mastery+' mastery · +'+t.trade+' exploration XP')+'</span>',7,'wide d-line',!!h.away||S.gold<t.gold||state().lessons.length>=1+lv(4))
+    return b('D:study:'+h.id+':'+m+':'+f,'<span class="grow">'+(m<60?m+' min':m/60+' hr')+' · '+t.gold+'g'+(t.teacher?' · '+t.teacher:'')+'<br>'+muted('+'+(h.lv===200?0:t.xp)+' XP · +'+t.mastery+' mastery · +'+t.trade+' exploration XP')+'</span>',7,'wide d-line',(!!h.away||S.gold<t.gold||state().lessons.length>=1+lv(4))&&(unavailable(h)||shortfall({gold:t.gold})||'Wait for an apprentice place to open.'))
    }).join(''))).join(''),7)
  }
  function enroll(id,m,focus){

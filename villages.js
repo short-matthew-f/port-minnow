@@ -24,7 +24,7 @@ const Villages=(()=>{
   '<div class="card"><div class="row">'+face(id,40)+'<div class="grow"><b>'+who+'</b><div class="gold">'+title+'</div></div></div><p>'+
   (done?txt:goal+progress+' Reward · '+gift)+'</p>'+(done?'':ok?b('gift:'+i,'Accept gift',4,'good wide'):b('go:'+path,how==='jobs'?'Job board':how==='pier'?'Visit pier':A.routes[i],1,'wide'))+'</div>'+
   '<div class="card"><h3>Local exchange</h3><p>'+num(S[src])+' '+src+' · '+num(S[dest])+' '+dest+'</p>'+
-  b('exchange:'+i,unit(src,a)+' for '+unit(dest,bv),icon,'wide',S[src]<a)+'</div>'
+  b('exchange:'+i,unit(src,a)+' for '+unit(dest,bv),icon,'wide',S[src]<a&&shortfall({[src]:a}))+'</div>'
  }
  function view(i){
   if(i<2||i>=names.length||!A.open(i))return panel('Town closed',b('go:map','Map',1));

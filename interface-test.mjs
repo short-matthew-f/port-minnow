@@ -22,12 +22,34 @@ const run=Function(`
  for(const m of [World,A,W,T,Chronicle,P,Kit,District])m.mounted=()=>{};
  return assert=>{
   const notes=[];const say=toast;toast=(...a)=>{notes.push(a);say(...a)};
-  const actions=()=>[...html.matchAll(/<button[^>]*data-do="([^"]+)"([^>]*)>/g)].filter(m=>!/ disabled/.test(m[0])).map(m=>m[1]);
+  const actions=()=>[...html.matchAll(/<button[^>]*data-do="([^"]+)"([^>]*)>/g)].filter(m=>!/ disabled|aria-disabled="true"/.test(m[0])).map(m=>m[1]);
   fresh();S.sound=false;
   assert.equal(S.labels,true,'New games start with names under their icons');
   page='intro';action('start');
   for(const c of ['A:turn:0:0','A:turn:0:0','A:turn:0:1','A:teach:0:2'])action(c);G.offline(1000);
+  // A background loss must survive page repaints and side trips.
+  assert.ok(S.a.list[0].unread);
+  go('W:pier');assert.match(parts['#hud'].innerHTML,/Party fell · Nell joined/);
+  assert.equal(Places.next().to,'party:0');
+  go('A:fight:0');render();assert.ok(S.a.list[0].unread,'Rendering a result is not acknowledgement');
+  assert.match(html,/Last hit · Wave/);assert.ok(html.indexOf('Last hit')<html.indexOf('Inspect'));
+  action('root:town');assert.match(html,/Nell joined/);
+  action(Places.next().to);assert.equal(S.a.list[0].unread,false);
+  action('root:town');assert.equal(Places.next().title,'Restore the smithy');
   S.gold=S.wood=S.ore=9999;action('construct:smith');action('construct:yard');action('A:hire');action('A:hire');
+
+  // Discovery notices have their own acknowledgement, separate from the log count.
+  const count=S.unread;
+  report('Weather','Rain at the pier.','W:pier');assert.equal(S.unread,count,'Routine activity stays quiet');
+  const news=S.log.find(o=>o.pin);
+  assert.ok(news);action('root:G:home');
+  assert.ok(html.includes('Log<i class="badge">'+S.unread));
+  action('tab:reports');assert.equal(S.unread,0);assert.ok(news.pin);
+  action('news:'+news.id);assert.equal(page,news.link);assert.ok(!news.pin);
+  action('news:all');assert.ok(!S.log.some(o=>o.pin));
+  report('First find','Read about it.','W:guide',true);
+  assert.equal(S.unread,1);action('news:'+S.log[0].id);assert.equal(S.unread,0);
+  go('town');
 
   // Walk every page a player can tap to, from every tab.
   const to=x=>/^(go|tab|root):/.test(x)?Places.alias(x.replace(/^[a-z]+:/,'')):null;
@@ -35,7 +57,11 @@ const run=Function(`
    const seen=new Set(['town','map','A:heroes','bag','G:home','help','settings']),golds=[],offers={};
    for(const p of seen){
     page=p;render();const list=actions();
-    if([...html.matchAll(/<button[^>]*class="(?:[^"]* )?primary[^>]*()>/g)].filter(m=>!/ disabled/.test(m[0])).length>1)golds.push(p);
+    for(const item of html.matchAll(/aria-disabled="true"([^>]*)>/g)){
+     assert.match(item[1],/data-reason="[^"]+"/,p);
+     assert.doesNotMatch(item[1],/data-reason="(true|false|undefined|[0-9]+)"/,p);
+    }
+    if([...html.matchAll(/<button[^>]*class="(?:[^"]* )?primary[^>]*()>/g)].filter(m=>!/ disabled|aria-disabled="true"/.test(m[0])).length>1)golds.push(p);
     for(const x of list){const d=to(x);if(!d)continue;(offers[d]??=new Set()).add(p);if(seen.size<limit)seen.add(d)}
    }
    page='town';trail=[];render();return {seen,golds,offers}
@@ -80,7 +106,7 @@ const run=Function(`
    const keep=[S.flags.bell,S.a.plans.map(p=>p.ids),S.heroes.map(h=>h.rules),S.a.history];
    S.flags.bell=false;S.flags.grant=true;S.a.list=[null,null];S.heroes.forEach(h=>h.away='');
    const [x,y,z]=S.heroes;S.a.plans[0].ids=[x.id];
-   assert.equal(Places.next().to,'A:enlist:0');action('A:enlist:0');assert.equal(page,'A:plan:0');assert.ok(modal.open);
+   assert.equal(Places.next().to,'A:enlist:0:0');action(Places.next().to);assert.equal(page,'A:plan:0');assert.ok(modal.open);
    action('A:join:0:'+y.id+':1');action('A:join:0:'+z.id+':2');
    S.a.book[0]=true;x.rules=[[1,1,0],[8,0,0]];z.rules=[[1,1,0],[8,0,0]];y.rules=[[8,0,0]];
    const teach=Places.next();assert.match(teach.title,/^Teach /);action(teach.to);assert.ok(y.rules.some(r=>r[1]===1));
@@ -150,6 +176,64 @@ const run=Function(`
   p.foes[0].hp=0;render();assert.match(html,/Target [^"]* B with/);assert.doesNotMatch(html,/Target [^"]* A with/,'Letters stay with their owner');
   for(const u of p.units)assert.ok(html.includes('>'+Math.ceil(u.hp)+'</span>'),'Every ally shows health as a number');
 
+  // A manual or suggested move takes precedence over fishing, even after reload.
+  S.flags.grant=true;S.flags.bell=false;
+  action('root:town');
+  for(const mode of [0,1]){
+   p.mode=mode;assert.match(Places.next().title,/Resume Gull Beach/);assert.equal(Places.next().to,'party:0');
+   assert.equal(World.nextGoal()[2],'party:0')
+  }
+  action('go:A:fight:0');assert.match(html,/Run info/);
+  p.mode=2;assert.equal(Places.story().to,'go:W:pier');
+  p.pause='camp';assert.match(Places.next().title,/Choose a path/);
+  p.pause='boss';assert.match(Places.next().title,/Meet Bell Jelly/);
+  p.pause='';go('A:route:0');assert.match(html,/See Terns/);
+  const extra=A.freeHeroes();extra.forEach(h=>h.away='Jobs');
+  assert.equal(A.availableParty(),undefined);
+  render();assert.doesNotMatch(html,/Send Gulls/);extra.forEach(h=>h.away='');
+  const piece=S.kit.bag[0];
+  const away=S.heroes.find(h=>h.away);go('K:item:'+piece.id+':'+away.id);assert.ok(html.includes('when '+away.name+' returns home'));
+  assert.match(html,/aria-disabled="true" data-reason="[A-Za-z]+ is at Gull Beach/);
+  action('A:recall:0');action('party:0');
+  S.flags.scout=true;go('A:route:0');assert.doesNotMatch(html,/scout is stranded|Rescue Tansy/);
+  go('A:rules:0');assert.match(html,/Preview Ambush rule/);
+  // Coach the current hero, not a spell the player cannot cast.
+  const saved=S.a.list[0],trial=JSON.parse(JSON.stringify(saved));
+  Object.assign(trial,{done:'',pause:'',w:10,r:0,chart:-1,a:0,link:0,tide:0,target:null});
+  trial.units[0].id=0;trial.units[0].mp=0;
+  trial.foes=[{...trial.foes[0],target:0,heavy:true,steady:false,stun:false,hp:10,max:10}];
+  S.a.list[0]=trial;go('A:fight:0');
+  assert.match(html,/Guard to block the pounce/);
+  trial.units[0].mp=10;render();assert.match(html,/Arc stuns this pounce/);
+  S.a.list[0]=saved;
+  // Island victories clear the temporary pick. Both live and archived
+  // replays must restore it instead of following the shared Reef route.
+  S.flags.bell=S.flags.hill=S.flags.letter=true;
+  for(let r=0;r<=4;r++)S.a.stats[r].win=1;G.sync();S.g.finaleSeen=true;
+  const island=G.islands[0];S.g.ports[0].wins=0;S.g.ports[0].home=false;
+  assert.equal(Places.story().to,'go:G:port:0');
+  if(!S.built.includes('pier'))S.built.push('pier');
+  go('cross');assert.match(html,/Sounder · 36 gold/);assert.ok(actions().includes('go:W:tackle'));
+  action('W:buy:3');go('W:pier');assert.doesNotMatch(html,/Buy the sounder/);
+  assert.match(html,/52 m on the left/);S.w.markers=1;render();assert.match(html,/72 m on the right/);
+  action('G:sail:0:0');plan.mode=2;plan.campOrder=2;
+  action('A:launch:0');const boat=S.a.list[0];
+  assert.equal(boat.voyage.id,0);go('town');
+  for(let i=0;!boat.done&&i<150;i++){
+   if(boat.pause==='boss')action('A:bossfight:0:2');
+   boat.units.forEach(u=>u.hp=u.max=10000);
+   boat.foes.forEach(f=>{if(f.hp)f.hp=1});
+   A.tick(2)
+  }
+  assert.equal(boat.done,'Victory');assert.equal(G.voyage(0),null);
+  S.fish=0;assert.equal(Places.story().to,'go:W:pier');
+  S.fish=30;assert.equal(Places.story().verb,'Supply');
+  action('party:0');assert.match(html,/Visit port/);
+  assert.ok(actions().includes('G:sail:0:0'));assert.match(html,/Replay Marigold Cay/);
+  go('A:logbook:'+boat.serial);assert.ok(actions().includes('G:sail:0:0'));
+  action('G:sail:0:0');assert.equal(G.voyage(0).name,island.name);
+  assert.doesNotMatch(html,/value="5" selected>Endless Reef/);
+  action('A:route:0:5');assert.equal(G.voyage(0),null,'An explicit Reef selection leaves the island');
   // A tap lands where you touch. A drag clears the fingertip, never jumps, and
   // still reaches the bottom, where holding the edge goes deeper.
   const {liftFor,aim}=W;

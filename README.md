@@ -12,7 +12,10 @@ The tide is late and your first recruit has borrowed your shield. Teach Pip to f
 - The gold-edged bar in town always holds the next step. After an expedition, the same step waits at the bottom of the report.
 - Tap a party portrait to check on a fight, then tap it again to go back. The house always takes you home. The arrow at the top left goes back to the exact spot you left. A × closes or removes something. Icons show their names. Tap Aa in town if you prefer pictures alone.
 - You keep XP and loot after a defeat. Restore the smithy and practice yard with the hammer. Your first pier, market or watchtower is free. You can sample all three before spending the grant.
-- The founder’s portrait opens your quest. The star opens activities and lets you change the two favorites beside the parties. Check Reports for waiting decisions and receipts.
+- Tap the goal at the top for **Quest & updates**. You can check the story, answer a waiting crew or return to a task. The report stays available when you leave a fight. Open it from a party portrait or tap **Mark report read**. An exclamation mark on a party signals a decision or report.
+- **Guild → Log** records all activity. Its numbered badge counts new highlights. Open an individual highlight or choose **Mark news read** in the quest panel to clear it there. Use Settings to change the two shortcuts beside your parties.
+- Tap a dimmed action to see its requirements. A hero can change equipment once they return home. For a manual fight, tap **Run info** to recall the crew or use a potion.
+- Rescue Tansy on the cliffs at Gull Beach. Go to **Heroes → Tansy → Tactics → Preview Ambush rule**. Review or edit her sample, then add it before Always. It checks the first round of waves 6 through 9.
 - The first bell brings back the ferry. The next crossing can be made four ways. Each one has its own rewards. You only need one.
 
 ### Camp orders
@@ -79,6 +82,8 @@ Sunken Keep sets the difficulty baseline. Starfall Peak and the Reef now follow 
 The swarm tide adds a half-health flier to small packs. Only the extra flier is weaker. This gives a crew arriving straight from the Peak a fair chance at Marigold Cay without rearranging the islands in saved games.
 
 ### Where everything lives
+
+`guide.js` keeps the quest, decisions, notifications and disabled action feedback in sync during parallel play.
 
 `places.js` lists every place, its rooms and the tab that owns it. The header, room tabs, bottom tabs, gold dots and next step all read that list, so a new page needs one line there and no links elsewhere.
 

@@ -89,7 +89,7 @@ const G={
 };
 const game=Function('S','G',`
  const no=()=>{},modal={open:false},toast=no,report=no,sound=no,go=no,closePop=no,render=no,save=no,chrome=no;
- const panel=(t,body)=>t+' '+body,b=(id,t)=>t,face=no,bar=no,ico=no;
+ const panel=(t,body)=>t+' '+body,b=(id,t)=>t,face=no,bar=no,ico=no,unavailable=no,shortfall=no;
  let page='town';
  ${src}
  return {A,view:name=>{page='A:'+name;return A.view()}}

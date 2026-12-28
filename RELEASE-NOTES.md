@@ -1,4 +1,11 @@
-# Port Minnow · One home for everything
+# Port Minnow · Quest & updates
+
+- The top bar keeps the story visible during side activities. Open it to resume a manual turn, answer a camp or boss choice, see results and catch up on discoveries. Town and the Guild charter update during Auto.
+- A defeat shows the last hit up front. New recruits, Link, Ambush and battle lessons explain how to use them. A result stays marked until you open it deliberately or act on it.
+- Dim controls explain what they need when tapped. Gear shows where an away hero is and links back to the assignment. Guild and Log share a count for new highlights. Ordinary receipts stay in the log.
+- The route picker favors crews who can leave. The scout description changes after rescue. Crossings show what is missing. Island victories offer the port and a replay of the correct island, including replays from the log.
+
+## Earlier · One home for everything
 
 The menus now lead somewhere. No income, damage, drop or difficulty numbers changed.
 

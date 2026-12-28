@@ -245,7 +245,7 @@ const W=(()=>{
    '<p class="gold">'+now.sky+' · '+(now.night?'Night':'Day')+' · '+baits[s.bait][0]+' · '+reels[s.reel][0]+'</p>'+
    (group>5?'<p>Dive at 150 m and reach chamber '+(group-5)+'.</p>':'')+
    (t?'<p>Tracking '+t.name+' · '+habitats[t.group]+'</p>':'')+
-   '<div class="grid">'+button('depart:'+marker,launch?'Set marker':'Marker locked',1,'mini',!launch||!!s.cast)+jump('W:pier','Pier',9,'mini')+'</div></div>'+
+   '<div class="grid">'+button('depart:'+marker,launch?'Set marker':'Marker locked',1,'mini',(!launch||!!s.cast)&&(s.cast?'Reel in before choosing a marker.':'Reach this depth first.'))+jump('W:pier','Pier',9,'mini')+'</div></div>'+
    '<p class="muted">Track one fish for the next cast. It will appear if conditions match. Legendary fish need six discoveries in their own habitat.</p>'+
    plate.filter(a=>a.group===group).map(a=>{
     const n=s.album[a.id],seen=!!n,watch=s.target===a.id,show=s.favorites.includes(atlasOffset+a.id);
@@ -453,7 +453,7 @@ const W=(()=>{
    notice(c,'Spark chain ×'+c.pulses+'  ·  '+(c.n+c.r)+' caught');
    if(!c.stage&&c.pulses>=5&&f.y>=1320&&!w().counts[14]){
     caught(c,{id:14});notice(c,'The Bell keeper awakens!',5);
-    S.gold+=145;report('The deeper bell','The keeper is as big as the ferry! 145 gold for your discovery.','W:guide')
+    S.gold+=145;report('The deeper bell','The keeper is as big as the ferry! 145 gold for your discovery.','W:guide',true)
    }
    c.pulses=0;sound('win')
   }
@@ -489,7 +489,7 @@ const W=(()=>{
   }else if(c.pending)c.pending.forEach((n,i)=>w().counts[i]+=n);
   if(c.special&&c.zone){
    const i=c.zone.id;w().legends[i]++;w().names[i]=c.zone.fish;
-   campaign()?.catchFish(i);report(c.zone.fish,'Your island legend is safe in the aquarium.','W:guide')
+   campaign()?.catchFish(i);report(c.zone.fish,'Your island legend is safe in the aquarium.','W:guide',true)
   }
   const gold=prize(c.gold||0);
   if(typeof Haul!=='undefined')Haul?.land(c,gold);
@@ -498,7 +498,7 @@ const W=(()=>{
    (c.special?c.zone.fish+' landed! ':'')+(c.loot?c.loot+' chests · +'+gold+'g and '+c.loot+' pearls.':'');
   w().haulBest=max(w().haulBest,c.n+c.r);
   S.fish+=c.n;S.rare+=c.r;w().last={n:c.n,r:c.r,note,fresh:c.fresh,best:c.best,badges:badge(c)};
-  report('Pier · '+(c.n+c.r)+' caught',c.n+' ordinary, '+c.r+' rare. '+(c.fresh.length?c.fresh.length+' new species. ':'')+'Best chain ×'+c.best+'. '+note,'W:pier');
+  report(c.fresh.length?'New · '+fishData[c.fresh[0]][0]+(c.fresh.length>1?' +'+(c.fresh.length-1):''):'Pier · '+(c.n+c.r)+' caught',c.n+' ordinary, '+c.r+' rare. '+(c.fresh.length?c.fresh.length+' new species. ':'')+'Best chain ×'+c.best+'. '+note,c.fresh.length?'W:guide':'W:pier',!!c.fresh.length);
   delete w().cast;render();save();chrome();sound(snapped?'bad':'win')
  }
  // A tap sends the hook exactly where you touched. A drag raises it above the
@@ -975,7 +975,7 @@ const W=(()=>{
    focusAreas.map(([title,desc],i)=>{
     const rank=s.research[i],cost=studyPrice(i);
     return '<div class="card"><div class="row">'+ico(designs[i][5])+'<div class="grow"><b>'+designs[i][0]+'</b> · '+title+'<br><small class="gold">'+'◆'.repeat(rank)+'◇'.repeat(5-rank)+'</small></div>'+
-     button('research:'+i,rank===5?'Mastered':cost+' notes',-1,'mini good',rank===5||s.notes<cost)+'</div><p>'+desc+'</p></div>'
+     button('research:'+i,rank===5?'Mastered':cost+' notes',-1,'mini good',(rank===5||s.notes<cost)&&(rank===5?'Research complete.':'Earn '+(cost-s.notes)+' more research notes.'))+'</div><p>'+desc+'</p></div>'
    }).join('')+
    '<h3 class="gold">Captain log</h3><p>Any active captain earns 1 command XP per cleared wave, 3 for a boss. Each rank adds 1 damage and 2 range. Their other job training stays separate.</p>'+
    S.heroes.map(h=>{
@@ -1250,6 +1250,13 @@ const W=(()=>{
  const button=(a,t,i=-1,c='',off=false)=>b('W:'+a,t,i,c,off);
  const jump=(a,t,i=-1,c='')=>b('go:'+a,t,i,c);
  const withGold=n=>ico(19,18)+' '+n;
+ const channelNeeded=()=>pier()&&S.flags.bell&&!S.crossings.includes('fishing');
+ function channelHint(){
+  if(!w().up[3])return 'Buy the sounder in Tackle for '+tools[3][1]+' gold.';
+  if(w().cast&&!w().cast.sonar)return 'Reel in to enable the sounder on your next cast.';
+  const left=rocks.filter((r,i)=>!(w().markers&1<<i));
+  return left.length?'Marked '+(3-left.length)+'/3 · Next yellow ! at '+Math.floor(left[0].y/10)+' m on the '+(left[0].x<150?'left':'right')+'.':'The ferry channel is open.'
+ }
  const stocked=()=>w().counts.filter(Boolean).length;
  function fishing(){
   let c=w().cast,la=w().last;
@@ -1258,29 +1265,34 @@ const W=(()=>{
    '<div class="w-controls"><div class="w-data"><span id="w-depth"></span><span id="w-line"></span><span id="w-n"></span></div>'+
    '<div class="meter"><i id="w-bar" style="background:#ffdb71"></i></div><div class="row">'+button('tips','Guide',-1,'mini')+
    (c.deepRod&&c.stage<3?button('dive',c.stage?'Push':'Dive',-1,'mini w-dive'):'')+button('pause',c.paused?'Resume':'Pause',-1,c.paused?'mini good':'mini')+button('land','Reel in',-1,'primary mini grow')+'</div></div></div></section>';
-  let unlock=ping();
+  const unlock=ping();
+  const passage='<div class="card"><h3>'+unlock[0]+'</h3><p>'+unlock[1]+'</p>'+
+   (!pier()?jump('build','Build a pier',12):channelNeeded()&&!w().up[3]?jump('W:tackle','Find the sounder',12,'wide good'):'')+'</div>';
   return panel('Fishing pier','<div class="stack"><div class="w-tank"><canvas id="w-aquarium" width="300" height="94"></canvas><strong>'+surfaces[w().from]+' · '+storm()+'</strong></div>'+
-   button('cast','Cast · '+(470+w().up[0]*225)+' line',9,'primary wide')+
+   button('cast','Cast · '+(470+w().up[0]*225)+' line',9,'primary wide')+(channelNeeded()?passage:'')+
    (plate[w().target]?jump('W:folio:'+plate[w().target].group,'Track · '+plate[w().target].name+' · '+condition(plate[w().target]),-1,'wide mini'):'')+
    '<div class="row">'+button('kit','Rig · '+baits[w().bait][0],20,'grow mini')+button('launch','Markers',1,'mini')+button('weather','Sky',11,'mini')+'</div>'+
-   (w().depth===4?'<div class="card"><b class="gold">'+(island()?'Legend · '+island().fish:'The Undertow')+'</b><p>Start at the bell, catch one fish, reach 150 m and tap Dive.'+(island()?' Fill the blue beacon with three catches.':' Stow your fish and press on for sunken treasure.')+'</p>'+button('from:4','Start at bell',1,'wide mini',w().from===4)+'</div>':'')+
+   (w().depth===4?'<div class="card"><b class="gold">'+(island()?'Legend · '+island().fish:'The Undertow')+'</b><p>Start at the bell, catch one fish, reach 150 m and tap Dive.'+(island()?' Fill the blue beacon with three catches.':' Stow your fish and press on for sunken treasure.')+'</p>'+button('from:4','Start at bell',1,'wide mini',w().from===4&&'This launch marker is already selected.')+'</div>':'')+
    (la?'<div class="card">'+(la.note?'<p class="gold">'+la.note+'</p>':'')+'Last haul · '+la.n+' ordinary · '+la.r+' rare<br><small class="gold">'+(la.fresh.length?'New · '+la.fresh.map(i=>fishData[i][0]).join(', '):'Best spark chain ×'+la.best)+'</small>'+(la.badges?.length?'<p>Stamp earned · '+la.badges.join(', ')+' · +'+la.badges.length*28+'g</p>':'')+(S.fish?jump('T:shop','Take '+S.fish+' fish to market',8,'wide good'):'')+'</div>':'<p>Drag the golden hook or tap a school. Let fish linger inside the ring. Yellow sparkfins sweep up the whole school.</p>')+
    '<div class="card"><div class="row"><strong class="grow">Dock · '+S.fish+' fish</strong>'+ico(23,17)+' '+S.rare+' rare</div><div class="grid">'+
-   button('sell:5','Sell 5 · 10g',-1,'',S.fish<5)+button('sell:0','All · '+num(S.fish*2)+'g',-1,'',!S.fish)+'</div><small class="muted">Ordinary fish only. Aquarium entries stay forever.</small></div>'+
+   button('sell:5','Sell 5 · 10g',-1,'',S.fish<5&&'Catch five ordinary fish.')+button('sell:0','All · '+num(S.fish*2)+'g',-1,'',!S.fish&&'Catch ordinary fish first.')+'</div><small class="muted">Ordinary fish only. Aquarium entries stay forever.</small></div>'+
 
-   '<div class="card"><h3>'+unlock[0]+'</h3><p>'+unlock[1]+'</p>'+(!pier()?jump('build','Build a pier',12):'')+'</div></div>',9)
+   (channelNeeded()?'':passage)+'</div>',9)
  }
  function ping(){
   if(!pier())return ['Neighbor’s pier','Try a short cast. Your own pier opens five depths and the ferry channel.'];
+  if(channelNeeded())return ['Hillpost passage',channelHint()+(w().up[3]?' Hold the hook near the lower edge to descend. Touch each yellow ! with the hook.':'')];
   if(!w().depth)return ['Go deeper','Move the hook to the lower edge to descend. Every new depth opens a starting marker.'];
-  if(S.flags.bell&&!S.crossings.includes('fishing'))return ['Hillpost passage','Buy the sounder. Glide over three yellow rocks between 52 and 92 m. Marked '+w().markers.toString(2).replaceAll('0','').length+' / 3.'];
   if(!w().counts[14])return ['The second bell','Reach the chamber at 132 m and chain five yellow sparkfins to wake the keeper.'];
   return ['Master angler',stocked()+' / '+fishData.length+' species recorded. Biggest chain ×'+w().best+'.']
  }
  function tackle(){
-  return panel('Tackle shed',button('kit','Select bait & reel',20,'wide')+'<p>Upgrades apply from your next cast.</p>'+tools.map(([name,n,maxLv,hint],i)=>{
+  const route=channelNeeded();
+  const order=route?[3,0,1,2]:[0,1,2,3];
+  return panel('Tackle shed',(route&&w().up[3]?jump('W:pier','Mark the channel · Go fishing',9,'primary wide'):'')+button('kit','Select bait & reel',20,'wide')+'<p>Upgrades apply from your next cast.</p>'+order.map(i=>{
+   const [name,n,maxLv,hint]=tools[i];
    const lv=w().up[i],price=n*(lv+1),locked=i===3&&(!pier()||!S.flags.bell);
-   return '<div class="card"><div class="row"><h3 class="grow">'+name+' · '+lv+'/'+maxLv+'</h3>'+button('buy:'+i,locked?'Locked':lv===maxLv?'Max':withGold(price),-1,'good',locked||lv>=maxLv||S.gold<price)+'</div><p class="muted">'+hint+(locked?' · Return the brass bell and build a pier.':'')+'</p></div>'
+   return '<div class="card"><div class="row"><h3 class="grow">'+name+' · '+lv+'/'+maxLv+'</h3>'+button('buy:'+i,locked?'Locked':lv===maxLv?'Max':withGold(price),-1,route&&i===3&&!lv?'primary':'good',(locked||lv>=maxLv||S.gold<price)&&(locked?'Recover the ferry bell and build the deep pier.':lv>=maxLv?'Fully upgraded.':shortfall({gold:price})))+'</div><p class="muted">'+hint+(locked?' · Return the brass bell and build a pier.':'')+'</p></div>'
   }).join(''),12)
  }
  function outfit(){
@@ -1288,7 +1300,7 @@ const W=(()=>{
   pop('Bait & reel · '+s.pearls+' pearls',['Bait','Reel'].map((title,j)=>
    '<h3>'+title+'</h3><div class="stack">'+[baits,reels][j].map(([name,desc],i)=>{
     const slot=j?'reel':'bait',active=s[slot]===i,owned=!i||s.unlocked?.includes(slot+i);
-    return button('equip:'+i+':'+slot,'<span><strong>'+name+(active?' · Equipped':owned?'':' · '+i+' pearl'+(i>1?'s':''))+'</strong><br><small>'+desc+'</small></span>',j?20:9,'w-left'+(active?' on':''),!owned&&s.pearls<i)
+    return button('equip:'+i+':'+slot,'<span><strong>'+name+(active?' · Equipped':owned?'':' · '+i+' pearl'+(i>1?'s':''))+'</strong><br><small>'+desc+'</small></span>',j?20:9,'w-left'+(active?' on':''),(!owned&&s.pearls<i)&&'Need '+(i-s.pearls)+' more pearls.')
    }).join('')+'</div>').join('')+'<p>Hold your hook on a chest to recover a pearl. Each purchase unlocks a permanent option.</p>'+b('close','Done',-1,'primary wide'))
  }
  function equip(i,slot){
@@ -1312,12 +1324,12 @@ const W=(()=>{
   const hints=['Pier','All depths','Pier','Pier · Storm','Kelp','Kelp','Kelp','Reef','Reef','Reef','Trench','Shrimp light','Trench','Trench','5 sparks · Bell','Narrows','Narrows','Narrows'];
   const achievements=ribbons.map(([title,hint])=>'<p><b class="gold">'+(w().ribbons?.includes(title)?'◆ ':'◇ ')+title+'</b><br>'+hint+'</p>').join('');
   return panel('Aquarium · '+(stocked()+catalogueCount()+w().legends.filter(Boolean).length)+'/'+(atlasOffset+plate.length),'<div class="w-tank"><canvas id="w-aquarium" width="300" height="94"></canvas><strong>Chain ×'+w().best+' · Best haul '+w().haulBest+' · '+w().caches+' chests</strong></div><p>Tap a discovery to feature up to four favorites. Your tank records 18 local species, 6 island legends and 90 field guide species.</p>'+collection()+'<details class="card w-club"><summary>Anglers’ club · '+(w().ribbons?.length||0)+' / '+ribbons.length+' stamps</summary><small>Each new stamp pays 28 gold on landing.</small>'+achievements+'</details><div class="grid">'+
-   fishData.map(([name],i)=>button('feature:'+i,'<span><canvas width="36" height="30" data-wfish="'+i+'"></canvas> '+ (w().counts[i]?name:'???')+'<br><small>'+hints[i]+' · '+w().counts[i]+'</small></span>',-1,(w().favorites.includes(i)?'on ':'')+'w-exhibit',!w().counts[i])).join('')+'</div>',13)
+   fishData.map(([name],i)=>button('feature:'+i,'<span><canvas width="36" height="30" data-wfish="'+i+'"></canvas> '+ (w().counts[i]?name:'???')+'<br><small>'+hints[i]+' · '+w().counts[i]+'</small></span>',-1,(w().favorites.includes(i)?'on ':'')+'w-exhibit',!w().counts[i]&&'Catch this fish before displaying it.')).join('')+'</div>',13)
  }
  function pickLayer(){
   pop('Launch marker','<div class="stack">'+surfaces.map((s,i)=>{
    const open=i===5?S.crossings.includes('fishing'):i<=w().depth;
-   return button('from:'+i,s+' · '+(i===5?'Channel':Math.floor(levels[i]/10)+' m'),1,i===w().from?'on':'',!open)
+   return button('from:'+i,s+' · '+(i===5?'Channel':Math.floor(levels[i]/10)+' m'),1,i===w().from?'on':'',!open&&(i===5?'Mark all three channel rocks first.':'Reach this depth first.'))
   }).join('')+'</div><p class="muted">Reach each depth once to open its marker. Mark all three rocks to open the narrows.</p>')
  }
  function weather(){
@@ -1338,14 +1350,14 @@ const W=(()=>{
     '<p>'+stats[6]+'</p>'+(p.type===5?'<p class="gold">'+order(d).join(' · ')+' Once per wave.</p>':'')+'<p>Damage '+ +strength(d,p,p.type===5&&who).toFixed(1)+' · Range '+reach(d,p,p.type===5&&who)+' · '+d.budget+' brass on hand</p><div class="stack">'+
     branches[p.type].map(([name,desc],i)=>{
      if(perk(p)>=0&&perk(p)!==i)return '';
-     return button(i?'branch:'+k:'post:'+k+':-1','<span><b>'+name+' · '+(p.lvl===3?'Max rank':fee+' brass')+'</b><br><small>'+desc+'</small></span>',12,'w-left good',p.lvl>=3||fee>d.budget)
+     return button(i?'branch:'+k:'post:'+k+':-1','<span><b>'+name+' · '+(p.lvl===3?'Max rank':fee+' brass')+'</b><br><small>'+desc+'</small></span>',12,'w-left good',(p.lvl>=3||fee>d.budget)&&(p.lvl>=3?'Tower at maximum rank.':'Need '+(fee-d.budget)+' more brass.'))
     }).join('')+
-    button('post:'+k+':-2',p.type===5?'Move captain':'Sell · '+sell(d,p)+' brass',-1,'bad',d.placed&&p.type===5)+'</div>');return
+    button('post:'+k+':-2',p.type===5?'Move captain':'Sell · '+sell(d,p)+' brass',-1,'bad',(d.placed&&p.type===5)&&'Move your captain before starting the defense.')+'</div>');return
   }
   pop('Build · '+d.budget+' brass','<div class="stack">'+designs.map(([name,n,r,,power,i,desc],type)=>{
    let cap=type===5;
    if(cap?(d.crew===null||d.placed||onDuty(d)):!unlocked(type))return '';
-   return button('post:'+k+':'+type,'<span><b>'+(cap?who.name:name)+' · '+n+' brass</b><br><small>'+desc+'</small><br><small>'+ +strength(d,{type,lvl:1},cap&&who).toFixed(1)+' damage · '+reach(d,{type,lvl:1},cap&&who)+' range</small></span>',i,'w-left'+(cap?' primary':''),d.budget<n)
+   return button('post:'+k+':'+type,'<span><b>'+(cap?who.name:name)+' · '+n+' brass</b><br><small>'+desc+'</small><br><small>'+ +strength(d,{type,lvl:1},cap&&who).toFixed(1)+' damage · '+reach(d,{type,lvl:1},cap&&who)+' range</small></span>',i,'w-left'+(cap?' primary':''),d.budget<n&&'Need '+(n-d.budget)+' more brass.')
   }).join('')+'</div><p class="muted">Damage rises with upgrades. Tap a tower to improve it or sell for '+(d.placed?'80%':'full price')+'.</p>')
  }
  function forecast(d){
@@ -1383,7 +1395,7 @@ const W=(()=>{
     const fee=warChest(m,false);
     let locked=!available(m);
     const goal=locked?(!tower()?'Build the watchtower':m===3?'Return the brass bell':'Clear '+maps[m-1][0]):['Save all three to open the night auction. Unlock Beacon.','Protect both banks to earn the Ballista.','Hold the ferry against the leviathan.','Guard three anchor teams to reach Hillpost.'][m];
-    return '<div class="card"><div class="row"><h3 class="grow">'+title+'</h3><span class="gold">'+(w().medals[m]?'★'.repeat(w().medals[m]):'')+'</span></div><p>'+goal+'</p><small class="muted">'+waves+' waves · '+fee+' brass'+(w().expert[m]?' · Expert '+w().expert[m]+'/3':'')+'</small><div class="row">'+button('map:'+m,'Plan defense',10,(m===newest?'primary ':'')+'grow',locked)+(w().medals[m]?button('map:'+m+':1','Expert · '+(fee-30)):'')+'</div>'+(w().medals[m]?button('map:'+m+':2','Endless · Best '+w().survival[m]+' waves',-1,'wide mini w-endless'):'')+'</div>'
+    return '<div class="card"><div class="row"><h3 class="grow">'+title+'</h3><span class="gold">'+(w().medals[m]?'★'.repeat(w().medals[m]):'')+'</span></div><p>'+goal+'</p><small class="muted">'+waves+' waves · '+fee+' brass'+(w().expert[m]?' · Expert '+w().expert[m]+'/3':'')+'</small><div class="row">'+button('map:'+m,'Plan defense',10,(m===newest?'primary ':'')+'grow',locked&&goal)+(w().medals[m]?button('map:'+m+':1','Expert · '+(fee-30)):'')+'</div>'+(w().medals[m]?button('map:'+m+':2','Endless · Best '+w().survival[m]+' waves',-1,'wide mini w-endless'):'')+'</div>'
    }).join('')+(tower()?'':jump('build','Build a watchtower',12,'wide')),10);
   let ready=d.mode==='ready',run=d.mode==='active',h=d.crew!==null&&heroById(d.crew);
   return '<section class="panel w-game w-defense">'+head(maps[d.map][0]+(d.hard?' · Expert':d.endless?' · ∞':''),10)+'<div class="w-main"><div class="w-graph w-coast">'+
@@ -1393,9 +1405,9 @@ const W=(()=>{
    '<div class="w-note">'+watchNote(d,h)+'</div>'+
    '<div class="row">'+button('rules','Chart',-1,'mini')+
    (!d.placed?button('staff',h?h.name:'Crew',7,'mini'):button('speed',d.speed+'×',-1,'mini'))+
-   (!ready?button('gate',d.spent?'Used':'Gate',-1,'mini good',d.spent||!run):'')+
-   (!ready&&h?button('skill',d.skill?'Used':order(d)[0],-1,'mini w-skill',d.skill||!run):'')+
-   button('wave',ready?'Start wave':run?'Pause':'Resume',-1,'primary grow mini',ready&&(!Object.keys(d.posts).length||!!h&&!onDuty(d)))+'</div></div></div></section>'
+   (!ready?button('gate',d.spent?'Used':'Gate',-1,'mini good',(d.spent||!run)&&(d.spent?'Gate used this wave. Wait for the next.':'Resume the wave first.')):'')+
+   (!ready&&h?button('skill',d.skill?'Used':order(d)[0],-1,'mini w-skill',(d.skill||!run)&&(d.skill?'Skill used this wave. Wait for the next.':'Resume the wave first.')):'')+
+   button('wave',ready?'Start wave':run?'Pause':'Resume',-1,'primary grow mini',(ready&&(!Object.keys(d.posts).length||!!h&&!onDuty(d)))&&(!Object.keys(d.posts).length?'Tap a pad and build a tower first.':'Place your captain on a pad or remove them from the crew.'))+'</div></div></div></section>'
  }
  function view(){
   if(page.startsWith('W:folio:'))return folio(Number(page.split(':')[2]));
@@ -1428,7 +1440,8 @@ const W=(()=>{
    $('#w-line').textContent='Line '+Math.ceil(c.line);
    $('#w-depth').textContent=Math.floor((c.stage?c.stage*330+1320:0)/10+c.y/10)+' m';
    const diveBtn=$('.w-dive');
-   if(diveBtn){diveBtn.classList.toggle('good',diveReady(c));diveBtn.disabled=!!c.paused}
+   if(diveBtn){diveBtn.classList.toggle('good',diveReady(c));if(c.paused){diveBtn.dataset.reason='Resume the cast before diving.';diveBtn.setAttribute('aria-disabled','true')}
+    else{delete diveBtn.dataset.reason;diveBtn.removeAttribute('aria-disabled')}}
    $('#w-line').classList.toggle('w-danger',c.line<90);
    $('#w-n').textContent=c.stage?'Safe '+(c.safe.n+c.safe.r)+' · +'+(c.n+c.r-c.safe.n-c.safe.r)+(c.special?'★':''):'Catch '+(c.n+c.r);
    $('#w-bar').style.background=c.line<90?'#ff715c':'#ffdb71';
@@ -1550,5 +1563,5 @@ const W=(()=>{
    'W:academy':s.research.some((r,i)=>r<5&&s.notes>=studyPrice(i))?['notes']:[]
   }
  }
- return {ready,init,migrate,validate,view,mounted,act,tick,pending,pendings,liftFor,aim}
+ return {ready,init,migrate,validate,view,mounted,act,tick,pending,pendings,liftFor,aim,channelHint,sounderPrice:tools[3][1]}
 })();

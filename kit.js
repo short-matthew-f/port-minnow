@@ -297,17 +297,18 @@ const Kit=(()=>{
  function detail(a,h){
   h=hero(a.owner)||h;
   const owner=a.owner>=0;
-  return header(a)+card(
+  const away=h?.away&&!h.retired?card('<b class="gold">'+h.name+' · '+h.away+'</b><p>Equipment changes are available when '+h.name+' returns home.</p>'+b('go:'+A.locate(h),'View assignment',1,'wide')):'';
+  return header(a)+away+card(
    (undertow(a)?'<b class="gold">Returning Tide</b><p>+12% counter damage · +8% healing received</p>'+note('Every third counterattack repeats the last offensive spell cast by an ally.'):'')+
    a.mods.map(mod=>'<p>'+affix(mod)+'</p>').join('')+
    (a.history.length?note('Heirloom · '+a.history.map(id=>hero(id).name).join(' → ')):'')+
    (a.enchant<0?'':note('Enchanted · '+enchants[a.enchant][0]+' · '+attr(...enchants[a.enchant].slice(1))))+
    (a.stones.length?row(a.stones.map(i=>i<0?small('◇ Empty'):'<b style="color:'+gems[i][3]+'">◆ '+gems[i][0]+' '+attr(...gems[i].slice(1,3))+'</b>').join('')):'')+
-   (h?owner?row(face(h.face)+grow(h.name+' · '+(h.away||h.job))+btn('off:'+a.id,'Unequip',-1,'',!canEdit(h))):
-    note('Change for '+h.name+' · '+compare(h,a))+btn('wear:'+a.id+':'+h.id,'Equip '+h.name,2,'wide primary',!canEdit(h)):link('choose:'+a.id,'Choose a hero',2,'wide primary'))+
-   grid(link('bench:'+a.id,'Forge',6)+btn('lock:'+a.id,a.locked?'Unlock':'Lock',-1,a.locked?'on':'',a.tier===6))+
-   (owner?btn('legacy:'+a.id,state().heirs[h.id]===a.id?'★ Selected for inheritance':'Pass down on retirement',4,'wide',!canEdit(h)):
-    btn('break:'+a.id,'Salvage · '+value(a)+' shards',-1,'wide',!extractable(a))))+
+   (h?owner?row(face(h.face)+grow(h.name+' · '+(h.away||h.job))+btn('off:'+a.id,'Unequip',-1,'',!canEdit(h)&&unavailable(h))):
+    note('Change for '+h.name+' · '+compare(h,a))+btn('wear:'+a.id+':'+h.id,'Equip '+h.name,2,'wide primary',!canEdit(h)&&unavailable(h)):link('choose:'+a.id,'Choose a hero',2,'wide primary'))+
+   grid(link('bench:'+a.id,'Forge',6)+btn('lock:'+a.id,a.locked?'Unlock':'Lock',-1,a.locked?'on':'',a.tier===6&&'This unique item is always protected.'))+
+   (owner?btn('legacy:'+a.id,state().heirs[h.id]===a.id?'★ Selected for inheritance':'Pass down on retirement',4,'wide',!canEdit(h)&&unavailable(h)):
+    btn('break:'+a.id,'Salvage · '+value(a)+' shards',-1,'wide',!extractable(a)&&(a.owner>=0?'Unequip before salvaging.':a.tier===6?'Unique items cannot be salvaged.':'Unlock the item first.'))))+
    setNote(a.set,h?worn(h).filter(v=>v.set===a.set).length:0)+
    link('hunt:'+a.slot+':'+a.set,'Find more of this set',1,'wide')
  }
@@ -323,15 +324,15 @@ const Kit=(()=>{
   const k=state(),cost=terms(a),held=!editable(a);
   return header(a)+funds()+(held?note('This piece is being used. Wait for its owner to return.'):'')+
    card(title('Refine · '+a.rank+'/'+cap(a))+(a.rank>=cap(a)?note('Fully refined.'):
-    btn('refine:'+a.id,'<span>Refine to '+attr(...main({...a,rank:a.rank+1}))+'<br>'+cost.gold+'g · '+cost.ore+' ore · '+cost.shards+' shards</span>',6,'wide primary',held||!afford(cost))))+
+    btn('refine:'+a.id,'<span>Refine to '+attr(...main({...a,rank:a.rank+1}))+'<br>'+cost.gold+'g · '+cost.ore+' ore · '+cost.shards+' shards</span>',6,'wide primary',(held||!afford(cost))&&(held?'Wait for the owner to return.':shortfall(cost,{gold:S.gold,ore:S.ore,shards:k.shards})))))+
    card(title('Reforge a bonus')+(a.mods.length?note('Spend 3 shards to replace one bonus. The other bonuses stay.')+
-    a.mods.map((mod,i)=>btn('roll:'+a.id+':'+i,'<span>'+affix(mod)+'<br><span class="kitPlus">→ '+affix(reroll(a,i))+'</span></span>',-1,'wide',held||k.shards<3)).join(''):
+    a.mods.map((mod,i)=>btn('roll:'+a.id+':'+i,'<span>'+affix(mod)+'<br><span class="kitPlus">→ '+affix(reroll(a,i))+'</span></span>',-1,'wide',(held||k.shards<3)&&(held?'Wait for the owner to return.':'Reforging costs 3 shards.'))).join(''):
     note(undertow(a)?'The Undertow’s two bonuses stay with the sword.':'This piece has no rolled bonuses.')))+
    card(title('Enchant · 4 shards')+note('Choose one enchantment. A new one replaces the last.')+
-    grid(enchants.map(([name,key,n],i)=>btn('enchant:'+a.id+':'+i,'<span>'+name+'<br>'+attr(key,n)+'</span>',-1,i===a.enchant?'on':'',held||k.shards<4||a.enchant===i)).join('')))+
+    grid(enchants.map(([name,key,n],i)=>btn('enchant:'+a.id+':'+i,'<span>'+name+'<br>'+attr(key,n)+'</span>',-1,i===a.enchant?'on':'',(held||k.shards<4||a.enchant===i)&&(held?'Wait for the owner to return.':a.enchant===i?'Already enchanted. Choose a different effect.':'Enchanting costs 4 shards.'))).join('')))+
    card(title('Gem sockets')+(a.stones.length?note('Insert and recover gems freely. Each fills one socket.')+
-    a.stones.map((n,i)=>n<0?'':btn('remove:'+a.id+':'+i,'Remove '+gems[n][0],-1,'wide',held)).join('')+
-    grid(gems.map(([name,key,n,c],i)=>btn('gem:'+a.id+':'+i,'<span><b style="color:'+c+'">◆ '+name+' ×'+k.gems[i]+'</b><br>'+attr(key,n)+'</span>',-1,'',held||k.gems[i]<1||!a.stones.includes(-1))).join('')):
+    a.stones.map((n,i)=>n<0?'':btn('remove:'+a.id+':'+i,'Remove '+gems[n][0],-1,'wide',held&&'Wait for the owner to return.')).join('')+
+    grid(gems.map(([name,key,n,c],i)=>btn('gem:'+a.id+':'+i,'<span><b style="color:'+c+'">◆ '+name+' ×'+k.gems[i]+'</b><br>'+attr(key,n)+'</span>',-1,'',(held||k.gems[i]<1||!a.stones.includes(-1))&&(held?'Wait for the owner to return.':!k.gems[i]?'Find this gem on an expedition.':'Remove a gem to free a socket.'))).join('')):
     note('Rare and better items have one socket. Mythic and Heirloom items have two.')))
  }
  function recyclePage(){
@@ -341,7 +342,7 @@ const Kit=(()=>{
     card(title('Salvage spare pieces')+note('Gems come back. Refinements and enchantments do not.')+
     tiers.slice(0,4).map((rarity,i)=>{
      const n=k.bag.filter(a=>extractable(a)&&a.tier===i).length;
-     return btn('batch:'+i,rarity+' · '+n+' spare',-1,'wide',!n)
+     return btn('batch:'+i,rarity+' · '+n+' spare',-1,'wide',!n&&'No eligible items. Unequip and unlock gear first.')
     }).join(''))
  }
  function view(){
@@ -356,7 +357,7 @@ const Kit=(()=>{
   if(['item','bench','choose'].includes(route)&&!a)return renderPanel('Equipment',note('This piece has already been salvaged.')+link('bag','Equipment',22,'wide'));
   if(route==='item')return renderPanel('Item details',detail(a,hero(i)));
   if(route==='bench')return renderPanel('Equipment forge',bench(a));
-  if(route==='choose')return renderPanel('Compare · '+slotNames[a.slot],header(a)+alive().map(h=>link('item:'+id+':'+h.id,face(h.face,35)+grow(h.name+' · '+(h.away||h.job)+'<br><small>'+compare(h,a)+'</small>'),-1,'wide kitLeft')).join(''));
+  if(route==='choose')return renderPanel('Compare · '+slotNames[a.slot],header(a)+alive().map(h=>link('item:'+id+':'+h.id,face(h.face,35)+grow(h.name+' · '+(h.away?h.away+' · Equip after return':h.job)+'<br><small>'+compare(h,a)+'</small>'),-1,'wide kitLeft')).join(''));
   return renderPanel('Equipment',armory(-1))
  }
  // Freeze the selection in the confirmation. An auto expedition can finish

@@ -69,7 +69,7 @@ const P=(()=>{
   const t=data(k),old=rank(k);
   t.xp=Math.min(threshold(cap),t.xp+n);
   const r=rank(k);
-  if(r>old)report(def(k).title+' · Rank '+r,(points(k)?'Choose a new skill. ':'')+t.xp+' total XP.','P:tree:'+k)
+  if(r>old)report(def(k).title+' · Rank '+r,(points(k)?'Choose a new skill. ':'')+t.xp+' total XP.','P:tree:'+k,points(k)>0)
  }
  function gain(k,n){
   if(!keys.includes(k)||!Number.isFinite(n)||n<1)return;
@@ -208,7 +208,7 @@ const P=(()=>{
   const [title,desc]=skills(k)[i],open=pathOpen(k,i),a=parent[i];
   const prereq=a===-2?'Finish either branch.':a===-1?'Choose either starting skill.':'Learn '+skills(k)[a][0]+' first.';
   pop(title,'<p>'+desc+'</p><p>'+(perk(k,i)?'Learned permanently.':'Rank '+needs[i]+' · '+prereq)+'</p>'+
-   (perk(k,i)?b('close','Close',-1,'wide'):b('P:learn:'+k+':'+i,'Learn · 1 point',13,'wide primary',!open||!points(k))))
+   (perk(k,i)?b('close','Close',-1,'wide'):b('P:learn:'+k+':'+i,'Learn · 1 point',13,'wide primary',(!open||!points(k))&&(!open?'Rank '+needs[i]+' · '+prereq:'Gain another skill point by ranking up.'))))
  }
  function recipes(k){
   return bench()+'<p>Queue four batches. Each uses supplies up front and finishes in order. Refund an unfinished batch to get its ingredients back.</p>'+
@@ -216,7 +216,7 @@ const P=(()=>{
     const {name,cost,n,out:kind,time,xp}=recipe(k,i),yes=known(k,i);
     return '<div class="card"><div class="row"><strong class="grow">'+name+'</strong><small>'+data(k).made[i]+' made</small></div>'+
      '<p class="gold">'+out(n,kind)+' · '+xp+' XP · '+time+'s</p><p>'+Object.keys(cost).map(j=>'<span class="'+(S[j]>=cost[j]?'muted':'p-short')+'">'+names[j]+' '+S[j]+'/'+cost[j]+'</span>').join(' · ')+'</p>'+
-     (yes?b('P:make:'+k+':'+i,'Queue batch',def(k).icon,'wide good',!afford(cost)||S.p.queue.length>=4):jump('P:tree:'+k,'Learn · '+name,13,'wide'))+'</div>'
+     (yes?b('P:make:'+k+':'+i,'Queue batch',def(k).icon,'wide good',(!afford(cost)||S.p.queue.length>=4)&&(S.p.queue.length>=4?'Wait for a batch to finish.':shortfall(cost))):jump('P:tree:'+k,'Learn · '+name,13,'wide'))+'</div>'
    }).join('')
  }
  function favors(k){
@@ -224,7 +224,7 @@ const P=(()=>{
   return '<div class="p-banner"><b>'+d.patron+'</b><small>'+m+' / 5 favors · '+d.gift+'</small></div><p>“'+errands[k][4]+'”</p><p class="muted">Finish each request in order to keep the '+d.gift+'.</p>'+
    quests(k).map(([title,text,have,need,xp,cost],i)=>'<div class="card"><strong class="'+(m>=i?'gold':'muted')+'">'+(m>i?'◆ ':'◇ ')+title+'</strong>'+
     (m>i?'<p>Completed · '+xp+' XP</p>':'<p>'+text+' · '+xp+' XP</p>'+bar(Math.min(have,need),need)+
-     (m===i?b('P:claim:'+k+':'+i,(cost?'Deliver':'Collect')+' · '+Math.min(have,need)+' / '+need,-1,'wide primary',!canClaim(k,i)):''))+'</div>').join('')
+     (m===i?b('P:claim:'+k+':'+i,(cost?'Deliver':'Collect')+' · '+Math.min(have,need)+' / '+need,-1,'wide primary',!canClaim(k,i)&&text+' · '+have+' / '+need):''))+'</div>').join('')
  }
  function album(){
   let made=keys.reduce((n,k)=>n+data(k).made.filter(Boolean).length,0);

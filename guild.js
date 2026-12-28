@@ -149,14 +149,14 @@ const G=(()=>{
  const rank=()=>thresholds.filter(v=>v<=state().rep).length-1;
  function rep(n,quiet=false){
   const r=rank();state().rep+=n;
-  if(rank()>r&&!quiet)report('Guild promoted',titles[rank()]+' · Visit the guild charter for new benefits.','G:home')
+  if(rank()>r&&!quiet)report('Guild promoted',titles[rank()]+' · Visit the guild charter for new benefits.','G:home',true)
  }
  function earned(key,record='',legacy=false){
   const t=treasures.find(t=>t.key===key);
   if(!t||state().shelf[key])return false;
   state().shelf[key]={day:legacy?0:S.day,record:String(record||'').slice(0,140)};
   totals=null;rep(2,legacy);
-  if(!legacy)report('Trinket · '+t.name,'Both parties gain +'+t.points+'% '+labels[t.stat]+'.','G:item:'+t.id);
+  if(!legacy)report('Trinket · '+t.name,'Both parties gain +'+t.points+'% '+labels[t.stat]+'.','G:item:'+t.id,true);
   return true
  }
  function sync(legacy=false){
@@ -174,7 +174,7 @@ const G=(()=>{
   bells.forEach(([k,title,,,story],i)=>{
    if(!found[i]||g.bells.includes(k))return;
    g.bells.push(k);
-   rep(6,legacy);if(!legacy)report(title+' bell recovered',story,'G:bell:'+i);
+   rep(6,legacy);if(!legacy)report(title+' bell recovered',story,'G:bell:'+i,true);
   })
  }
  const known=k=>state().bells.includes(k);
@@ -197,7 +197,7 @@ const G=(()=>{
  function blueprint(id){
   if(!artifacts[id]||blueprintKnown(id))return false;
   state().artifacts.push(id);
-  report('New blueprint',artifacts[id].name+' · '+artifacts[id].effect,'G:workshop');return true
+  report('New blueprint',artifacts[id].name+' · '+artifacts[id].effect,'G:workshop',true);return true
  }
  function gear(h){return state()?.equipped[h.id]??-1}
  function stamp(id,type){
@@ -235,8 +235,8 @@ const G=(()=>{
   if(p.r===5&&p.voyage&&open(p.voyage.id)){
    const id=p.voyage.id,port=g.ports[id],isle=islands[id];port.wins++;
    if(port.wins===1){
-    blueprint(id);rep(10);p.loot.push(isle.name+' restored. Visit the port to help its people.');
-    report(isle.name+' · safe harbor',isle.before,'G:port:'+id)
+    blueprint(id);rep(10);p.loot.push(isle.name+' charted. Visit the port to deliver supplies.');
+    report(isle.name+' · safe harbor',isle.before,'G:port:'+id,true)
    }
    cancel(p.i)
   }

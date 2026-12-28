@@ -421,7 +421,7 @@ function talents(h){
  return panel(h.name+' · Talents',card(title(h.job+' · Lv '+h.lv)+'<p>Pick one talent per row. Switch for free at home.</p>'+
  note(spares?spares+' available':h.away?'Find this hero at '+h.away:'All current talents chosen'))+
  talentRows.map(([lv,a,desc,c,text],i)=>card(title('Level '+lv)+grid([a,c].map((t,j)=>
- action('talent:'+h.id+':'+i+':'+(j+1),'<span>'+t+'<br>'+note(j?text:desc)+'</span>',-1,chosen(h,i,j+1)?'on':'',h.lv<lv||!!h.away)).join('')))).join(''),4)
+ action('talent:'+h.id+':'+i+':'+(j+1),'<span>'+t+'<br>'+note(j?text:desc)+'</span>',-1,chosen(h,i,j+1)?'on':'',(h.lv<lv||!!h.away)&&(h.away?unavailable(h):'Reach level '+lv+' first.'))).join('')))).join(''),4)
 }
 function calling(h,jobs){
  return panel(h.name+' · Callings','<div class="picks">'+b('tab:A:mastery:'+h.id,'Jobs',2)+b('tab:A:calling:'+h.id,'Callings',21,'on')+'</div>'+card(title(h.calling>=0?callings[h.calling][0]:'Choose a calling')+
@@ -430,7 +430,7 @@ function calling(h,jobs){
   const req=q===-1?30:60;
   const study=[j,q].filter(v=>v>=0).map(v=>jobs[v]+' '+Math.min(req,h.mastery?.[v]||0)+'/'+req).join(' · ');
   return card(title(name)+note(study)+'<p>'+move+' · '+cost+' MP · '+desc+'</p>'+
-   action('calling:'+h.id+':'+i,h.calling===i?'Remove':'Choose '+move,icon,'wide '+(h.calling===i?'on':''),!!h.away||!eligible(h,i)))
+   action('calling:'+h.id+':'+i,h.calling===i?'Remove':'Choose '+move,icon,'wide '+(h.calling===i?'on':''),(!!h.away||!eligible(h,i))&&(h.away?unavailable(h):'Mastery required · '+study)))
  }).join(''),21)
 }
 function shelf(r){
@@ -448,7 +448,7 @@ function shelf(r){
   const count=routeIds(n).filter(i=>won(i)).length;
   const ready=open(n*9);
   return home('atlas:'+n,'<span class="atlas-swatch" style="background:'+chaptersById[n].colors[1]+'"></span>'+
-   '<span class="grow">'+(region+1)+' · '+name+'<br>'+note(ready?'Lv '+from+'+ · '+(count===9?'Charted':'In progress'):'Finish '+chaptersById[n-1].name)+'</span>'+badge(count,9),-1,'wide atlas-row',!ready)
+   '<span class="grow">'+(region+1)+' · '+name+'<br>'+note(ready?'Lv '+from+'+ · '+(count===9?'Charted':'In progress'):'Finish '+chaptersById[n-1].name)+'</span>'+badge(count,9),-1,'wide atlas-row',!ready&&'Finish '+chaptersById[n-1].name+' first.')
  }).join(''),1)
 }
 const routeIds=r=>Array.from({length:9},(_,j)=>r*9+j);
@@ -459,7 +459,7 @@ function chapter(r){
  note('Win a road to play its Squall and Eclipse tiers. ★ marks a secret.'))+
  ids.map((id,i)=>{
   const t=trails[id],ready=open(id),seals=names.filter((_,j)=>won(id,j)).length;
-  return home('trail:'+id,'<span class="grow">'+(i+1)+' · '+t.name+(data().secrets[id]?' ★':'')+'<br>'+note(ready?'Lv '+t.level+' · '+(t.boss?t.leader:t.scene):'Clear '+trails[(i===5&&!won(id-2))?id-2:gate(id)]?.name)+'</span>'+badge(seals,4),t.boss?22:1,'wide atlas-row '+(seals?'':'primary'),!ready)
+  return home('trail:'+id,'<span class="grow">'+(i+1)+' · '+t.name+(data().secrets[id]?' ★':'')+'<br>'+note(ready?'Lv '+t.level+' · '+(t.boss?t.leader:t.scene):'Clear '+trails[(i===5&&!won(id-2))?id-2:gate(id)]?.name)+'</span>'+badge(seals,4),t.boss?22:1,'wide atlas-row '+(seals?'':'primary'),!ready&&'Clear '+trails[(i===5&&!won(id-2))?id-2:gate(id)]?.name+' first.')
  }).join('')+grid(home('atlas','All chapters',1)+(complete&&r<11?home('atlas:'+(r+1),'Next chapter',4):'')),1)
 }
 function preview(id,rank,idle){
@@ -469,9 +469,9 @@ function preview(id,rank,idle){
  const stats=data().records[key(id,rank)],habit=roles[bossRole(id)];
  return panel(t.name,banner(id,'Lv '+level(id,rank)+' · '+names[rank])+
  card(title(t.name)+'<p>'+t.scene+'</p>'+
- grid(names.map((n,q)=>home('trail:'+id+':'+q,n+(won(id,q)?' ✓':''),-1,q===rank?'on':'',!open(id,q))).join(''))+
+ grid(names.map((n,q)=>home('trail:'+id+':'+q,n+(won(id,q)?' ✓':''),-1,q===rank?'on':'',!open(id,q)&&'Clear the preceding tier first.')).join(''))+
  '<p>'+note(rank===3?'Night watch · Three dangers.':rank>0?'Dangers · '+risks(id,rank,false).join(', '):'Clear each tier to unlock the next.')+'</p>'+
- grid([0,1].map(i=>action('chart:'+i+':'+id+':'+rank,'Send '+A.crews[i],2,i===[0,1].find(idle)?'primary':'',!idle(i))).join(''))+
+ grid([0,1].map(i=>action('chart:'+i+':'+id+':'+rank,'Send '+A.crews[i],2,i===A.availableParty()?'primary':'',!idle(i)&&'Wait for this crew to return.')).join(''))+
  note('Choose a free party. '+(stats?'Best wave '+stats.far+' · '+stats.win+' wins.':'No visits yet.')))+
  card(title(t.leader)+'<p>'+habit[0]+' · '+habit[1]+(t.boss?' '+styles[Math.floor(t.region/4)]:'')+'</p>'+note('Also here · '+ch.foes.map(x=>x.name).join(', ')))+
  card(title((data().secrets[id]?'★ ':'')+'Secret')+'<p>'+riddles[t.secret][0]+'</p>'+note('First discovery · '+(10+t.region*5)+' shells'))+
@@ -483,7 +483,7 @@ function orders(i,q){
  return card(title(t.name+' · Lv '+level(t.id,q.rank))+'<p>'+t.scene+'</p>'+
  grid(home('trail:'+t.id+':'+q.rank,names[q.rank],1)+action('unchart:'+i,'Story roads',0))+
  '<p>'+ev[0]+' · '+(q.escort?ev[2]:ev[1])+'</p>'+
- action('escort:'+i,q.escort?'Escort · +16%':'Accept help',11,'wide '+(q.escort?'on':''),q.checkpoint)+
+ action('escort:'+i,q.escort?'Escort · +16%':'Accept help',11,'wide '+(q.escort?'on':''),q.checkpoint&&'Start at wave 1 to escort a traveler.')+
  note(q.checkpoint?'Start at wave one for the encounter.':'Tap to change. Escort for more gold and XP, plus first-clear supplies.')+
  '<p class="gold">Secret · '+riddles[t.secret][0]+'</p>')
 }

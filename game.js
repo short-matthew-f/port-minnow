@@ -16,12 +16,13 @@ function chrome(){
  for(const [at,yes] of [['town',page==='town'],['map',page==='map'],['hero',!!Places.heroAt()]])root.classList.toggle('at-'+at,yes);
  root.classList.toggle('big',S.large);root.classList.toggle('labels',S.labels);
  root.classList.toggle('opening',!S.flags.started);
- set('#hud',b('go:help',face(0),-1,'clear',false,'Founder and quest')+
+ set('#hud',Guide.hud()+
  ['gold','wood','ore'].map((k,i)=>b('go:bag',shortNumber(S[k]),19-i,'amount clear',false,num(S[k])+' '+k)).join('')+
  b('go:settings','',14,'clear',false,'Settings'));
+ Guide.refresh();
  const teams=[0,1].map(i=>{
   const s=A.status(i),name=s.label||'Party '+(i+1),looking=page==='A:fight:'+i;
-  return b('party:'+i,face(s.face??0)+'<div class="grow"><div class="line"><span>'+esc(name)+'</span><span class="gold">'+(s.waiting?'! ':s.busy&&!s.manual?'▶ ':'')+(s.busy?s.wave+'/'+s.total:'+')+'</span></div>'+bar(s.hp,s.max,s.hp*3<s.max?'#ff9369':'#60e9b5')+'</div>',-1,'party'+(looking||s.waiting?' on':''),false,(looking?'Return from ':'Open ')+name+' · party '+(i+1))
+  return b('party:'+i,face(s.face??0)+'<div class="grow"><div class="line"><span>'+esc(name)+'</span><span class="gold">'+(s.waiting?'! ':s.busy&&!s.manual?'▶ ':'')+(s.busy?s.wave+'/'+s.total:s.waiting?'':'+')+'</span></div>'+bar(s.hp,s.max,s.hp*3<s.max?'#ff9369':'#60e9b5')+'</div>',-1,'party'+(looking||s.waiting?' on':''),false,(looking?'Return from ':'Open ')+name+' · party '+(i+1))
  }).join('');
  set('#teams',teams+S.favorites.map((p,i)=>{
   p=Places.alias(p);const [dest,text,icon]=shortcuts.find(s=>s[0]===p&&canPin(p))||shortcuts[i];
@@ -30,6 +31,7 @@ function chrome(){
  set('#tabs',[['town','Town'],['map','Map'],['A:heroes','Heroes'],['bag','Bag'],['G:home','Guild']].map(([p,t],i)=>b('root:'+p,label(t)+(i===4&&S.unread?'<i class="badge">'+Math.min(99,S.unread)+'</i>':here!==p&&Places.tabNew(p)?Places.dot:''),[0,1,2,3,13][i],'clear'+(here===p?' chosen':''),false,t)).join(''))
 }
 function action(cmd){
+ if(Guide.handle(cmd))return;
  if(cmd==='back'){back();return}
  if(cmd==='close'){closePop();return}
  if(cmd==='home'){go('town');return}
@@ -55,13 +57,14 @@ function action(cmd){
 let held=null,blockClick=false;
 document.addEventListener('pointerdown',e=>{
  clearTimeout(held);blockClick=false;
- const el=e.target.closest('button[title]');if(!el)return;
+ const el=e.target.closest('button[title]');if(!el||el.dataset.reason)return;
  held=setTimeout(()=>{blockClick=true;toast(el.title)},470)
 });
 for(const e of ['pointerup','pointercancel','pointermove'])document.addEventListener(e,ev=>{if(e!=='pointermove'||Math.abs(ev.movementX)+Math.abs(ev.movementY)>4)clearTimeout(held)},{passive:true});
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-do]');if(!el||el.disabled||e.defaultPrevented)return;
  if(blockClick&&e.detail!==0){blockClick=false;return}
+ if(el.dataset.reason){Guide.explain(el.dataset.reason);return}
  if(el.closest('#toast'))hush();
  Juice.tap(el);sound('tap');action(el.dataset.do);chrome();save();audioStarted=true;score()
 });
@@ -76,6 +79,7 @@ function paused(){return [ ...W.pendings?.()||[W.pending()], ...T.pendings?.()||
 function upgrade(){
  for(const mod of [A,W,T,G,Kit,P,District])mod.migrate?.();
  S.favorites=S.favorites.map(Places.alias);
+ S.unread=S.log.filter(o=>o.pin&&!o.seen).length;
  // Names under icons are now on by default. Turn them on once for older saves,
  // which never recorded a choice, then leave the switch alone.
  if(!S.labelsSet){S.labelsSet=true;S.labels=true}
@@ -172,7 +176,8 @@ function validateSave(raw){
     !['log','plots','built','weathers','crossings'].every(k=>Array.isArray(d[k]))||
     d.favorites.length!==2||!d.favorites.every(k=>shortcuts.some(v=>v[0]===k))||
     !Array.isArray(d.t.jobs)||!Array.isArray(d.w.counts)||d.a.list.length!==2||d.a.plans.length!==2||
-    !d.log.every(x=>!x.link||/^[a-zA-Z0-9:]+$/.test(x.link)))throw Error();
+    !d.log.every(x=>(!x.link||/^[a-zA-Z0-9:]+$/.test(x.link))&&(!x.pin||Number.isSafeInteger(x.id)))||
+    d.newsId!=null&&!Number.isSafeInteger(d.newsId))throw Error();
  const ints=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isInteger(v)&&v>=0);
  const ids=new Set(d.heroes.map(h=>h.id));
  const check=ok=>{if(!ok)throw Error('Invalid save')};

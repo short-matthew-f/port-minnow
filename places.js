@@ -102,7 +102,10 @@ const Places=(()=>{
   const h=heroAt();
   const rooms=h?heroRooms.map(([p,name])=>[p+':'+h.id,name,p==='A:mastery'?within(page,p)||within(page,'A:calling'):within(page,p),A.needs(h).some(n=>n.room===p)]):
    (()=>{const at=find();return !at||!(page===at.room[0]||within(page,'W:folio'))?[]:at.place.rooms.filter(open).map(r=>[r[0],r[1],r===at.room,roomNew(r)&&r!==at.room])})();
-  return rooms.length<2?'':'<nav class="rooms">'+rooms.map(([p,name,on,mark])=>b('tab:'+p,name+(mark?dot:''),-1,on?'on':'',false,mark?name+' · something new':'')).join('')+'</nav>'
+  return rooms.length<2?'':'<nav class="rooms">'+rooms.map(([p,name,on,mark])=>{
+   const count=p==='reports'?S.unread:0;
+   return b('tab:'+p,name+(count?'<i class="badge">'+Math.min(99,count)+'</i>':mark?dot:''),-1,on?'on':'',false,count?'Log · '+count+' unread':mark?name+' · something new':'')
+  }).join('')+'</nav>'
  }
  // Rooms share their place's name, so the header always says where you are. A
  // count after the dot, like "Practice · 1 / 2", stays.
@@ -119,20 +122,23 @@ const Places=(()=>{
  }
 
  // One line about what to do now. Waiting parties come first, then the story.
+ function story(){
+  const goal=World.nextGoal();
+  return {title:goal[0],text:goal[1],to:goal[2],verb:goal[3],icon:goal[4],route:goal.route,story:goal.story}
+ }
+ function decisions(){
+  return [0,1].map(i=>A.attention(i)).filter(Boolean).sort((a,b)=>a.priority-b.priority)
+ }
  function next(){
-  for(const i of [0,1]){
-   const s=A.status(i);
-   if(s.waiting&&s.busy)return {title:A.crews[i]+' need a decision',text:s.label+' · wave '+s.wave,to:'party:'+i,verb:'Decide',icon:2}
-  }
+  const task=decisions()[0];
+  if(task)return task;
   const unfinished={'W:pier':['Your line is in the water','Finish this cast.',9],'W:defense':['The watch is waiting','Your towers are still set.',10],'T:stall':['Your stall is stocked','Customers are waiting.',8],'T:race':S.t.race?.place?['Your race is in','See how you placed.',4]:['A race is under way','Pick the next lane.',4],'T:auction':['A lot is on the block','The auctioneer is waiting.',23],'T:jobs':['A courier needs an answer','Something is on the road.',11]};
   const open=paused().find(p=>unfinished[p]&&p!==page);
   if(open){const [title,text,icon]=unfinished[open];return {title,text,to:'go:'+open,verb:'Return',icon}}
-  const goal=World.nextGoal();
-  return {title:goal[0],text:goal[1],to:goal[2],verb:goal[3],icon:goal[4],route:goal.route}
+  return story()
  }
- function nextBar(){
-  const n=next();
+ function nextBar(n=next()){
   return b(n.to,ico(n.icon,30)+'<span class="grow"><b>'+n.title+'</b><small>'+n.text+'</small></span><span class="goes">'+n.verb+'</span>',-1,'next',false,'Next · '+n.title)
  }
- return {places,alias,find,tab,heroAt,survey,siteNew,tabNew,strip,title,siblings,next,nextBar,dot}
+ return {places,alias,find,tab,heroAt,survey,siteNew,tabNew,strip,title,siblings,next,nextBar,story,decisions,dot}
 })();

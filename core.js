@@ -5,10 +5,17 @@ const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 let S,page='town',trail=[],lastPage='',spots={},returning=false,pendingSave=false,saveFailed=false,tipTimer,ctx;
 function ico(n,size=24){return '<i aria-hidden="true" class="pic" style="--size:'+size+'px;background-position:'+((n%5)*25)+'% '+(Math.floor(n/5)*25)+'%"></i>'}
 function face(n,size=32){return '<i aria-hidden="true" class="face" style="--size:'+size+'px;background-position:'+((n%4)*100/3)+'% '+(Math.floor(n/4)*100/3)+'%"></i>'}
+function shortfall(cost,stock=S){
+ const parts=Object.entries(cost).filter(([k,n])=>(stock[k]||0)<n).map(([k,n])=>num(n-(stock[k]||0))+' '+k);
+ return parts.length?'Need '+parts.join(' and ')+'.':''
+}
+function unavailable(h){
+ return h.retired?h.name+' has retired. Choose an active hero.':h.away?h.name+' is at '+h.away+'. Wait for their return.':''
+}
 function b(action,text='',icon=-1,cssClasses='',disabled=false,title=''){
  if(action.startsWith('go:G:')&&!G.visible(action.slice(3)))return '';
  if(/^go:A:(atlas|trail)\b/.test(action)&&!Atlas.ready())return '';
- return '<button type="button" data-do="'+esc(action)+'" class="'+cssClasses+'"'+(disabled?' disabled':'')+(title?' title="'+esc(title)+'" aria-label="'+esc(title)+'"':'')+'>'+(icon>=0?ico(icon):'')+text+'</button>'
+ return '<button type="button" data-do="'+esc(action)+'" class="'+cssClasses+'"'+(disabled?' aria-disabled="true" data-reason="'+esc(disabled)+'" aria-description="'+esc(disabled)+'"':'')+(title?' title="'+esc(title)+'" aria-label="'+esc(title)+'"':'')+'>'+(icon>=0?ico(icon):'')+text+'</button>'
 }
 function bar(v,max,color='#4cd9a0'){return '<div class="meter"><i style="width:'+Math.min(100,Math.max(0,100*v/(max||1)))+'%;background:'+color+'"></i></div>'}
 // Pages go back with an arrow on the left. A × only ever closes or removes.
@@ -29,13 +36,23 @@ function toast(text,act='',name=''){
  if(G.away)return;
  let el=$('#toast');
  if(act)el.innerHTML='<span>'+esc(text)+'</span>'+b(act,name,-1,'mini primary');else el.textContent=text;
- el.classList.toggle('offer',!!act);el.classList.add('visible');
+ el.classList.remove('explanation');el.classList.toggle('offer',!!act);el.classList.add('visible');
  clearTimeout(tipTimer);tipTimer=setTimeout(hush,act?8000:2400)
 }
-function hush(){const el=$('#toast');el.classList.remove('visible','offer');el.querySelector('button')?.remove()}
-function report(title,text,link=''){
- S.log.unshift({title,text,link,day:S.day});if(S.log.length>150)S.log.length=150;
- S.unread=Math.min(150,S.unread+1)
+function hush(){const el=$('#toast');el.classList.remove('visible','offer','explanation');el.querySelector('button')?.remove()}
+function report(title,text,link='',pin=false){
+ const entry={title,text,link,day:S.day};
+ if(pin){
+  S.newsId=(S.newsId||0)+1;entry.id=S.newsId;entry.pin=true
+ }
+ S.log.unshift(entry);
+ if(S.log.length>150){
+  const old=S.log.findLastIndex(o=>!o.pin);
+  S.log.splice(old<=0?150:old,1)
+ }
+ // The log keeps ordinary receipts, weather and completed sales quietly.
+ // Only discoveries and new choices merit a numbered badge.
+ if(pin)S.unread=S.log.filter(o=>o.pin&&!o.seen).length
 }
 function sound(type='tap'){
  if(!S.sound||G.away)return;
@@ -68,7 +85,7 @@ function cross(method){
  if(!S.flags.bell||S.crossings.includes(method))return;
  S.crossings.push(method);G.rep(3);
  const line={pass:'A very stubborn ram trots into Port Minnow. The old pass is clear.',defense:'The floating bridge is secure. Hillpost guards light a beacon.',fishing:'Your channel buoys guide the first ferry through the rocks.',trade:'A wagon of Hillpost peaches rattles over your timber bridge.'}[method];
- if(!S.flags.hill){S.flags.hill=true;S.flags.arrival=method;report('Welcome to Hillpost',line+' Visit the post office on the map.','hill')}
+ if(!S.flags.hill){S.flags.hill=true;S.flags.arrival=method;report('Welcome to Hillpost',line+' Visit the post office on the map.','hill',true)}
  else report('Another way to Hillpost',line,'hill');
  sound('win');save()
 }
