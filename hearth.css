@@ -320,23 +320,79 @@ button[aria-disabled=true]{opacity:.73}
  #app.at-town .port-head small{font-size:11px}
  #app.at-town .next{padding:5px 6px;gap:6px}
 }
+/* In landscape the harbor stays full height. The dock shares the right
+   column with the day's controls, even when the update notice takes a row. */
 @media (orientation:landscape) and (max-height:550px){
+ :root.sky body:has(#app.at-town){background:var(--bg)}
+ #app.at-town{
+  --map-width:clamp(252px,79cqh,48%);--dock:clamp(60px,19cqh,78px);
+  grid-template-columns:minmax(0,1fr)
+ }
+ #app.at-town.with-update{grid-template-rows:auto minmax(0,1fr)}
+ @container(min-width:600px){
+  #app.at-town.with-update{grid-template-columns:132px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ }
+ #app.at-town #view,#app.at-town #tabs,#app.at-town #toast{grid-area:-2/-2/-1/-1}
  #app.at-town #view{
-  grid-template-columns:clamp(252px,78cqh,55%) minmax(0,1fr);
-  grid-template-rows:1fr auto auto 1fr
+  grid-template-columns:var(--map-width) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) var(--dock);
+  background:var(--bg);overflow:hidden
  }
- #app.at-town #harbor{grid-area:1/1/-1/2}
+ #app.at-town #harbor{grid-area:1/1/-1/2;border-right:2px solid var(--l536280)}
+ #app.at-town #tabs{
+  z-index:3;align-self:end;flex-direction:row;width:auto;height:var(--dock);
+  margin-left:var(--map-width);padding:5px 8px;gap:5px;
+  border-top:1px solid var(--l536280)
+ }
+ #app.at-town #tabs .port-tab{flex:1;gap:5px;padding:3px;flex-direction:row;text-align:left}
+ #app.at-town #tabs .chime{flex-basis:52px}
+ #app.at-town #tabs small{white-space:nowrap}
+ #app.at-town #tabs .pic{--size:23px!important}
+ #app.at-town .next .grow{overflow-wrap:anywhere}
  #app.at-town .port-head{
-  grid-area:2/2;display:grid;grid-template-columns:1fr 1fr;gap:6px;
-  justify-items:center;padding:6px
+  grid-area:1/2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:clamp(64px,23cqh,130px) auto;gap:8px;padding:0 12px
  }
- #app.at-town .port-time{grid-column:1;grid-row:1;align-items:center}
- #app.at-town .port-head .clear:first-child{grid-column:2;grid-row:1}
- #app.at-town .port-head .improve{flex-direction:row}
- #app.at-town #view>.next,#app.at-town .x-prompts{grid-area:3/2}
- #app.at-town .next{flex-wrap:wrap}
- #app.at-town .next .goes{flex:1 0 100%;min-height:40px}
- #app.at-town .next .grow{min-width:60%}
+ #app.at-town .port-head:before{
+  content:'';grid-area:1/1/2/3;align-self:stretch;margin-inline:-12px;
+  background:linear-gradient(90deg,#fffbeeff 2%,#fffbf0ed 37%,#fffbee00 76%),var(--shore) center 20%/cover;
+  border-bottom:1px solid var(--l536280)
+ }
+ #app.at-town .port-time{grid-area:1/1/2/3;justify-self:start;max-width:calc(100% - 52px)}
+ #app.at-town .port-time strong{font:var(--hw) clamp(21px,6.5cqh,30px)/1.15 var(--fd);text-shadow:0 1px white}
+ #app.at-town .port-time small{color:var(--fg);text-shadow:0 1px white;font-weight:700}
+ #app.at-town .port-head .clear:first-child{grid-area:1/2;justify-self:end;z-index:1;background:var(--s101b32);border-radius:50%;border:1px solid var(--l536280)}
+ #app.at-town .pocket,#app.at-town .improve{
+  border-radius:10px;background:var(--s101b32);border:1px solid var(--l536280);
+  flex-direction:row;font-size:15px;gap:6px
+ }
+ #app.at-town .improve.invited{background:var(--pffd175);color:var(--k412918)}
+ #app.at-town #view>.next,#app.at-town .x-prompts{grid-area:2/2}
+ #app.at-town .next{
+  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr 44px;
+  gap:6px 10px;margin:10px 12px;padding:8px 10px;border-radius:12px;
+  background:var(--s101b32);border-color:var(--l536280);box-shadow:0 2px var(--l536280)
+ }
+ #app.at-town .next b{font-size:16px}
+ #app.at-town .next small{font-size:13px}
+ #app.at-town .next .goes{grid-column:1/-1;border-radius:7px;font-size:16px;box-shadow:inset 0 -3px #952d2b}
+ @container(max-height:365px){
+  #app.at-town .port-head{grid-template-rows:clamp(48px,20cqh,64px) auto;gap:6px}
+  #app.at-town .next{margin-block:7px;padding:6px 9px;gap:4px 7px}
+  #app.at-town .next b{font-size:15px}
+  #app.at-town .next small{font-size:12px}
+ }
+ @container(max-height:300px){
+  #app.at-town .next{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr}
+  #app.at-town .next .goes{grid-column:2;font-size:14px}
+  #app.at-town .next .pic{display:none}
+ }
+ #app.at-town.with-update #tabs .port-tab .pic{display:none}
+ #app.at-town.with-update #tabs .port-tab{text-align:center}
+ @container(max-width:550px){
+  #app.at-town #tabs .port-tab .pic{display:none}
+  #app.at-town #tabs .port-tab{text-align:center}
+ }
 }
 @container(max-width:300px){
  #app.at-town .pin .tile{width:18px}

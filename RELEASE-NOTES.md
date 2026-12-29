@@ -1,5 +1,11 @@
 # Port Minnow · Harbor and Road
 
+### Landscape harbor · `7d7dc8823b929ce1`
+
+At 568 × 320 the date nearly touched the map while navigation occupied a separate strip down the right. The map now shares the screen with one panel. The day and weather sit above gold and Improve, the current goal gets a wider button, and Harbor, Crew and Road sit together along the bottom of the panel. Portrait stays as it was.
+
+Checked the reported Gull Beach view in Chromium touch emulation, tapped the date, gold, Improve, Settings and Inn, and rotated back to portrait. Also checked longer goals, larger controls, simulated safe areas and the update banner. All 20 game test files passed. A physical iPhone remains untested.
+
 ### Harbor spacing · `81ce05cdfa706281`
 
 In the paper harbor release the header hid the top of the illustration and the map stretched behind the expedition card. The header and card now have their own space. Signs sit at the foot of each building. In landscape the controls move beside the map. Both character layers resize in place when the available space changes.
