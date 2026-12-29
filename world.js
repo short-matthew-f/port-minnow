@@ -77,7 +77,7 @@ const World=(()=>{
   (!lotsOpen?(S.flags.bell?'<div class="bellFlag">♪</div>':'')+
   (S.crossings.includes('pass')?'<div class="ram">🐏</div>':'')+
   '':'')+
-  pins+(lotsOpen?'<div class="placeHelp">'+b('back','×',-1,'clear x',false,'Cancel')+'<div class="grow">'+sites[pick][0]+' · tap a plot to place or swap</div></div>':'')+'</section>';
+   (!lotsOpen?Kettle.street():'')+pins+(lotsOpen?'<div class="placeHelp">'+b('back','×',-1,'clear x',false,'Cancel')+'<div class="grow">'+sites[pick][0]+' · tap a plot to place or swap</div></div>':'')+'</section>';
   return lotsOpen?scene:ribbon()+scene+Landmarks.welcome()
  }
  function costText(k){
@@ -95,7 +95,7 @@ const World=(()=>{
     '<path fill="#16192f" d="M47 24h44v6H81v10h5v5H59v-5h5v-6h-6v-3h-6v-3h-5zM97 12h10v6H97zM108 12h9v4h-9z"/>'+
     '<path fill="#657291" d="M47 24h44v3H47zM63 27h4v6h-4zM66 40h12v2H66z"/><path fill="#ef9566" d="M47 24h20v2H47zM10 43h32v2H10zM20 47h17v1H20zM97 17h9v1h-9z"/></svg>')+
     wait('The smith','“Help me clear the ashes. I’ll open the practice yard too. You can train here for free.”',14)+
-    b('rekindle','Light the forge · Free',6,'wide primary',!S.flags.outing&&'Finish your first outing.'),6);
+    b('rekindle','Light the forge & open the yard · Free',6,'wide primary',!S.flags.outing&&'Finish your first outing.'),6);
   const free=!S.flags.grant;
   const forge=free&&S.heroes.slice(0,2).find(h=>!h.away&&!h.retired&&!h.blade);
   const next=normal.filter(k=>!has(k)&&available(k));
@@ -218,7 +218,7 @@ const World=(()=>{
   }).join(''):'<p>Your next discovery or delivery will appear here.</p>')+(S.log.length>20?b('toggle:allNews',S.allNews?'Recent only':'Earlier entries',11,'wide'):''),11)
  }
  function settings(){
-  return panel('Settings','<div class="stack">'+[['labels','Icon labels'],['large','Larger controls'],['music','Music'],['sound','Sound effects'],['fast','Fast Auto · 2×'],['shake','Camera shake'],['reduce','Reduce motion'],['freeze','Pause all work when away']].map(([k,t])=>b('toggle:'+k,t+' · '+(S[k]?'On':'Off'),-1,S[k]?'on':'')).join('')+
+  return panel('Settings','<div class="stack">'+[['labels','Icon labels'],['large','Larger controls'],['music','Music'],['sound','Sound effects'],...((typeof navigator!=='undefined'&&navigator.vibrate)?[['haptics','Haptics']]:[]),['fast','Fast Auto · 2×'],['shake','Camera shake'],['reduce','Reduce motion'],['freeze','Pause all work when away']].map(([k,t])=>b('toggle:'+k,t+' · '+(S[k]?'On':'Off'),-1,S[k]?'on':'')).join('')+
    '<h3>When a party is on Auto</h3><div class="row">'+['last','town','combat'].map(t=>b('startAt:'+t,t==='last'?'Last view':t==='town'?'Harbor':'Road',-1,'grow '+(t===S.start?'on':''))).join('')+'</div><p class="muted">Unfinished turns, casts, waves and sales take priority. Auto pauses at decisions, new bosses and camps set to Ask me. Offline work uses reserved materials only. Town weather waits for you.</p>'+
    Hearth.coachLink()+link('help','Quick guide',13,'wide')+
    '<h3>Save on this device</h3><div class="grid">'+b('export','Export',13)+b('import','Import',11)+'</div><p>Save a file before switching browsers or adding to your Home Screen.</p><p class="muted">Port Minnow · '+(document.documentElement.dataset.release?.slice(0,7)||'local')+'</p><p class="muted" id="screenInfo"></p></div>',14)
@@ -236,7 +236,7 @@ const World=(()=>{
  }
  function inn(){
   const rate=S.smokeLocation==='inn'?2:3;
-  return panel('The Brass Kettle',Saga.inn()+'<div class="card row">'+face(12,58)+'<div>'+(S.flags.bell?'“That’s the last of the low tide soup. Shall I pack you something for the road?”':'“Where’s that bell? We’ve had low tide soup three nights running.”')+'</div></div><h3>Guild supper</h3><p>Every returning party recovers in full, free of charge. Each packed lunch gives one departing hero 6 extra HP.</p><p class="gold">'+S.fish+' fish · '+S.lunch+' lunches</p><div class="grid">'+b('cook:1',rate+' fish → 1 meal',24,'',S.fish<rate&&'Need '+rate+' ordinary fish per meal.')+b('cook:all','Cook all',24,'primary',S.fish<rate&&'Need '+rate+' ordinary fish per meal.')+'</div><h3>Tonight’s gossip</h3><p>'+(S.flags.hill?'“Ever seen a mailbag with air holes?”':'“A perfect rescue at the market unlocks a different kind of shopping.”')+'</p>',5)
+  return panel('The Brass Kettle',Kettle.banner()+Saga.inn()+'<div class="card row">'+face(12,58)+'<div>'+(S.flags.bell?'“That’s the last of the low tide soup. Shall I pack you something for the road?”':'“Where’s that bell? We’ve had low tide soup three nights running.”')+'</div></div><h3>Guild supper</h3><p>Every returning party recovers in full, free of charge. Each packed lunch gives one departing hero 6 extra HP.</p><p class="gold">'+S.fish+' fish · '+S.lunch+' lunches</p><div class="grid">'+b('cook:1',rate+' fish → 1 meal',24,'',S.fish<rate&&'Need '+rate+' ordinary fish per meal.')+b('cook:all','Cook all',24,'primary',S.fish<rate&&'Need '+rate+' ordinary fish per meal.')+'</div><h3>Tonight’s gossip</h3><p>'+(S.flags.hill?'“Ever seen a mailbag with air holes?”':'“A perfect rescue at the market unlocks a different kind of shopping.”')+'</p>',5)
  }
  const points=[
   [21,70,'Port Minnow',0,'town'],[32,87,'Gull Beach',2,0],[52,57,'Crossing',11,'cross'],
@@ -309,8 +309,8 @@ const World=(()=>{
  function hill(){
   if(!S.flags.hill)return crossing();
   const lines={pass:'Our post has been arriving early ever since that ram left the pass.',trade:'You came with the first cart! We saved you a basket of peaches.',fishing:'We watched your channel lights all night. What glows under that water?',defense:'We heard the tide gate all the way up here. Thank you, captain.'};
-  return panel('Hillpost',Villages.body(1,'<div class="card"><div class="row">'+face(12,52)+'<div class="grow"><b class="gold">Postmistress Mallow</b><p>'+lines[S.flags.arrival]+'</p></div></div><p>“A letter for you. It got here yesterday.” A mailbag shifts under the desk.</p>'+b('post',S.flags.race?'Visit the league':'How did it beat me here?',11,'wide primary')+'</div>')+
-   (S.flags.letter?woodLetter():'')+link('cross','Crossings',1,'wide'),0)
+  return panel('Hillpost',Villages.body(1,Kettle.memory(2)+'<div class="card"><div class="row">'+face(12,52)+'<div class="grow"><b class="gold">Postmistress Mallow</b><p>'+lines[S.flags.arrival]+'</p></div></div><p>“A letter for you. It got here yesterday.” A mailbag shifts under the desk.</p>'+b('post',S.flags.race?'Visit the league':'How did it beat me here?',11,'wide primary')+'</div>')+
+   (S.flags.letter?woodLetter():'')+link('cross','Other crossings · Optional',1,'wide'),0)
  }
  function woodLetter(){
   const h=G.heroes(2);
@@ -364,6 +364,12 @@ const World=(()=>{
   if(page==='town')el.onclick=e=>{
    if(e.target.closest('button'))return;
    const a=el.getBoundingClientRect(),x=(e.clientX-a.x)/a.width*100,y=(e.clientY-a.y)/a.height*100;
+   if(S.flags.outing&&x>41&&x<57&&y>45&&y<57){
+    Kettle.act('L:find:0');save();return
+   }
+   if(S.flags.outing&&x>71&&x<91&&y>7&&y<22&&!el.querySelector('[data-do="go:W:defense"]')){
+    toast('The keeper lends you towers after the forge opens.','go:build','Forge');return
+   }
    S.walk={x:Math.min(y>68?56:80,Math.max(12,x)),y:Math.min(79,Math.max(22,y))};
    save()
   }
@@ -386,6 +392,9 @@ const World=(()=>{
    if(!has('smith'))place('smith',1);
    if(!has('yard'))place('yard',2);
    go('town');
+   if(S.a.list[0]?.done&&!S.flags.firstPair&&!S.flags.bell){
+    toast('Smithy and yard open · Nell is ready.','B:road','Join Nell');return
+   }
    toast(invitation()==='W:pier'?'Forge lit · Borrow a rod at the glowing pier.':'Smithy and practice yard open.');return
   }
   if(a==='raise'&&usual[k]!=null&&!has(k)){
@@ -424,7 +433,8 @@ const World=(()=>{
   }
   if(a==='cook'){
    const rate=S.smokeLocation==='inn'?2:3,q=Math.min(k==='all'?Infinity:1,Math.floor(S.fish/rate));
-   S.fish-=q*rate;S.lunch+=q;P.gain('cook',5*q);sound('win')
+   S.fish-=q*rate;S.lunch+=q;P.gain('cook',5*q);sound('win');
+   if(q)toast('Packed '+q+(q===1?' lunch':' lunches')+' · '+S.lunch+' in supplies')
   }
   if(a==='fest'&&S.festival>0){
    S.festival--;S.wood+=12;S.ore+=5;go('town');$('#harbor').classList.add('parade');sound('win');toast('Lantern parade · 12 wood and 5 ore');return

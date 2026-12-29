@@ -40,7 +40,7 @@ function action(cmd){
   }
   return
  }
- const mod=({A,W,T,G:Chronicle,P,K:Kit,D:District,...Saga.modules()})[cmd.split(':')[0]]||World;mod.act(cmd)
+ const mod=({L:Kettle,A,W,T,G:Chronicle,P,K:Kit,D:District,...Saga.modules()})[cmd.split(':')[0]]||World;mod.act(cmd)
 }
 let held=null,blockClick=false;
 document.addEventListener('pointerdown',e=>{
@@ -54,7 +54,9 @@ document.addEventListener('click',e=>{
  if(blockClick&&e.detail!==0){blockClick=false;return}
  if(el.dataset.reason){Juice.denied(el);Guide.explain(el.dataset.reason);return}
  if(el.closest('#toast'))hush();
- Juice.tap(el);sound('tap');action(el.dataset.do);chrome();save();audioStarted=true;score()
+ const prior=page,gold=S.gold,build=S.built.length,bells=S.g.bells.length;
+ Juice.tap(el);sound('tap');action(el.dataset.do);chrome();save();audioStarted=true;score();
+ Juice.feedback(el.dataset.do,prior,gold,build,bells)
 });
 // Tapping the dimmed area closes a dialog, the same as its ×. The press has to
 // start out there too, so a drag that slips off the dialog does not close it.
@@ -94,7 +96,7 @@ if(typeof window!=='undefined'&&window.visualViewport){
 function paused(){return [ ...W.pendings?.()||[W.pending()], ...T.pendings?.()||[T.pending()] ].filter(Boolean)}
 function upgrade(){
  for(const mod of [A,W,T,G,Kit,P,District])mod.migrate?.();
- Saga.init();A.rememberPrep();Hearth.init(true);
+ Saga.init();A.rememberPrep();Hearth.init(true);Kettle.init();
  S.favorites=S.favorites.map(Places.alias);
  groupNews();
  // Names under icons are now on by default. Turn them on once for older saves,
@@ -124,7 +126,7 @@ let since=0,accum=0,last=0;
 function frame(t){
  if(document.hidden){last=0;return}
  const delta=last?Math.min(.2,(t-last)/1000):0;last=t;
- Juice.frame(t);Firelight.draw(t);
+ Juice.frame(t);Firelight.draw(t);Kettle.draw(t);
  if(S.flags.started){
   accum+=delta;since+=delta;
   while(accum>=1/30){for(const mod of [A,W,T,World,G,P,Kit,District,Saga])mod.tick?.(1/30);accum-=1/30}
@@ -210,6 +212,9 @@ function validateSave(raw){
  check(ints(d.w.up,4)&&ints(d.w.counts,18)&&ints(d.w.medals,4)&&ints(d.w.expert,4));
  check(!d.w.cast||Array.isArray(d.w.cast.school)&&Array.isArray(d.w.cast.rings));
  check(!d.w.watch||Array.isArray(d.w.watch.enemy)&&d.w.watch.posts&&Array.isArray(d.w.watch.shots));
+ check([d.t.rentalDay,d.t.landingDay].every(day=>day==null||Number.isSafeInteger(day)&&day>=1&&day<=d.day));
+ check(d.t.landingDay==null||Number.isInteger(d.t.landingSold)&&d.t.landingSold>=0&&d.t.landingSold<=20);
+ check(Number.isInteger(d.t.prep)&&d.t.prep>=0&&d.t.prep<=20);
  check(d.t.snails[d.t.starter]&&Array.isArray(d.t.snails)&&ints(d.t.wins,5)&&d.t.jobs.every(j=>j.crew.every(id=>ids.has(id))));
  check(d.plots.length<=9&&d.plots.every(l=>!l||d.built.includes(l.key))&&d.built.includes('guild'));
  const original=S;
@@ -223,7 +228,7 @@ function validateSave(raw){
 }
 function validateExpansion(d){
  const g=d.g;
- Kit.validate();P.validate();Atlas.validate?.(d);Roads.validate();W.validate?.();District.validate();Saga.validate();
+ Kit.validate();P.validate();Atlas.validate?.(d);Roads.validate();W.validate?.();District.validate();Saga.validate();Kettle.validate(check);
  function check(ok){if(!ok)throw Error('Incompatible guild data')}
  check(g.saving==null||Number.isInteger(g.saving)&&!!G.projects[g.saving]);
  check(d.a.fullEditor==null||typeof d.a.fullEditor==='boolean');

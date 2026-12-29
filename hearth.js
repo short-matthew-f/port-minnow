@@ -19,7 +19,7 @@ const Hearth=(()=>{
   p==='F:mine'&&!!S.farm?.shaft||p?.startsWith('F:kitchen')&&!!S.farm?.bench;
  const side=()=>{
   for(const p of [page,...trail.slice().reverse()]){
-   if(board(p)||p==='town'||/^(W:|T:(?!bridge)|F:|X:(site|town|crew)|build|inn|almanac|A:smith|B:guild)/.test(p))return 'harbor';
+   if(board(p)||p==='town'||/^(L:|W:|T:(?!bridge)|F:|X:(site|town|crew)|build|inn|almanac|A:smith|B:guild)/.test(p))return 'harbor';
    if(/^(map|cross|hill|village|H:|X:|A:(fight|details|plan|route|roads|atlas|trail)|G:(port|sea|ending))/.test(p))return 'road'
   }
   return 'harbor'
@@ -38,7 +38,7 @@ const Hearth=(()=>{
   const current=pending[0]?.brief||(p?.pause&&A.attention(p.i)?.brief)||(many?S.a.list.map(o=>A.crews[o.i]+' '+A.status(o.i).wave).join(' · '):p&&!p.done?
    A.crews[p.i]+' · '+(p.mode===2?'Auto':'Your turn')+' '+A.status(p.i).wave+'/'+A.status(p.i).total:'Campfire');
   const active=side(),show=!!S.flags.bell&&pending.length>0;
-  const harbor=paused().find(x=>active==='road'&&(!previous.harbor||previous.harbor.page===x)),label=active==='road'&&board(previous.harbor?.page)?'Resume puzzle':harbor?'Resume '+(Places.find(harbor)?.place.name||'play'):S.built.includes('smith')?'Day '+S.day+' · '+shortNumber(S.gold)+'g':'Light the forge';
+  const harbor=paused().find(x=>active==='road'&&(!previous.harbor||previous.harbor.page===x)),label=active==='road'&&previous.harbor?.page==='inn'?'Resume inn':active==='road'&&previous.harbor?.page==='L:loft'?'Your room':active==='road'&&board(previous.harbor?.page)?'Resume puzzle':harbor?'Resume '+(Places.find(harbor)?.place.name||'play'):S.built.includes('smith')?'Day '+S.day+' · '+shortNumber(S.gold)+'g':'Light the forge';
   const tab=(where,what,n,sub)=>b('B:'+where,'<span>'+what+'<small>'+esc(sub)+'</small></span>',n,'clear port-tab'+(active===where?' chosen':''),false,what+' · '+sub);
   const center=b(show?'B:ring':'B:book',(S.flags.bell?bell:ico(13,23))+'<small>'+(show?'Answer':S.flags.bell?'Bell':'Crew')+'</small>',-1,'clear chime'+(show?' calling':''),false,show?'Answer · '+current:S.flags.bell?'Bell · Crew & plans':'Crew & plans');
   const key=show?pending.map(q=>q.brief).join('/'):'';
@@ -110,6 +110,7 @@ const Hearth=(()=>{
    list([['A:heroes','Heroes',2],['bag','Supplies',3],S.built.includes('smith')&&['K:bag','Equipment',22],more&&['B:worlds','Destinations',1]])+
    '<div class="stock">'+['gold','wood','ore','shells'].map((k,i)=>'<span>'+ico([19,18,17,3][i],20)+shortNumber(S[k])+' '+k+'</span>').join('')+'</div>'+
    (S.shells?'<p>Spend shells on training and forging at the guild.</p>':'')+
+   Kettle.banner()+
    (more?'<details class="trial"><summary>Guild hall & records</summary>'+list([['B:work','Assignments',11],['G:home','Guild charter',13],['P:home','Trades',7],['G:shelf','Trinkets',23],['G:tales','Letters',11],['almanac','Calendar',4]])+'</details>':'')+
    '<details class="trial"><summary>Town & help</summary>'+list([['build','Improve harbor',12],['reports','Log',11],['help','Quick guide',13],['settings','Settings',14]])+coachLink()+'</details>',13)
  }
@@ -174,6 +175,7 @@ const Hearth=(()=>{
  const quickGuide=()=>panel('Field guide',[
   ['Harbor & Road','Switch places below. Tap the current place again to return to town or camp. Your cast, race or tower defense waits for you.'],
   ['The bell','When a crew pauses at a fork or a boss, or finishes a trip, visit the Road. After you recover the ferry bell, tap it to answer a call. When quiet it opens crew plans and supplies.'],
+  ['Your room','Visit the room above the inn. Follow the gold glints in town to find souvenirs. After a trip, look in on the people you’ve taken along.'],
   ['Teach a hero','Guard blocks any pounce and halves ordinary hits. Auto uses the first rule that fits. Tap a portrait at camp to edit rules, gear and training.'],
   ['After a loss','Keep your XP and loot. Replay the round or change your orders. Retrying from camp starts at wave 6. The full route gives more loot.'],
   ['Bring supplies','Auto uses potions below 30% HP unless guarding or following its own rule. Buy supplies in the book. The inn packs lunches.'],

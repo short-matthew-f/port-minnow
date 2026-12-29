@@ -1,5 +1,21 @@
 # Port Minnow · Harbor and Road
 
+### Above the Brass Kettle · `ee2b9759cc8a683e`
+
+Find your room at the inn or through Crew. A personal visit continues after a victory with that hero. A pair can visit after eight shared wave wins and finish its story after another eight. The room remembers your answers, shelf and rug. Neighbors remember replies at their places of work. Six discoveries follow the harbor weather and time of day. Older saves keep their trinkets, bells and bonds and start with no invented conversations.
+
+The cook and lamplighter walk their rounds, the ferry leaves and returns, and roofs change as you improve the town. Look for fresh illustrations at Willowbank and on the puzzle boards. Impacts, blocks, sales and celebrations have distinct feedback. Optional vibration appears in Settings on browsers that provide it.
+
+Five independent agents played through the touch interface. The first three played `86ecd2443214cdc6`. The last two played `540e7bdae797b5a5`. Each session lasted about four to six minutes.
+
+- The casual player won with Link but nearly left a new recruit behind. The rescue report now puts the seat first, and lunch previews name each recipient.
+- The explorer got absorbed in fishing and won Harbor Watch. A perfect first watch now links to the night auction. The forge explains how it opens the yard.
+- The returning player used a Hillpost save with a simulated week away. The victory report now recognizes an existing crossing.
+- The collector found five souvenirs in a storm after using the test phone’s accessible controls to spot the first. The glints are brighter. Aquarium totals now show the individual collections, and logging a tracked fish ends tracking and links to the relevant guide page.
+- The optimizer earned 378 gold before paying for a building. Local boats now supply 20 fish and the baker rents one icebox per town day. Your own catches can always be sold. The first price matches the first buyer, and reserving stock keeps Open in place.
+
+We checked 642 screen states including route variants in both phone orientations, exercised touch and rotation in WebKit and Chromium, and ran the 21 test files. Twelve accelerated campaigns reached Starfall Peak. Phone sessions and simulations do not establish long-term retention. Testing on a physical iPhone remains open.
+
 ### Paper artwork on phones · `481acdbe703bc25e`
 
 The world map keeps its southern stops in view. Landscape puts the market stall, puzzles and workshop activities beside their controls. Harbor Watch keeps the skyline above the board in portrait and uses the full playing height in landscape. Small phones have room for the sale button and all nine orchard lights. Equipment filters wrap, and progress counts, cellar clues and buttons have clearer contrast in the light theme.

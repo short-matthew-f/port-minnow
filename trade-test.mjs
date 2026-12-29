@@ -183,7 +183,8 @@ const pausedTill=structuredClone(market.till)
 T.offline(3600)
 assert.deepEqual(market.till,pausedTill)
 G.away=false
-doIt('window:Lanterns','adj:till:price:2','counter')
+assert.equal(market.till.price,7,'Start at the first buyer’s wet-weather offer')
+doIt('window:Lanterns','adj:till:price:1','counter')
 assert.equal(S.gold-prior,Math.floor((8*8+4*3)*1.1))
 for(let i=0;i<4;i++){
  if(!market.till)doIt('open')
@@ -480,3 +481,21 @@ perks=false
 doIt('champion:0')
 assert.equal(S.t.race.champion.target,mark)
 console.log('Market snapshots, profession XP, regular energy bonus and fixed Champion targets passed.')
+
+// Buying out the boats and reopening the counter never creates another
+// delivery or a second icebox payment on the same town day.
+{
+ T.init();S.day=10;S.fish=0;S.gold=300;S.weather='Clear';
+ const t=S.t;
+ const serve=()=>{while(t.till.people[t.till.i])doIt(t.till.stock?'deal':'pass')};
+ doIt('buy:10','refund');assert.equal(S.gold,300);
+ doIt('buy:10','open');serve();
+ const before=S.gold;doIt('rent');assert.equal(S.gold,before+12);
+ doIt('buy:10','open');serve();
+ const after=S.gold;doIt('rent');assert.equal(S.gold,after);assert.ok(t.till);
+ doIt('shut','buy:1','buy:10');assert.equal(t.prep,0);assert.equal(S.gold,after);
+ S.fish=10;doIt('open');serve();assert.ok(S.gold>after);
+ doIt('shut');S.day++;doIt('buy:10','open');serve();
+ const again=S.gold;doIt('rent');assert.equal(S.gold,again+12);
+ console.log('Boat stock, refunds, fresh catches and one icebox booking per town day passed.')
+}

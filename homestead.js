@@ -276,15 +276,18 @@ const Homestead=(()=>{
   }
   return wet
  }
+ // Each arm ends on a tile edge. Layer the cut banks first so a joint
+ // remains continuous where two wet channels meet.
+ const piece=(body,cls='')=>'<svg aria-hidden="true" class="lo-cut '+cls+'" viewBox="0 0 16 16">'+body+'</svg>';
  function pipe(m,wet){
-  const c=wet?'#65edff':'#b69263',dark=wet?'#2e8bc4':'#755448';
-  let x=rect(5,5,6,6,dark)+rect(6,6,4,4,c);
-  for(let d=0;d<4;d++)if(m&directions[d])x+='<g transform="rotate('+90*d+' 8 8)">'+rect(5,0,6,6,dark)+rect(6,0,4,8,c)+'</g>';
-  return svg(x,16,16)
+  const d=directions.map((bit,i)=>m&bit?'M8 8L'+['8 0','16 8','8 16','0 8'][i]:'').join('');
+  const layer=(w,c)=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'"/><circle cx="8" cy="8" r="'+w/2+'" fill="'+c+'"/>';
+  return piece(layer(6.5,'#53352a')+layer(5.8,'#e2ae64')+layer(4.6,wet?'#1181a7':'#83533c')+layer(3.5,wet?'#60e6ee':'#b48055')+
+   (wet?'<path d="M6.8 8Q7 6.5 8.7 7" fill="none" stroke="#edffff" stroke-width=".64" stroke-linecap="round"/>':''))
  }
  function canal(){
   const g=f(),w=g.water;
-  if(!w)return box(title('The mill stream')+note('Connect all nine channels to ripen every crop right away. Solve in 14 turns or fewer for bonus nectar.')+
+  if(!w)return Kettle.memory(1)+box(title('The mill stream')+note('Connect all nine channels to ripen every crop right away. Solve in 14 turns or fewer for bonus nectar.')+
    cmd('water','Open the sluice','wide primary',g.beds.some(q=>q?.left)?'':'Plant a crop in an empty bed first.'))+link('farm','Return to garden',-1,'wide');
   const wet=flow(w.tiles);
   return title('Spring → garden · '+wet.length+' / 9')+note('Tap to turn a channel clockwise. Bring water in from the left at the top. Fill every channel and drain to the right at the bottom.')+
@@ -315,15 +318,10 @@ const Homestead=(()=>{
  const seedOpen=i=>i<4||i<8&&f().plants[i-4]>=4||i>=8&&f().plants[i-4]>=6&&f().plants[4+(i+1)%4]>=6;
  const cropHint=i=>i<4?'':i<8?'Harvest 4 '+crops[i-4][0]+'.':'Harvest 6 each of '+crops[i-4][0]+' and '+crops[4+(i+1)%4][0]+'.';
  function sprout(i,mature){
-  let x=rect(1,14,15,2,'#74493a')+rect(3,13,12,1,'#af7042')+rect(8,8,1,6,'#83da61')+rect(5,9,3,2,'#8bcf59')+rect(9,8,3,2,'#43ab61');
-  if(mature){
-   x+=rect(8,4,1,6,'#83da61');
-   const shapes=['M7 8V6H5V4H7V1H9V3H11V6H9V8Z','M8 7H6V5H4V2H7V3H8V6H9V3H12V5H11V7Z','M6 8V6H4V3H6V1H10V3H12V6H10V8Z','M6 7V6H4V3H6V2H7V1H10V2H11V3H13V6H11V7Z'];
-   x+=path(shapes[i%4],crops[i][2])+rect(7,4,2,2,'#fff9ba');
-   if(i>=4)x+=rect(2,7,2,2,crops[i][2])+rect(13,6,2,2,crops[i][2]);
-   if(i>=8)x+=rect(2,1,1,1,'#ffffcc')+rect(14,2,1,1,'#ffffcc')
-  }
-  return svg(x,17,17,'hs-crop')
+  const stem=path('M1 14Q7 12 15 14L14 15H2Z','#995237')+path('M7.6 14V12Q2 12 2 7Q6 7 8 10Q10 7 14 7Q14 12 8.4 12V14Z','#4cb36a')+path('M8 12L3 8Q7 8 8 11L13 8Z','#b5dc63');
+  if(!mature)return piece(stem,'hs-crop');
+  const shapes=['M8 1Q11 3 8 5Q5 3 8 1M4 4Q8 4 8 8Q4 8 4 4M12 4Q12 8 8 8Q8 4 12 4','M8 8Q3 7 3 2Q8 2 8 7Q8 2 13 2Q13 7 8 8','M8 8Q3 8 3 3L6 4L8 1L10 4L13 3Q13 8 8 8','M5 8Q1 5 5 4Q8 -1 11 4Q15 5 11 8Z'];
+  return piece(stem+rect(7.6,4,.8,10,'#9bc861')+path(shapes[i%4],crops[i][2])+path('M5 4L7 5L7 6Z','#fff2b9')+(i>=4?path('M1 5L2 3L3 5L2 6ZM13 5L14 3L15 5L14 6Z',crops[i][2]):'')+(i>=8?path('M3 0L4 1L3 2L2 1ZM12 1L13 0L14 1L13 2Z','#fffbd9'):''),'hs-crop')
  }
  function sow(i){
   const g=f(),k=g.seed;if(!inRange(i,plots())||g.beds[i]||!seedOpen(k))return;
@@ -412,17 +410,19 @@ const Homestead=(()=>{
   if(!m.fuel||nearby(i,5).every(j=>(m.map[j]===5&&m.fuel<2)||(m.map[j]===4&&!g.oil)||(m.map[j]===8&&m.seals<2)))toast('Out of moves. Reset this floor to try again. You keep the loot.')
  }
  function rock(v){
-  const dots=['#87716a','#d78f67','#6ed3ff','#f4d3b5','#fc674b','#8290a5','#83f0c6','#fff17b','#a5caef','#fc9c43'];
-  let art;
-  if(v===0)art=rect(5,8,2,2,dots[v])+rect(9,6,1,1,dots[v]);
-  else if(v===3)art=path('M3 3H12V5H13V12H6V8H9V10H10V6H5V12H3Z',dots[v]);
-  else if(v===4)art=path('M2 13V8H4V10H6V6H8V3H10V8H12V6H13V13Z',dots[v])+rect(7,10,3,3,'#ffdf75');
-  else if(v===6)art=path('M6 3H10V6H13V10H10V13H6V10H3V6H6Z',dots[v]);
-  else if(v===7)art=path('M6 1H10V4H13V5H15V11H13V13H10V15H6V12H3V11H1V5H3V4H6Z',dots[v])+rect(5,5,6,6,'#925547')+rect(7,7,2,2,dots[v]);
-  else if(v===8)art=path('M3 2H13V14H11V12H5V14H3ZM5 4V6H11V4ZM5 8V10H11V8Z',dots[v]);
-  else if(v===5||v===1)art=path('M2 12V7H4V5H6V3H11V5H13V7H14V13H3Z',dots[v])+rect(6,5,4,2,'#f4d1a3')+rect(4,7,2,2,'#f4d1a3');
-  else art=path('M7 2H9V4H11V6H13V10H11V12H9V14H7V12H5V10H3V6H5V4H7Z',dots[v])+rect(6,5,2,5,'#fffbeb');
-  return svg(art,16,16)
+  const ore=(base,shade)=>path('M1 11L4 5L10 3L15 8L14 13L5 14Z',base)+path('M1 11L7 8L15 8L14 13L5 14Z',shade)+path('M4 5L7 8L10 3Z','#fff1ba');
+  const crystal=(base,shade)=>path('M8 1L14 6L12 12L8 15L3 12L2 6Z',base)+path('M2 6H14L8 15Z',shade)+path('M8 1L10 6L8 15L6 6Z','#fff9ce9c')+path('M8 1L3 6H6Z','#ffffff');
+  const art=[
+   path('M3 10L6 8L8 10L5 11ZM10 6L12 5L13 7Z','#917465'),
+   ore('#ffb55d','#c26241'),crystal('#6ce9fe','#1788da'),
+   '<path d="M8 14C-3 12 2 0 10 3S14 15 8 11S8 5 10 8" stroke="#f8d197" stroke-width="2.1" fill="none" stroke-linecap="round"/>',
+   path('M8 15Q0 14 3 6L6 9Q5 4 10 1Q9 7 12 8L13 5Q17 14 8 15','#ee5242')+path('M8 15Q4 13 8 8Q13 13 8 15','#ffc542'),
+   ore('#b7c8d3','#607988'),path('M6 2H10V6H14V10H10V14H6V10H2V6H6Z','#5ed4a4')+path('M6 2H10V4H6ZM2 6H6V8H2Z','#bdffb3'),
+   '<circle cx="8" cy="8" r="6.5" fill="#d8872f"/><circle cx="8" cy="7.5" r="5.8" fill="#ffe181"/>'+path('M8 2.6L9.4 6L13 7L10 9L10.8 12L8 10.2L5 12L6 9L3 7L6.5 6Z','#a75631'),
+   rect(3,1,2,14,'#e09854')+rect(11,1,2,14,'#e09854')+[3,7,11].map(y=>rect(2,y,12,1.7,'#ffdd96')).join(''),
+   crystal('#ffcf64','#dc691d')
+  ];
+  return piece(art[v])
  }
  function quarry(){
   const g=f(),m=g.shaft;
@@ -555,7 +555,7 @@ const Homestead=(()=>{
   if(q){
    const [n,k]=recipes[q.i];
    return title(n+' · '+skills[k])+note('Reach exactly '+q.target+'° in '+q.left+' moves for '+list(reward(q.i,true))+'. A normal batch still earns '+list(reward(q.i,false))+'.')+
-    '<div class="hs-pot"><div class="hs-flame">'+ico(24,60)+'</div><strong>'+q.heat+'° → '+q.target+'°</strong></div>'+
+    '<div class="hs-pot"><div class="hs-flame">'+'<svg width="78" height="67" viewBox="0 0 78 67" aria-hidden="true"><path fill="none" stroke="#fff5dd" stroke-linecap="round" stroke-width="3" d="M28 20Q19 15 27 9M40 19C50 12 31 12 40 3M52 20Q43 15 51 9"/><path fill="#281d2b" d="M7 23H71V30H65Q74 61 39 62Q4 61 13 30H7Z"/><path fill="#ad4928" d="M15 31H62Q69 58 39 59Q9 58 15 31"/><path fill="#ec8647" d="M15 31Q10 58 39 59L39 31Z"/><rect x="8" y="22" width="62" height="6" rx="3" fill="#ffc45d"/><circle cx="21" cy="38" r="3" fill="#fff4b4"/></svg>'+'</div><strong>'+q.heat+'° → '+q.target+'°</strong></div>'+
     '<div class="hs-list">'+q.steps.map((v,i)=>cmd('heat:'+i,(['Stir','Stoke','Cool'][i])+'<b>'+(v>0?'+':'')+v+'°</b>','vertical')).join('')+'</div>'+
     note('You can repeat moves and cool below zero. Your ingredients are already paid for.')+cmd('settle','Finish normal batch','wide')
   }

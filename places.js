@@ -51,7 +51,7 @@ const Places=(()=>{
    ['X:town','Town',['X:site','X:crew','X:furnish'],outing],
    ['F:home','Farm',['F'],()=>outing()&&typeof Homestead!=='undefined'],['G:invest','Upgrades',[],known('G:invest')]]},
   {tab:'town',name:'Job board',icon:11,site:'jobs',rooms:[['T:jobs','Jobs',['T:draft']]]},
-  {tab:'town',name:'The Brass Kettle',icon:5,site:'inn',rooms:[['inn','Inn',[]]]},
+  {tab:'town',name:'The Brass Kettle',icon:5,site:'inn',rooms:[['inn','Inn',['L:loft']]]},
   {tab:'town',name:'Almanac',icon:4,site:'almanac',rooms:[['almanac','Calendar',[]]]}
  ];
  // Pages that were only menus of other menus. Old saves and log entries still

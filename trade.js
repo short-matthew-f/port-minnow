@@ -106,6 +106,7 @@ const T=(()=>{
    t.road={solved:0,streak:0}
   }
   t.club.champions??=[0,0,0,0];
+  t.prep??=0;
   t.merchants.notes??={};
   t.merchants.season??=-1;
   if(t.race)t.race.champion??=null;
@@ -290,7 +291,7 @@ const T=(()=>{
    card(portrait(15,'Mina',stock?'“Borrow my stall. Listen to each customer, then name your price. You keep every fish you don’t sell.”':'“I’ll mind the stall. Bring a catch from the pier and I’ll show you how to haggle.”'))+
    (stock?btn('open','Open the stall · '+stock+' fish',8,'primary wide'):b('go:W:pier','Borrow a rod',9,'primary wide'))+
    (S.rare?btn('rare','Sell a rare fish · 18g',-1,'wide'):'');
-  return (t.till?link('stall','Return to your stall',8,'wide primary'):t.clerk?link('clerk','Visit your clerk',8,'wide'):link('stall','Set up your stall',8,'wide primary'))+'<div class="trStand"><div>'+ico(9)+' '+num(S.fish)+' fish</div><div>'+ico(24)+' '+S.lunch+' meals</div></div>'+
+  return Kettle.memory(0)+(t.till?link('stall','Return to your stall',8,'wide primary'):t.clerk?link('clerk','Visit your clerk',8,'wide'):link('stall','Set up your stall',8,'wide primary'))+'<div class="trStand"><div>'+ico(9)+' '+num(S.fish)+' fish</div><div>'+ico(24)+' '+S.lunch+' meals</div></div>'+
    card(row('Dock · 2g per fish',btn('sell:5','Sell 5 · 10g',-1,'',S.fish<5&&'Catch at least five ordinary fish.'))+
    '<div class="grid">'+btn('sell:'+S.fish,'Sell all · '+fmt(2*S.fish),19,'',!S.fish&&'Catch ordinary fish at the pier.')+link('split','Split catch',11)+'</div>'+
    (S.rare?row('Rare fish · '+S.rare,btn('rare','Sell one · 18g')):'')+
@@ -314,21 +315,29 @@ const T=(()=>{
   for(let n=0;n<Math.min(8,amount);n++)art+='<g transform="translate('+(78-n*6)+' 29)"><g class="trCoin" style="--trDX:'+(42+n*6)+'px;--trDelay:'+(n*33)+'ms">'+rect(-2,-2,5,5,'#a0451a')+rect(-2,-3,4,5,'#ffe46b')+rect(-1,-2,2,3,'#ff970b')+'</g></g>';
   return '<div class="trScene">'+art+'</svg><div class="trBuyer '+(arriving?'trEnter':'')+'">'+face(c?c[3]:10,38)+'</div></div>'
  }
+ // Only opened stock counts against the boats. Returning a reservation
+ // is free, and the player's own catches never use this allowance.
+ const fromBoats=t=>t.landingDay===S.day?t.landingSold:0;
+ const supply=t=>Math.max(0,20-fromBoats(t)-t.prep);
  function stallView(){
   const t=state(),s=t.till;
   if(t.clerk)return link('clerk','Visit your clerk',8,'wide');
   if(!s){
-   return card('<b>Market day '+(t.round+1)+'</b> · '+(has('market')?'Your own shop':'Neighbor’s counter')+
+   const left=supply(t),reason='The boats return next town day. Bring your own fish from the pier.';
+   return card('<b>Day '+S.day+' · Round '+(t.round+1)+'</b> · '+(has('market')?'Your own shop':'Neighbor’s counter')+
     hint(seasons[season()]+' · '+(S.weather||'Clear')+' · Shop bonus +'+percent(sellerRate())+'%'+(staffed()?' with shopkeeper.':'.'))+
-    (t.ice?hint('Tomorrow’s buyer pays '+fmt(6*t.ice)+' for your '+t.ice+' iced fish when you open.'):'')+
+    (t.ice?hint('The next buyer pays '+fmt(6*t.ice)+' for your '+t.ice+' iced fish when you open.'):'')+
     groups().map(([name,n,p,f,w])=>row(face(f,36)+' '+name,'<b>'+n+' × '+fmt(p)+'</b>')).join('')+
     hint((['Storm','Rain'].includes(S.weather)?'On wet days, the inn and soup kitchen buy more. ':season()===1?'Ferry crews buy extra in summer. ':season()===3?'Winter brings extra orders from the kitchens. ':'')+'Listen for clues. A display they like can sell one extra fish.'))+
-    card(row('Pantry · '+S.fish,ico(9))+hint('Buy from local boats. Fill up to 20 spaces with pantry fish, then set a price for each group.')+
-    '<div class="grid">'+btn('buy:1','Buy 1 · 3g',-1,'',(S.gold<3||t.prep>=20)&&(t.prep>=20?'Pantry full. Open the stall.':'Need 3 gold.'))+btn('buy:10','Buy 10 · 30g',-1,'',(S.gold<30||t.prep>10)&&(t.prep>10?'Make space for ten or buy one instead.':'Need 30 gold.'))+'</div>')+
-    (t.prep?btn("refund","Return "+t.prep+" reserved fish · "+fmt(t.prep*3),9,"wide"):"")+btn('open','Open the doors',8,'wide primary',(!S.fish&&!t.ice&&!t.prep)&&'Catch ordinary fish or buy stock for the pantry.')+hint(t.receipt||'Unsold fish stay safe indefinitely.')+hint('Even Likely offers can be refused. Each buyer’s appetite for a higher price lasts one season. Watch their replies.')
+    card(row('Pantry · '+S.fish,'Reserved · '+t.prep)+
+    hint('Local boats · '+left+'/20 left today. Bring your own catch any time.')+
+    '<div class="grid">'+btn('buy:1','Buy 1 · 3g',-1,'',!left?reason:S.gold<3&&'Need 3 gold.')+btn('buy:10','Buy 10 · 30g',-1,'',!left?reason:left<10?'Fewer than ten left. Buy one instead.':S.gold<30&&'Need 30 gold.')+'</div>')+
+    btn('open','Open the doors',8,'wide primary',(!S.fish&&!t.ice&&!t.prep)&&(left?'Catch ordinary fish or buy stock for the pantry.':reason))+
+    (t.prep?btn('refund','Return '+t.prep+' reserved fish · '+fmt(t.prep*3),9,'wide'):'')+
+    (!left?b('go:W:pier','Catch more at the pier',9,'wide'):'')+hint(t.receipt||'Unsold fish stay safe indefinitely.')+hint('Even Likely offers can be refused. Each buyer’s appetite for a higher price lasts one season. Watch their replies.')
   }
   const c=s.people[s.i],profit=s.gross-s.cost;
-  let html=booth(s,c)+card(row('Tray · '+s.stock+' fish',money(s.gross))+
+  let html=booth(s,c)+card(row('Tray · '+s.stock+' fish','<span class="lo-gross">'+money(s.gross)+'</span>')+
    hint('Purchases '+fmt(s.cost)+' · Net '+fmt(profit))+
    (S.fish?btn('addStock','Add '+S.fish+' from pantry',9,'wide'):''));
   if(c){
@@ -345,21 +354,21 @@ const T=(()=>{
      hint('Adds '+fmt(margin)+' each now. Bonus falls by 1g per visitor. Unsold fillets become ordinary stock.')):'')+
     hint('Next · '+(s.people[s.i+1]?.[0]||'The baker needs ice.'))
   }else{
-   const n=Math.min(4,s.stock);
-   html+=card(portrait(10,'The baker','“Spare me the icebox? Twelve gold for one night!”')+hint('Ice up to four fish for a premium buyer next round, or rent the space now.')+
-     '<div class="grid">'+btn('ice','Ice '+n+' · '+fmt(n*6),-1,'',(!n||!has('market'))&&(!has('market')?'Build the market hall first.':'No unsold fish left to ice.'))+btn('rent','Rent · 12g',-1,'primary',!s.gross&&'Make a sale first.')+'</div>'+(!s.gross?hint('The baker pays only on a day with sales.'):!has('market')?hint('Build the market to keep an icebox.'):''))
+   const n=Math.min(4,s.stock),paid=t.rentalDay===S.day;
+   html+=card(portrait(10,'The baker',paid?'“I’ve paid for tonight. Try me again tomorrow.”':'“Spare me the icebox? Twelve gold for one night!”')+hint('Ice up to four fish for a premium buyer next round. The baker rents once per town day.')+
+     '<div class="grid">'+btn('ice','Ice '+n+' · '+fmt(n*6),-1,'',(!n||!has('market'))&&(!has('market')?'Build the market hall first.':'No unsold fish left to ice.'))+btn('rent',paid?'Paid today':'Rent · 12g',-1,paid?'':'primary',paid?'The baker returns next town day.':!s.gross&&'Make a sale first.')+'</div>'+(!s.gross?hint('The baker pays only on a day with sales.'):!has('market')?hint('Build the market to keep an icebox.'):''))
   }
   return html+(s.log.length?hint(s.log.join(' · ')):'')+btn('shut','Close and return stock',-1,'wide')
  }
  const orderSize=s=>Math.min(s.stock,s.people[s.i][1]+(s.window===s.people[s.i][4]?1:0));
  function closeStore(how){
   const t=state(),s=t.till;
-  if(!s)return;
+  if(!s||how==='rent'&&(t.rentalDay===S.day||!s.gross||s.people[s.i]))return;
   if(!s.stock&&s.served)earned('tray',s.served+' sales · '+fmt(s.gross));
   if(how==='ice'&&has('market')){t.ice=Math.min(4,s.stock);s.stock-=t.ice}
-  if(how==='rent'&&s.gross&&!s.people[s.i]){S.gold+=12;s.gross+=12}
+  if(how==='rent'){t.rentalDay=S.day;S.gold+=12;s.gross+=12}
   S.fish+=s.stock;t.stock=S.fish;
-  t.receipt='Day '+(++t.round)+' · '+fmt(s.gross)+' taken − '+fmt(s.cost)+' spent = '+fmt(s.gross-s.cost)+' net. '+s.stock+' returned, '+t.ice+' iced.';
+  t.receipt='Round '+(++t.round)+' · '+fmt(s.gross)+' taken − '+fmt(s.cost)+' spent = '+fmt(s.gross-s.cost)+' net. '+s.stock+' returned, '+t.ice+' iced.';
   t.till=null;notice('Stall closed',t.receipt+' '+s.log.join(' · '),'shop');sound('coin')
  }
  function clerkView(){
@@ -903,13 +912,14 @@ const T=(()=>{
    case 'stand':if(t.saved){t.standing=!t.standing;t.stock=S.fish}break;
    case 'batch':if(t.saved&&!t.standing)return sell(t.saved);break;
    case 'split':return sell(t.split);
-   case 'buy':if(!s&&!t.clerk&&t.prep+i<=20&&S.gold>=3*i){S.gold-=3*i;t.prep+=i;sound('coin')}break;
+   case 'buy':if(!s&&!t.clerk&&[1,10].includes(i)&&i<=supply(t)&&S.gold>=3*i){S.gold-=3*i;t.prep+=i;sound('coin')}break;
    case 'refund':S.gold+=3*(t.prep||0);t.prep=0;break;
    case 'open':{
     if(s||t.clerk||!S.fish&&!t.prep&&!t.ice)break;
     const own=Math.min(S.fish,Math.max(0,20-t.prep));
     const people=groups();
-    t.till={people,visits:clients(people),rate:sellerRate(),weather:S.weather,season:season(),region:region()?.name,served:0,fillets:0,stock:own+t.prep,gross:t.ice*6,price:6,i:0,window:'Nets',log:[],cost:3*t.prep};
+    t.landingSold=fromBoats(t)+t.prep;t.landingDay=S.day;
+    t.till={people,visits:clients(people),rate:sellerRate(),weather:S.weather,season:season(),region:region()?.name,served:0,fillets:0,stock:own+t.prep,gross:t.ice*6,price:people[0][2],i:0,window:'Nets',log:[],cost:3*t.prep};
     buyerIn=true;S.gold+=t.ice*6;S.fish-=own;t.prep=t.ice=0;if(typeof page!=='undefined'&&page==='T:shop')return go('T:stall');break
    }
    case 'addStock':if(s){s.stock+=S.fish;S.fish=0}break;

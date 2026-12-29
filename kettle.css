@@ -1,0 +1,105 @@
+/* Above the Brass Kettle. The four spaces sit on the shelf in loft.webp. */
+.lo-layout{max-width:580px;margin:auto}
+.lo-layout h3{margin:10px 0 4px}
+.lo-layout summary{padding:12px 4px}
+.lo-room{width:100%;aspect-ratio:3/2;position:relative;isolation:isolate;background:#924f2a url(paper/loft.webp) center/cover;border-radius:10px;overflow:hidden;box-shadow:0 2px 0 #562e23}
+.lo-room:before,.lo-glow,.lo-rug{position:absolute;inset:0;pointer-events:none;content:""}
+.lo-rug{clip-path:ellipse(24% 8.4% at 53.1% 88.6%);background:inherit}
+.lo-rug.r1{filter:hue-rotate(145deg)}
+.lo-rug.r2{filter:hue-rotate(280deg)}
+.lo-room.dusk:before,.lo-room.gray:before{background:linear-gradient(125deg,#123872db,#45285044);z-index:1;mix-blend-mode:multiply}
+.lo-room.gray:before{opacity:.42}
+.lo-room canvas{position:absolute;bottom:3%;left:17%;width:66%;height:auto;pointer-events:none;z-index:2}
+.lo-glow{background:radial-gradient(ellipse 18% 26% at 74% 61%,#fff6a683,#ffbc4042 40%,transparent);mix-blend-mode:screen;z-index:1}
+.lo-shelf{position:absolute;display:flex;bottom:54.4%;left:39%;width:58%;z-index:2}
+#app .lo-slot{flex:1 1 25%;position:relative;padding:0;border:none;background:none;min-height:44px;aspect-ratio:1;min-width:0;align-items:end;box-shadow:none}
+.lo-slot span{color:#fff8e3;font:700 20px var(--fm);background:#692d1e85;border-radius:50%;width:25px;height:25px;margin-bottom:6px;border:1px dashed #ffe7ab}
+.lo-slot>.pic,.lo-slot>svg{width:84%;height:auto;aspect-ratio:1;filter:drop-shadow(1px 3px 1px #51302394)}
+.lo-tools,.lo-current,.lo-by{display:flex;align-items:center;gap:6px;margin:10px 0}
+.lo-tools button{flex:1;min-width:0;min-height:44px;font-size:13px;padding:4px 1px}
+.lo-entry,.lo-link,.lo-current{text-align:left;gap:8px;justify-content:start;margin:6px 0}
+.lo-entry small,.lo-link small,.lo-stock small,.lo-current small{display:block;margin-top:3px;font-weight:550;line-height:1.25}
+.lo-entry span,.lo-current .grow,.lo-link span{min-width:0;white-space:normal}
+.lo-current{border-bottom:1px solid #838a9d61;padding:8px 0}
+.lo-current svg{flex-shrink:0}
+.lo-letter{font:500 15px/1.4 var(--fd);background:#fff1cf;color:#613626;padding:12px;border-left:4px solid #d49c55;border-radius:5px}
+.lo-prize{text-align:center;padding:8px 0;background:radial-gradient(ellipse,#ffd05d88,transparent 66%)}
+.lo-stock{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.lo-stock button{font-size:14px;flex-direction:column;padding:7px 4px;gap:5px}
+@media(orientation:landscape) and (max-height:620px){
+ .scroll:has(.lo-layout){padding:6px 8px}
+ .lo-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;max-width:980px;align-items:start}
+ .lo-layout>div:first-child{position:sticky;top:0}
+ .lo-layout h3{margin-top:1px}
+ .lo-layout .lo-tools{margin:6px 0}
+ .lo-layout .lo-room{max-width:max(228px,calc(150cqh - 170px));margin:auto}
+ .lo-entry{font-size:14px}
+}
+.lo-street{pointer-events:none;position:absolute;inset:0;overflow:hidden;z-index:2}
+.lo-street.dawn{background:linear-gradient(155deg,#fff7aa36,transparent 47%)}
+.lo-street.squall{background:linear-gradient(#1f305b66,#12719812)}
+#harbor .lo-find{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;box-shadow:none;background:none;border:none}
+.lo-find>svg{filter:drop-shadow(0 2px 1px #62362d8a)}
+.lo-find i{position:absolute;right:8%;top:10%;width:16px;height:20px;background:#fff2a4;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 60%,50% 100%,39% 60%,0 50%,39% 38%)}
+.lo-find:before{content:'';position:absolute;inset:0 0 19px 17px;background:radial-gradient(circle,#fffbdc,#ffa1006b 27%,transparent 67%)}
+.lo-find.known:before,.lo-find.known i{display:none}
+.lo-roof{position:absolute;display:flex;transform-origin:bottom;transform:translateY(-90%) scale(.74);filter:drop-shadow(0 1px 1px #5131227a)}
+.lo-roof i{width:9px;height:19px;border-left:2px solid #743b29;background:linear-gradient(#ffe486 10%,#c34533 12% 48%,transparent 50%);clip-path:polygon(0 0,100% 0,65% 27%,100% 50%,19% 50%,19% 100%,0 100%)}
+.lo-roof i:nth-child(2){translate:0 3px;filter:hue-rotate(162deg)}
+.lo-roof i:nth-child(3){filter:hue-rotate(47deg)}
+@media(prefers-reduced-motion:no-preference){
+ #app:not(.j-reduced) .lo-glow{animation:lo-flicker 3s ease-in-out infinite alternate}
+ #app:not(.j-reduced) .lo-find i{animation:lo-glint 3s ease-in-out infinite}
+ #app:not(.j-reduced) .lo-roof i{transform-origin:left;animation:lo-wind 2.3s ease-in-out infinite alternate}
+}
+@keyframes lo-flicker{50%{opacity:.47}80%{opacity:.88}}
+@keyframes lo-glint{0%,100%{scale:.65;rotate:-15deg}40%{scale:1.1;rotate:15deg}75%{scale:.8}}
+@keyframes lo-wind{50%{transform:skewY(12deg) scaleX(.62)}}
+.lo-paper,.lo-coin,.lo-bag{position:fixed;z-index:90;pointer-events:none}
+.lo-paper{width:6px;height:10px;border-radius:2px;box-shadow:0 1px 1px #37212d70}
+.pic.lo-coin{--size:22px;background-position:100% 75%;margin:-11px;filter:drop-shadow(0 2px 1px #47231c66)}
+.lo-bag{transform:translate(-50%,-50%);background:#57312a;color:#ffdf78;border:1px solid #fff3b0;padding:6px 10px;border-radius:18px;font:700 14px var(--fm)}
+/* A paper edge and a second, darker layer under each puzzle piece. */
+.lo-cut,.lo-piece{filter:drop-shadow(0 2px 1px #27132380)}
+.hs-canal .lo-cut,.hz-tile.hz-lit .lo-cut{filter:none}
+.hs-mine button,.hs-parade button,.hz-grid button.hz-tile,.hs-press button{
+ border-radius:12%;background-image:linear-gradient(125deg,#fff3cb14,transparent 55%,#37113721);
+ box-shadow:inset 0 2px #fff3d331,inset 0 -3px #2511283b,0 1px 2px #120e25a3
+}
+.hs-canal button{background:#273650}
+.hs-canal button.hs-flow{background:#195968}
+.hs-canal:before,.hs-canal:after{height:12%;background:#60e6ee;box-shadow:inset 0 -2px #1780a3,inset 0 2px #1780a3;top:11%}
+.hs-canal:after{bottom:11%;top:auto}
+.hs-mine .hs-near{outline-color:#78efc0}
+.hs-mine .hs-here{background:#286092}
+.hs-parade button.hs-cardback{background:repeating-linear-gradient(40deg,#38587b 0 5px,#335174 5px 10px);outline:1px solid #e5bf77}
+.hs-parade .hs-cardback svg{width:51%}
+.hz-grid button.hz-near{outline:2px solid #98f3dc;outline-offset:-2px}
+.hz-grid button.hz-aim{outline:3px solid #ffe159}
+.hz-grid button.hz-tile{color:#f8f1d8}
+.hs-pot{background:linear-gradient(#371b254f,#391435aa),url(paper/loft.webp) 53% 67%/cover}
+.hs-pot strong{width:max-content;margin:auto;background:#44211cde;border-radius:10px;padding:6px 12px;color:#fff0c8}
+.hs-flame{filter:drop-shadow(0 3px 4px #e28435)}
+.lo-roof.level2:before,.lo-roof.level3:before,.lo-roof.level4:before{content:"";position:absolute;bottom:0;left:-11px;width:21px;height:20px;clip-path:polygon(0 36%,50% 0,100% 36%,90% 36%,90% 100%,10% 100%,10% 36%);background:linear-gradient(90deg,#f7ce7c 28%,#fff9c7 28% 66%,#ce8644 66%);border-top:6px solid #a83e2b}
+.lo-roof.level3:before,.lo-roof.level4:before{height:24px;border-top-color:#246765;box-shadow:inset 0 -3px #ffda54}
+.lo-roof.level4:before{background:radial-gradient(circle,#ffde67 0 15%,#663024 18% 33%,#f3ae59 37%);border-top-color:#cc623d}
+#app .lo-return{background:#fff1cf;color:#633824;border:1px solid #bb7f47}
+.lo-street.evening .lo-roof{opacity:.77;filter:brightness(.69)}
+.lo-roof:before{z-index:-1}
+@container (max-height:400px){
+ .lo-roof{scale:.8}
+}
+#harbor .lo-find.known:not(:has(svg)){pointer-events:none}
+.lo-mobile{position:absolute;left:51%;top:0;width:33%;height:21%;z-index:2;border-bottom:2px solid #92582c;transform-origin:top center}
+.lo-mobile:before{content:"";position:absolute;inset:0 50% 0 0;border-right:2px solid #92582c}
+.lo-mobile>svg{position:absolute;width:56%;height:74%;left:22%;bottom:-6%;filter:drop-shadow(1px 3px 1px #43283b88)}
+.lo-mobile i{position:absolute;left:calc((var(--i) - .8)*18%);top:100%;height:16%;border-left:1px solid #97552d}
+.lo-mobile i:nth-child(odd){height:29%}
+.lo-mobile i:after{position:absolute;bottom:-4px;left:-5px;content:"";width:10px;height:12px;background:#fff49d;clip-path:polygon(50% 0,65% 33%,100% 50%,65% 66%,50% 100%,35% 66%,0 50%,35% 33%)}
+@media(prefers-reduced-motion:no-preference){
+ #app:not(.j-reduced) .lo-mobile{animation:lo-swing 4.3s ease-in-out alternate infinite}
+}
+@keyframes lo-swing{from{rotate:-3deg}to{rotate:3deg}}
+/* The first glint must read even over the sunlit fountain. */
+#harbor .lo-find:not(.known) i{width:20px;height:24px;top:3px;right:3px;background:#fffad5}
+#harbor .lo-find:not(.known):before{inset:0 0 14px 14px;border-radius:100%;background:radial-gradient(#fff7b0,#ffb523 29%,#8e391599 46%,transparent 70%)}

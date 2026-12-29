@@ -201,7 +201,13 @@ const PaperArt=(()=>{
  const gear=(slot,a,gem)=>'<i class="kitIcon p-gear" aria-hidden="true" style="background-position:'+pct(slot,9)+' '+pct(a?a.tier:7,8)+'">'+(a?'<b style="left:'+jewel[slot][0]+'%;top:'+jewel[slot][1]+'%;background:'+gem+'"></b>':'')+'</i>';
  const vista=(season,inner)=>'<div class="hs-vista p-vista" style="background-image:url('+Paper.file('farm'+season)+')">'+inner+'</div>';
  const cut=(name,x,y,w,h)=>{const [a,b,c,d]=ArtData[name],[W,H]=ArtData._;return '<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" viewBox="'+[a,b,c,d].join(' ')+'"><image href="'+Paper.file('props')+'" width="'+W+'" height="'+H+'"/></svg>'};
- const icon=(name,w,h,cls='')=>{const [a,b,c,d]=ArtData[name],[W,H]=ArtData._;return '<svg class="'+cls+'" aria-hidden="true" width="'+w+'" height="'+h+'" viewBox="'+[a,b,c,d].join(' ')+'"><image href="'+Paper.file('props')+'" width="'+W+'" height="'+H+'"/></svg>'};
+ // Clip to the actual cell before centering it in a square. Otherwise
+ // wide keepsakes also show the row above them in the sprite sheet.
+ const icon=(name,w,h,cls='')=>{
+  const [,,width,height]=ArtData[name],scale=Math.min(w/width,h/height);
+  const a=width*scale,d=height*scale;
+  return '<svg class="'+cls+'" aria-hidden="true" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+cut(name,(w-a)/2,(h-d)/2,a,d)+'</svg>'
+ };
  const postcard=(kind,at,extra)=>'<image href="'+Paper.file('post'+[6,1,2,5][kind])+'" x="0" y="-12" width="128" height="49" preserveAspectRatio="xMidYMid slice"/><g transform="translate('+(at+14)+' 9)"><g class="hz-bob">'+cut('ship',0,0,18,19)+'</g></g>'+extra;
  const coats=['#36d6c4','#ec739a','#ff9e2d','#f6e07d','#aaaaff','#83db69','#d2935a','#ed8258','#ffdebf','#dbb0fd','#8cacef','#8cd27e','#ea9059','#e0f4ff'];
  // Snails keep their shell pattern as a line of paper trim.

@@ -652,6 +652,7 @@ function finish(p,reason,win=false){
  if(typeof Kit!=='undefined')Kit.loot?.(p);
  if(typeof Saga!=='undefined')Saga.finish(p);
  if(win&&typeof District!=='undefined')District.record?.(p);
+ if(win&&typeof Kettle!=='undefined')Kettle.arrive(p);
  if(p.failure)p.loadout=JSON.parse(loadout(p.i));
  const fact=p.pounces?p.pounces+(p.pounces===1?' pounce cost ':' pounces cost ')+display(p.lost)+' HP.':p.hits+(p.hits===1?' hit cost ':' hits cost ')+Math.round(p.damage)+' HP.';
  p.fact=fact+' Blocked '+p.blocks+(p.blocks===1?' heavy hit.':' heavy hits.')+' Guards saved '+display(p.saved)+' HP in all.';
@@ -1462,7 +1463,7 @@ function planView(i){
  const tip=mission?mission.tip:road(plan)?Roads.tip(plan):map?'Review the trail before departing.':voyage?traits[voyage.trait]:threats[r];
  const active=team.some(h=>h.away);
  const meals=Math.min(S.lunch,team.length),cost=S.smokeLocation==='inn'?2:3;
- const pack=(meals?'<span>Packs '+plural(meals,'lunch')+' · +6 HP each'+(team.some(h=>kit(h).career?.relics?.includes(7))?' · Bagel doubles its bearer’s meal':'')+'</span>':'');
+ const pack=meals?'<span>Packs '+plural(meals,'lunch')+' · '+team.slice(0,meals).map(h=>esc(h.name)+' +'+(kit(h).career?.relics?.includes(7)?12:6)+' HP').join(', ')+'</span>':'';
  const banner=roads()?.banner(plan)||'',night=!mission&&r===4&&!map&&!road(plan)&&S.roads&&(rec.win||S.roads.prior[2]);
  const fold=(name,content,open=false)=>content?'<details class="plan-more" data-fold="'+name.split(' ')[0]+'"'+(open?' open':'')+'><summary>'+name+'</summary>'+content+'</details>':'';
  const challenge=mission||road(plan)||map||voyage?-1:charter(r);
@@ -1520,7 +1521,7 @@ function lessonFor(p){
   sub(w.heavy?'Block it completely with Guard.':'Guard can halve a killing blow.')+
   '<p class="gold">'+conditionLabel(c)+' → '+skills[k]+'</p>'+
   (known?link('rules:'+h.id,'Check rule priority',13,'wide'):S.built.includes('yard')?
-   btn('coach:'+h.id+':'+j,'Teach '+h.name,13,'wide good',!!h.retired&&'Choose an active hero.'):b('go:build','Restore the yard',12,'wide')))
+   btn('coach:'+h.id+':'+j,'Teach '+h.name,13,'wide good',!!h.retired&&'Choose an active hero.'):b('go:build','Light the forge to open the yard',12,'wide')))
 }
 // What would help a party most right now: a body in every seat, a rule for the
 // hits that end runs, then better gear. Null when the only thing left is to go.
@@ -2003,7 +2004,7 @@ function campsite(p){
   }else if(win&&p.charter===0){say={name:'Ferryman',face:6};line='“Three more families made it home. I saved you a seat up front.”'}
   else if(win&&!p.letters?.length&&!p.mission&&!charted(p)&&!p.voyage)line=['“I can hear the ferry all the way from here.”','“The ram followed us down. Who’s going to feed him?”','“There’s a staircase under the roots.”','“That chart goes all the way up to the peak.”','“Look at the light on the reef!”','“We’ll need a longer line.”'][p.r];
   if(road(p))extra+=(win?Roads.camp(p,onward(p,Roads.unfinished(p.r))):'')+Saga.areaLink(Roads.zone(p.road));
-  foot=bell&&p.bell===0?b('go:cross','Choose a way to Hillpost',1,'wide primary'):after(p,false)
+  foot=bell&&p.bell===0?(S.flags.hill?b('go:hill','Visit Hillpost',1,'wide primary'):b('go:cross','Choose a way to Hillpost',1,'wide primary')):after(p,false)
  }
  if(lesson){
   extra='<div class="scout-offer"><b>Tansy joined · Ranger</b>'+
@@ -2019,12 +2020,19 @@ function campsite(p){
  const header=fireHeader(i,isles(p),bell?bell[1]+' bell recovered':(starter?'Nell joined':p.done)+' · Wave '+progressText(p),ids,win?'dawn':'night');
  const rewards='<div class="take">'+ico(19,19)+(win?' Earned +':' Kept +')+num(p.gold)+'g <span>+'+num(p.xp)+' XP each</span>'+(p.shells?' +'+p.shells+' shells':'')+'</div>';
  const budget=p.failure&&!starter?'<small class="stores">Potions · '+p.pots+' used / '+(p.goal===1?0:p.cap)+' allowed · '+S.potions+' in bag now</small>'+(refill&&(!helps||direct)?btn('restock:'+i,'Buy '+plural(refill,'potion')+' · '+(8*refill)+'g',15,'mini clear'):''):'';
+ // On the rescue report, the new recruit and the action to bring her
+ // belong together. Joining the crew leaves the launch decision intact.
+ const scout=p.scout&&win&&get(2);
+ const offer=scout&&!scout.retired&&!scout.away?
+  q.ids.includes(2)?'<p class="camp-note">Tansy is ready with '+crews[i]+'.</p>':
+  q.ids.length<3?btn('join:'+i+':2:'+q.ids.length,face(scout.face,32)+' Add Tansy to '+crews[i],-1,'wide good'):
+   btn('seat:'+i+':2','Swap a seat for Tansy',2,'wide'):'';
  const tools=starter?'':campSeats(i)+grid(b(rematch(p).to,'Party & orders',2)+link('details:'+i,'What happened?',11));
  const firstFall=p.firstFall&&S.built.includes('yard')?link('fall:'+p.serial,'First fall · '+get(p.firstFall.id).name+' · Wave '+p.firstFall.check.battle.w+' · Replay',7,'wide'):'';
  const compare=(!starter&&p.failure&&p.check&&S.built.includes('yard')&&!extra.includes('class="trial"'))?link('drill:'+p.serial,'Replay the last round',7,'wide mini'):'';
  return '<section class="panel camp'+(win?' homecoming':'')+'"><div class="scroll camp-body">'+header+rewards+'<div class="embers">'+
-  (p.failure?lastBlow(p):'')+(line?(say?voices(say,line):'<p class="camp-note">'+line+'</p>'): '')+
-  (win?tripHighlights(p):'')+loot+(p.failure?budget:'')+firstFall+(lesson?extra:'')+lettersHome(p)+(!lesson?extra:'')+
+  offer+(p.failure?lastBlow(p):'')+(line?(say?voices(say,line):'<p class="camp-note">'+line+'</p>'): '')+
+  (lesson?extra:'')+(win?tripHighlights(p):'')+loot+(p.failure?budget:'')+firstFall+lettersHome(p)+(!lesson?extra:'')+Kettle.visit(p)+
   (p.charter!=null&&S.g.tickets?b('go:G:orders','Spend training grant · +30 mastery',13,'wide'):'')+
   (win&&G.savings?G.savings(!!p.ramBounty||p.charter!=null||passRoad(p)||road(p)&&p.road===3):'')+tools+compare+
   (starter?link('details:'+i,'What happened?',11,'clear wide'):'')+

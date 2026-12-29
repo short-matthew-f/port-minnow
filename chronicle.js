@@ -116,7 +116,7 @@ const Chronicle=(()=>{
  }
  function bell(i){
   const [k,name,area,desc,story,dest]=G.bells[i],yes=G.known(k);
-  const final=['Choose a crossing','Visit the mill','Enter the forge','Trade islands · Six partner ports','Return to the keeper'];
+  const final=[S.flags.hill?'Other crossings':'Choose a crossing','Visit the mill','Enter the forge','Trade islands · Six partner ports','Return to the keeper'];
   const letter=i===3&&yes&&g().ending;
   const next=letter&&g().finaleSeen&&Horizons.next();
   const storyLink=next?b(next.to,'Continue · '+next.title,1,'wide primary')+link('ending','Reread Pip’s letter',11,'wide'):letter?link('ending','Read Pip’s letter',11,'wide primary'):'';

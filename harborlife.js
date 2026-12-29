@@ -176,7 +176,8 @@ const HarborLife=(()=>{
   // The pilgrim ferry gains a passenger with each bell. The shipwrights
   // repaint its hull, then gild its rail when the last improvement is made.
   if(bells){
-   const x=Math.round(w*.913+Math.sin(t*.45)*3),y=Math.round((landscape?h-38:h*(small ? .79 : .832))+Math.sin(t*2)*.75);
+   const phase=S.clock%45,travel=still||part==='return'?0:Math.max(0,Math.min(1,(phase-18)/7,(45-phase)/7));
+   const x=Math.round(w*.913+Math.sin(t*.45)*3+(w*.12+20)*travel),y=Math.round((landscape?h-38:h*(small ? .79 : .832))+Math.sin(t*2)*.75);
    const dip=part==='return'&&q.p.done==='Victory'&&!still&&age<2?Math.round(Math.sin(age*Math.PI/2)*3):0;
    if(!PaperArt.ferry(g,x,y,dip,bells,q.night,t)){
    box(x-11,y+1,23,2,'#194c68');box(x-14,y+2,8,1,'#d0fffa');box(x+5,y+3,8,1,'#a1edef');

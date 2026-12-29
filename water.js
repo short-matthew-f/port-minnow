@@ -68,6 +68,7 @@ const W=(()=>{
   // Existing casts keep their original settings through landing.
   s.survival??=[0,0,0,0];s.legends??=[0,0,0,0,0,0];s.names??=[];s.bait??=0;s.reel??=0;
   s.haulBest??=0;s.caches??=0;s.pearls??=0;s.favorites??=[];
+  if(!s.album)delete s.lastTag;
   s.album??=Array(plate.length).fill(0);s.records??=Array(plate.length).fill(0);s.target??=-1;
   s.research??=[0,0,0,0,0,0];s.notes??=0;s.captains??={};
   return s
@@ -97,6 +98,7 @@ const W=(()=>{
   check(list(s.counts,18)&&list(s.legends,6)&&list(s.survival,4)&&list(s.medals,4,3)&&list(s.expert,4,3));
   check(list(s.album,plate.length)&&list(s.records,plate.length)&&list(s.research,6,5));
   check(s.records.every((v,i)=>v<=plate[i].mass&&!!v===!!s.album[i]));
+  check(s.lastTag==null||count(s.lastTag)&&plate[s.lastTag]&&s.album[s.lastTag]);
   check(s.target===-1||count(s.target)&&plate[s.target]);
   check(s.captains&&typeof s.captains==='object'&&Object.values(s.captains).every(n=>count(n)&&n<=55));
   check(count(s.notes)&&count(s.pearls)&&[0,1,2,3,4].includes(s.depth));
@@ -219,7 +221,10 @@ const W=(()=>{
   }
   if(c.n+c.r+tags.length)train('fish',min(20,c.n+c.r+2*tags.length)+xp+(c.special?30:0));
   if(!tags.length)return '';
-  return tags.length+' tagged. '+(fresh.length?'New · '+fresh.join(', ')+'. ':'')
+  const tracked=tags.find(t=>t.id===w().target);
+  w().lastTag=(tracked||tags.at(-1)).id;
+  if(tracked)w().target=-1;
+  return tags.length+' tagged. '+(tracked?'Tracking complete · '+plate[tracked.id].name+'. ':'')+(fresh.length?'New · '+fresh.join(', ')+'. ':'')
  }
  function specimen(id,x,y,scale=2,flip=false){
   const {shape,tint,elite}=plate[id];
@@ -250,11 +255,11 @@ const W=(()=>{
    (t?'<p>Tracking '+t.name+' · '+habitats[t.group]+'</p>':'')+
    '<div class="grid">'+button('depart:'+marker,launch?'Set marker':'Marker locked',1,'mini',(!launch||!!s.cast)&&(s.cast?'Reel in before choosing a marker.':'Reach this depth first.'))+jump('W:pier','Pier',9,'mini')+'</div></div>'+
    '<p class="muted">Track one fish for the next cast. It will appear if conditions match. Legendary fish need six discoveries in their own habitat.</p>'+
-   plate.filter(a=>a.group===group).map(a=>{
+   plate.filter(a=>a.group===group).sort((a,b)=>Number(b.id===s.lastTag)-Number(a.id===s.lastTag)).map(a=>{
     const n=s.album[a.id],seen=!!n,watch=s.target===a.id,show=s.favorites.includes(atlasOffset+a.id);
     return '<div class="card w-entry"><div class="row"><canvas width="57" height="52" data-specimen="'+a.id+'"></canvas><div class="grow"><b class="'+(a.elite?'gold':'')+'">'+a.name+'</b><br><small>'+condition(a)+' · '+(suitable(now,a)?'Ready':'Waiting')+'</small></div></div>'+
      '<div class="row"><small class="grow">'+(seen?n+' tagged · Best '+grams(s.records[a.id]):['Weaves','Bobs','Darts','Circles','Hovers'][a.style])+'</small>'+
-     (seen?button('feature:'+(atlasOffset+a.id),show?'Remove':'Display',-1,'mini'):'')+button('track:'+a.id,watch?'Tracked':'Track',-1,'mini'+(watch?' on':''))+'</div></div>'
+     (seen?button('feature:'+(atlasOffset+a.id),show?'Remove':'Display',-1,'mini'):'')+button('track:'+a.id,watch?'Stop tracking':'Track',-1,'mini'+(watch?' on':''))+'</div></div>'
    }).join(''),9)
  }
  // Purely visual motion. Neither rod weight nor wave effects affect the hit test.
@@ -1306,7 +1311,7 @@ const W=(()=>{
   if(!pier())return ['Neighbor’s pier','Try a short cast. Your own pier opens five depths and the ferry channel.'];
   if(channelNeeded())return ['Hillpost passage',channelHint()+(w().up[3]?' Hold the hook near the lower edge to descend. Touch each yellow ! with the hook.':'')];
   if(!w().depth)return ['Go deeper','Move the hook to the lower edge to descend. Every new depth opens a starting marker.'];
-  if(!w().counts[14])return ['The second bell','Reach the chamber at 132 m and chain five yellow sparkfins to wake the keeper.'];
+  if(!w().counts[14])return ['The deep bell','Reach 132 m and chain five yellow sparkfins to wake the keeper.'+(!S.flags.bell?' The missing ferry bell is on Gull Beach.':'')];
   return ['Master angler',stocked()+' / '+fishData.length+' species recorded. Biggest chain ×'+w().best+'.']
  }
  function tackle(){
@@ -1346,7 +1351,9 @@ const W=(()=>{
  function guide(){
   const hints=['Pier','All depths','Pier','Pier · Storm','Kelp','Kelp','Kelp','Reef','Reef','Reef','Trench','Shrimp light','Trench','Trench','5 sparks · Bell','Narrows','Narrows','Narrows'];
   const achievements=ribbons.map(([title,hint])=>'<p><b class="gold">'+(w().ribbons?.includes(title)?'◆ ':'◇ ')+title+'</b><br>'+hint+'</p>').join('');
-  return panel('Aquarium · '+(stocked()+catalogueCount()+w().legends.filter(Boolean).length)+'/'+(atlasOffset+plate.length),'<div class="w-tank"><canvas id="w-aquarium" width="300" height="94"></canvas><strong>Chain ×'+w().best+' · Best haul '+w().haulBest+' · '+w().caches+' chests</strong></div><p>Tap a discovery to feature up to four favorites. Your tank records 18 local species, 6 island legends and 90 field guide species.</p>'+collection()+'<details class="card w-club"><summary>Anglers’ club · '+(w().ribbons?.length||0)+' / '+ribbons.length+' stamps</summary><small>Each new stamp pays 28 gold on landing.</small>'+achievements+'</details><div class="grid">'+
+  const latest=plate[w().lastTag];
+  return panel('Aquarium · '+(stocked()+catalogueCount()+w().legends.filter(Boolean).length)+'/'+(atlasOffset+plate.length),'<div class="w-tank"><canvas id="w-aquarium" width="300" height="94"></canvas><strong>Chain ×'+w().best+' · Best haul '+w().haulBest+' · '+w().caches+' chests</strong></div><p>Feature up to four favorites from all three collections.</p>'+
+   jump('W:folio:'+(latest?.group??0),'Field guide · '+catalogueCount()+'/'+plate.length+(latest?' · '+latest.name:''),13,'wide')+collection()+'<details class="card w-club"><summary>Anglers’ club · '+(w().ribbons?.length||0)+' / '+ribbons.length+' stamps</summary><small>Each new stamp pays 28 gold on landing.</small>'+achievements+'</details><h3>Local fish · '+stocked()+'/18</h3><div class="grid">'+
    fishData.map(([name],i)=>button('feature:'+i,'<span><canvas width="36" height="30" data-wfish="'+i+'"></canvas> '+ (w().counts[i]?name:'???')+'<br><small>'+hints[i]+' · '+w().counts[i]+'</small></span>',-1,(w().favorites.includes(i)?'on ':'')+'w-exhibit',!w().counts[i]&&'Catch this fish before displaying it.')).join('')+'</div>',13)
  }
  function pickLayer(){
@@ -1414,6 +1421,7 @@ const W=(()=>{
   // Gold marks the first map you have not held yet, or the last one if all are won.
   const newest=maps.findIndex((_,m)=>available(m)&&!w().medals[m]);
   if(!d)return panel('Harbor watch',(w().verdict?'<div class="card gold">'+w().verdict+'</div>':'')+
+   (S.flags.auction&&w().verdict?.includes('Night auction open')?jump('T:auction','Visit the night auction',23,'wide good'):'')+
    '<p>Build towers and turn back the pack with the tide gate. Choose a new specialty on the first upgrade. Any captain can use one skill per wave.</p>'+
    (captain()?'<p class="gold">Retired captain · +20 starting brass</p>':'')+
    (island()?'<p class="gold">'+island().name+' · '+traits[island().trait]+' Clear any regular or expert watch for island credit.</p>':'')+

@@ -4,6 +4,8 @@ Every hero, creature, place and icon is cut paper. The main heroes, the first be
 
 ## Files
 
+- `paper/loft.webp` is the original generated room above the Brass Kettle. The shelf, visitors, rug colors, lantern and hanging mobile live in `kettle.js` and `kettle.css`. Keep the surface of the shelf at 45.6% of the room height. The four objects use separate touch targets.
+
 - `paper/<figure>.webp` holds the trimmed frames of one figure. `paper/<figure>_m.webp` marks the areas that take a new color, so gear, skin, hair and creature colors still follow the game.
 - `paperdata.js` lists each frame's position and which frames belong to a pose. `paper.js` draws the figures and chooses battle backdrops.
 - `artdata.js` lists the props on `paper/props.webp`. `paperart.js` draws the farm, fishing, watch, races, villages, quay and campfire.

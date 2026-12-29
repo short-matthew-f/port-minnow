@@ -1,3 +1,4 @@
+import './kettle-test.mjs';
 import './saga-test.mjs';
 import './careers-test.mjs';
 import './homestead-test.mjs';

@@ -943,10 +943,10 @@ function picture(a,seed,letter=0){
 const gemNames=['','Amber diamond','Blue drop','Pink square','Green triangle'];
 function gem(i){
  if(!i)return '';
- const face=['','M7 1h2v2h2v2h2v2h2v2h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1V7h2V5h2V3h2z',
-  'M7 1h2v2h1v2h1v2h2v2h1v4h-2v1H4v-1H2V9h1V7h2V5h1V3h1z',
-  'M2 2h12v12H2z','M7 2h2v2h1v2h1v2h2v2h1v2h1v2H1v-2h1v-2h1V8h2V6h1V4h1z'][i];
- return shape(face,['',sun,'#54cafa','#fc85aa',mint][i])+rect(6,6,3,3,cream)+rect(5,11,6,1,ink)
+ const color=['','#ffc84a','#4fd3ff','#ff7795','#5be0ab'][i];
+ const stone=['','M8 1L15 8L8 15L1 8Z','M8 1C8 1 14 7 14 10C14 17 2 17 2 10Q2 7 8 1Z','M4 2H12Q14 2 14 4V12Q14 14 12 14H4Q2 14 2 12V4Q2 2 4 2','M8 1L15 14H1Z'][i];
+ const face=['','M1 8L8 4L15 8L8 15Z','M2 10Q7 12 14 8Q14 15 8 15Q2 15 2 10','M2 12L5 9L11 6L14 4V12L12 14H4Z','M1 14L8 8L15 14Z'][i];
+ return shape(stone,color)+shape(face,'#542d553d')+shape('M8 4L10 9L8 11L6 9Z','#fff5daab')+shape('M8 4L6 9L5 8Z','#fffcea')
 }
 const quick=['Pick up every parcel and sail to the flag.','Place towers to cover all red invaders.','Clear groups of touching gems.','Turn each tile. Link all stars to the sun.'];
 const controls=[
@@ -957,6 +957,14 @@ const controls=[
 ];
 const group=(body,rot)=>'<g transform="rotate('+rot+' 8 8)">'+body+'</g>';
 const rocks=shape('M1 11h1V8h2V5h2V2h4v2h1v3h2v3h2v4H1z',ink)+rect(6,3,4,2,'#a3bdce')+rect(4,6,3,2,'#728aa9');
+function paperTile(art,label){
+ const prop={'Your cutter':'ship',Reef:'rock',Rock:'rock',Parcel:'chest',Invader:'cancrab','Take down tower':'lite'}[label.split(' · ')[0]];
+ if(prop&&PaperArt.live)return PaperArt.icon(prop,44,44,'hz-art lo-piece');
+ if(label==='Invader covered')art='<path d="M3 8L6 12L13 4" fill="none" stroke="#76ffca" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/>';
+ if(label==='Finish flag')art=shape('M3 2H5V14H3Z','#ffde94')+shape('M5 2Q9 0 14 3L12 6L14 9Q10 7 5 9Z','#ff624a');
+ if(label.startsWith('Current '))art=group(shape('M8 2L14 8H10V14H6V8H2Z',mint),90*['north','east','south','west'].indexOf(label.split(' ')[1]));
+ return '<svg aria-hidden="true" class="hz-art lo-cut" viewBox="0 0 16 16">'+art+'</svg>'
+}
 function tile(p,s,i,glow,aim){
  let text='',art='',cls='',label='';
  if(p.k===0){
@@ -988,11 +996,11 @@ function tile(p,s,i,glow,aim){
  else{
   const on=glow.includes(i);
   for(let d=0;d<4;d++)if(isSet(s.cells[i],d))art+=group(rect(7,0,2,9,on?mint:'#acc3e2'),d*90);
-  if(i===p.sun)art+=spark;
-  else art+=rect(5,5,6,6,ink)+rect(6,6,4,4,on?mint:cream);
+  if(i===p.sun)art+=shape('M8 0L10 3L14 2L13 6L16 8L13 10L14 14L10 13L8 16L6 13L2 14L3 10L0 8L3 6L2 2L6 3Z',sun)+'<circle cx="8" cy="8" r="3.4" fill="#fffbcb"/>';
+  else art+=shape('M8 3L9.6 6.4L13 8L9.6 9.6L8 13L6.4 9.6L3 8L6.4 6.4Z',on?mint:cream);
   cls=on?'hz-lit':'';label=(i===p.sun?'Sun':on?'Lit star':'Star')+' · '+['north','east','south','west'].filter((x,d)=>isSet(s.cells[i],d)).join(' ')
  }
- return b('H:tap:'+p.id+':'+i+':'+(state().moves[p.id]?.length||0),svg(art)+text,-1,
+ return b('H:tap:'+p.id+':'+i+':'+(state().moves[p.id]?.length||0),paperTile(art,label)+text,-1,
   'hz-tile '+cls+(aim===i?' hz-aim':''),false,(aim===i?'Hint · ':'')+label)
 }
 const nav=(to,title,cls='',reason=false,icon=-1)=>b('go:H:'+to,title,icon,cls,reason);

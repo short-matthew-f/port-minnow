@@ -302,6 +302,7 @@ for(let i=0;i<90;i++){
  const stock=rig.S.fish+rig.S.rare
  assert.ok(rig.W.validate())
  press('land')
+ assert.equal(db.lastTag,i);assert.equal(db.target,-1,'A logged target stops tracking')
  assert.equal(rig.S.fish+rig.S.rare,stock+trip.n+trip.r,'Tagged wildlife is released')
  assert.ok(db.album[i]>0&&db.records[i]>0,'Recorded weight · '+i)
  if(i===1)rig.P.act('P:learn:fish:0')
