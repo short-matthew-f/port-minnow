@@ -16,8 +16,8 @@
 .a-mob.j-crack:before{content:"";z-index:1;inset:32% 30% 38% 46%;height:auto;clip-path:polygon(0 0,88% 42%,50% 58%,92% 100%,10% 52%,51% 42%);background:#3d1d37}
 .j-spark{pointer-events:none;width:5px;height:5px;position:absolute;z-index:35}
 .j-reveal{margin-bottom:8px;animation:j-find .45s ease-out both}
-.j-reveal button{text-align:left;color:var(--color);background:linear-gradient(100deg,#193650,#15243e);border:1px solid var(--color);padding:10px}
-.j-reveal small{color:#fff3cd}
+.j-reveal button{text-align:left;color:color-mix(in srgb,var(--color) var(--im,100%),var(--fg));background:linear-gradient(100deg,var(--s193650),var(--s15243e));border:1px solid var(--color);padding:10px}
+.j-reveal small{color:var(--ffff3cd)}
 @keyframes j-breathe{50%{transform:scale(1.025,.97) rotate(2deg)}}
 @keyframes j-squish{30%{transform:scale(1.08,.87)}65%{transform:translateY(-6%) scale(.96,1.04)}}
 @keyframes j-flap{50%{transform:translateY(-16%) rotate(6deg)}}
@@ -29,7 +29,7 @@
 .j-transition{position:absolute;inset:0;z-index:6;touch-action:manipulation}
 .j-sky{position:absolute;inset:0;pointer-events:none;z-index:-1}
 .a-scene>canvas[data-atlas]{z-index:-2}
-.j-sky i{position:absolute;height:3px;width:3px;animation:j-wind 6s linear infinite both;box-shadow:0 0 4px #fff8}
+.j-sky i{position:absolute;height:3px;width:3px;animation:j-wind 6s linear infinite both;box-shadow:0 0 4px var(--ffff8)}
 @keyframes j-wind{0%{opacity:0;translate:0 -25px}35%{opacity:.94;translate:12px 0}70%{opacity:.74;translate:0 25px}100%{opacity:0;translate:20px 48px}}
 .j-crown{display:block;position:absolute;z-index:1;top:-12px;left:calc(50% - 12px);width:24px;height:13px;clip-path:polygon(0 0,30% 42%,50% 0,70% 42%,100% 0,84% 100%,16% 100%);background:linear-gradient(#ffe998,#ffb829 67%,#ab5926 67% 80%,gold 80%)}
 .j-party .a-party{left:2%;width:49%}

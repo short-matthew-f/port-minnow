@@ -56,6 +56,7 @@ const Juice=(()=>{
     if(unit.hp<unit.max*.36)node.classList.add('j-wound');
     if(unit.arm&&unit.hp<unit.max*.5)node.classList.add('j-crack')
    }
+   Paper.mount(node,a,unit,{bell:!!node.querySelector('.a-bell'),sky:node.classList.contains('a-sky'),elite:p.w%5===0,r:p.r,i:+key.slice(1),night:p.night,isle:p.voyage&&key==='f0'?p.voyage.id:-1});
    const m=document.createElement('i');m.className='j-meter';m.innerHTML='<i></i><i></i>';node.append(m);a.bar=m;
    m.style.setProperty('--hp',unit.hp/unit.max*100+'%')
   };
@@ -132,7 +133,9 @@ const Juice=(()=>{
    start=e.beat+(e.k<0?115:174)
   }
   old.end=start+(p.done?465:158);
-  old.start=performance.now();old.speed=quiet()?1.8:S.fast?2.1:old.quick?1.3:1;
+  // Leave a fallen puppet on stage long enough to see it drop.
+  if(old.foes?.some((f,j)=>f.hp<=0&&slots['f'+j]?.paper&&slots['f'+j].base>0))old.end+=300;
+  old.start=performance.now();old.speed=(quiet()?1.8:S.fast?2.1:old.quick?1.3:1)*Paper.pace;
   old.c=makeCanvas(1,'j-plane');old.c.width=old.w*2;old.c.height=old.h*2;old.ctx=old.c.getContext('2d');old.ctx.scale(2,2);
   el.querySelectorAll('[id]').forEach(n=>{if(n.id==='a-region')n.classList.add('j-plane','j-region');n.removeAttribute('id')});
   el.querySelectorAll('[data-do]').forEach(n=>n.removeAttribute('data-do'));
@@ -283,10 +286,13 @@ const Juice=(()=>{
    if(!calm&&skid<200){a.dx-=6*(1-skid/200);a.pose='brace';c.fillStyle='#ffe7b0';c.fillRect(a.x-skid*.16,a.y+a.size*.4,5,3)}
    const n=a.node;
    n.style.zIndex=a.pose||a.dx?'2':'';
-   n.style.transform='translate('+a.dx+'px,'+a.dy+'px) rotate('+a.rot+'deg)';
+   n.style.transform='translate('+a.dx+'px,'+a.dy+'px) rotate('+a.rot*(a.paper?.3:1)+'deg)';
    n.style.filter=!calm&&hit<70?'brightness(2.4) saturate(.3)':'';
-   if(a.hp===0&&!a.hero)n.style.opacity=Math.max(0,1-hit/170);
-   if(a.hero)Players.actor(a.ctx,a.h,t/1000,!a.hp?'down':m.p.done==='Victory'&&t>m.end-430?'cheer':a.pose,a.phase)
+   if(a.hp===0&&!a.hero)n.style.opacity=a.paper?Math.max(0,Math.min(1,(520-hit)/160)):Math.max(0,1-hit/170);
+   if(a.paper){
+    const won=a.hero&&m.p.done==='Victory'&&t>m.end-430;
+    Paper.paint(a,t/1000,!a.hp?'down':won?'cheer':!calm&&hit<230&&(!a.pose||a.pose==='brace'&&!a.guard)?'hurt':a.pose||(n.classList.contains('j-charge')?'wind':''),a.phase)
+   }else if(a.hero)Players.actor(a.ctx,a.h,t/1000,!a.hp?'down':m.p.done==='Victory'&&t>m.end-430?'cheer':a.pose,a.phase)
   }
   if(!calm&&S.shake&&t-m.shock<145)m.el.style.transform='translate('+(Math.sin((t-m.shock)/9)*3|0)+'px,'+(Math.cos((t-m.shock)/7)*2|0)+'px)';
   else m.el.style.transform='';
@@ -298,7 +304,7 @@ const Juice=(()=>{
   for(const o of m.words){
    const v=Math.min(1,(t-o.at)/480);
    c.globalAlpha=Math.min(1,3*(1-v));const size=calm?16:Math.round(16+Math.max(0,1-v*5)*6);
-   c.font='900 '+size+'px Body, sans-serif';c.textAlign='center';c.lineJoin='round';
+   c.font='900 '+size+'px Head, Body, sans-serif';c.textAlign='center';c.lineJoin='round';
    const edge=c.measureText(o.text).width/2+6,X=Math.max(edge,Math.min(w-edge,o.x)),Y=Math.max(20,o.y-(calm?0:26*Math.sqrt(v)));
    c.strokeStyle='#151935';c.lineWidth=4;c.strokeText(o.text,X,Y);c.fillStyle=o.col;c.fillText(o.text,X,Y)
   }
@@ -313,22 +319,25 @@ const Juice=(()=>{
  let founder,foot=0;
  function mountTown(){
   const host=$('#harbor');if(!host)return;
-  const c=makeCanvas(32,'j-town');c.width=Math.max(1,Math.round(host.clientWidth*.86));c.height=Math.max(1,Math.round(host.clientHeight*.86));
+  const c=makeCanvas(32,'j-town');
+  const w=Math.max(1,Math.round(host.clientWidth*.86)),tall=Math.max(1,Math.round(host.clientHeight*.86)),k=Paper.live?Math.min(3,window.devicePixelRatio||1):1;
+  c.width=w*k;c.height=tall*k;
   host.insertBefore(c,host.querySelector('.anch'));
   const active=S.heroes.filter(h=>(!h.away||h.retired||['Training','Apprentice'].includes(h.away))&&!HarborLife.busy?.(h.id)).slice(0,6);
   const people=active.map(actor);
   for(const p of S.a.list)if(p&&!p.done&&p.turns<4)for(const u of p.units)people.push({...actor(G.heroes(u.id)),out:true});
   if(!founder)founder={x:S.walk?.x||45,y:S.walk?.y||65};
-  town={host,c,ctx:c.getContext('2d'),people,sprite:makeCanvas(32,''),last:performance.now(),at:performance.now()};
+  town={w,h:tall,k,host,c,ctx:c.getContext('2d'),people,sprite:makeCanvas(32,''),last:performance.now(),at:performance.now()};
   paintTown(town,town.last)
  }
  function paintTown(m,t){
-  const {c,ctx:g,people,sprite}=m,w=c.width,h=c.height,dt=Math.min(65,t-m.last);
-  m.last=t;g.clearRect(0,0,w,h);g.imageSmoothingEnabled=false;
+  const {ctx:g,people,sprite,w,h,k}=m,dt=Math.min(65,t-m.last);
+  m.last=t;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=false;
   const draw=(x,y,d,person,pose,scale=1)=>{
    const size=Math.max(26,Math.min(w/8,h/9,46))*scale;
-   Players.actor(sprite.getContext('2d'),person,t/1e3,pose);
    g.save();g.translate(x*w/100,y*h/100);g.scale(d,1);g.fillStyle='#331c2b61';g.beginPath();g.ellipse(0,0,size*.31,size*.074,0,0,7);g.fill();
+   if(Paper.stamp(g,person,person,t/1e3,pose,0,0,size*1.12,1,3*k)){g.restore();return}
+   Players.actor(sprite.getContext('2d'),person,t/1e3,pose);g.imageSmoothingEnabled=false;
    g.drawImage(sprite,-size*.5,-size*.92,size,size);g.restore()
   };
   const still=quiet(),clock=still?0:t*.001;
@@ -393,7 +402,8 @@ const Juice=(()=>{
   }
   if(t-lastDraw<48)return;
   lastDraw=t;
-  if(!movie&&arena&&!quiet())for(const a of Object.values(arena.slots))if(a.hero){
+  if(arena)for(const a of Object.values(arena.slots))if(a.paper&&(!movie&&!quiet()||!a.paper.last))Paper.idle(a,quiet()?0:t/1000);
+  if(!movie&&arena&&!quiet())for(const a of Object.values(arena.slots))if(a.hero&&!a.paper){
    Players.actor(a.ctx,a.h,t/1000+a.h.id*.37,!a.hp?'down':a.guard?'brace':a.hp<a.max*.22?'tired':'')
   }
   if(town)paintTown(town,t)

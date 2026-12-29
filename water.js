@@ -39,9 +39,12 @@ const W=(()=>{
  function line(x,y,X,Y,c,w=1){pen.beginPath();pen.moveTo(x,y);pen.lineTo(X,Y);pen.lineWidth=w;pen.strokeStyle=c;pen.stroke()}
  function disc(x,y,s,c,w=0){pen.beginPath();pen.arc(x,y,s,0,PI*2);if(w){pen.strokeStyle=c;pen.lineWidth=w;pen.stroke()}else{pen.fillStyle=c;pen.fill()}}
  function text(t,x,y,c='#fff7ce',size=12){
-  pen.font='bold '+size+'px monospace';pen.textAlign='center';pen.fillStyle='#041932';pen.fillText(t,x+1,y+1);pen.fillStyle=c;pen.fillText(t,x,y)
+  pen.font='bold '+size+'px Body, sans-serif';pen.textAlign='center';pen.fillStyle='#041932';pen.fillText(t,x+1,y+1);pen.fillStyle=c;pen.fillText(t,x,y)
  }
+ // Which paper cut-out stands in for a letter grid.
+ const cutout=a=>{const i=bodies.indexOf(a);return i>=0?'f'+i:a===calf||a===leviathan?'whale':a===crab?'cancrab':a===hermit?'hermit':a===beachPalm?'palm':a===canoe?'ship':a===guardTower?'-':turrets.includes(a)?'t'+turrets.indexOf(a):a[0]==='.000000000.'?'chest':a[0]==='..11111..'?'jelly':a[0]==='.11.'?'pearl':'crown'};
  function sprite(a,x,y,p,s=2,flip=false){
+  if(PaperArt.live&&PaperArt.sea(pen,cutout(a),x,y,a[0].length*s,a.length*s,p,flip))return;
   let t=~~(x-a[0].length*s/2),u=~~(y-a.length*s/2);
   for(let j=0;j<a.length;j++)for(let i=0;i<a[j].length;i++){
    const v=p[a[j][i]];if(v)rect(t+(flip?a[0].length-1-i:i)*s,u+j*s,s,s,v)
@@ -51,7 +54,7 @@ const W=(()=>{
   const [,shape,,body,shadow,fins]=fishData[id],u=flip?-1:1;
   if([1,10,11,13,14].includes(id))for(let j=3;j>0;j--)disc(x,y,(6+j*2)*s,(id===1?'#ffe951':'#4dfff3')+'18');
   sprite(shapes[shape],x,y,{o:'#071c34',1:body,2:shadow,3:fins,0:'#101333'},s,flip);
-  if(![4,6].includes(shape)&&Math.sin(t*10+id)>.15)rect(x+u*s*(shapes[shape][0].length/2-1)-(flip?s:0),y-s,2*s,2*s,shadow)
+  if(!PaperArt.live&&![4,6].includes(shape)&&Math.sin(t*10+id)>.15)rect(x+u*s*(shapes[shape][0].length/2-1)-(flip?s:0),y-s,2*s,2*s,shadow)
  }
  const campaign=()=>typeof G!=='undefined'?G:null;
  const tide=()=>campaign()?.tide?.()||[];
@@ -579,6 +582,7 @@ const W=(()=>{
     for(let a=0;a<9;a++)rect(x+rng()*9,80+rng()*50-y,3,6,'#269396')
    }
   }
+  if(PaperArt.reef(pen,y,time))return;
   for(let i=0;i<2;i++){
    pen.save();if(i){pen.translate(300,0);pen.scale(-1,1)}
    for(let j=0;j<30;j++){
@@ -638,7 +642,7 @@ const W=(()=>{
   g.addColorStop(0,['','#145079','#563d8c','#79405a'][s]);g.addColorStop(1,'#060c24');
   rect(0,0,300,322,g);
   const rng=seed(19+s*37);
-  for(let j=0;j<48;j++){
+  if(!PaperArt.spires(pen,rng))for(let j=0;j<48;j++){
    const x=rng()*300,h=rng()**2*103+15;
    for(let k=0;k<h;k+=4)rect(x-k/6,322-h+k,k/3+1,4,k===0?'#95fded':'#070c27');
    disc(x,322-h,7,'#85ffff11');disc(x,322-h,1.5,'#9efffc')
@@ -1141,9 +1145,10 @@ const W=(()=>{
   sea.addColorStop(0,high?'#147eb0':['#159fca','#56bba2','#7b678f','#50baaf'][d.map]);
   sea.addColorStop(1,high?'#113977':['#007da5','#086b7c','#294a8d','#207a9b'][d.map]);
   rect(0,0,300,322,sea);
-  for(let i=0;i<760;i++)rect(300*rng(),322*rng(),rng()*14,1+rng()*2,rng()>.6?'#88f7ef82':'#0e8cb366');
+  if(!PaperArt.ripples(pen,rng))for(let i=0;i<760;i++)rect(300*rng(),322*rng(),rng()*14,1+rng()*2,rng()>.6?'#88f7ef82':'#0e8cb366');
   for(let n=0;n<6;n++){
    let [x,y]=[[5,7],[268,264],[152,-21],[-12,241],[121,284],[244,25]][n];
+   if(PaperArt.isle(pen,n,x,y))continue;
    for(let j=0;j<37;j++){
     let a=Math.round((rng()*49+x)/4)*4,b=Math.round((rng()*32+y)/4)*4;
     rect(a,b,24,26,'#a5fffc');rect(a,b,24,24,'#1073a5');rect(a,b,22,21,'#fccb7c');rect(a+3,b,17,18,'#ffec9b')
@@ -1200,8 +1205,8 @@ const W=(()=>{
   const fx=d.mode==='ready'?null:volleys.get(d);
   for(let k of pads[d.map]){
    let {x,y}=cell(k),p=d.posts[k];
-   rect(x-19,y-16,38,37,'#164668');rect(x-18,y-18,36,36,'#774431');
-   for(let i=0;i<5;i++){rect(x-16,y-16+i*6.7,32,6,'#c7864b');rect(x-16,y-16+i*6.7,31,1,'#fadb7d')}
+   if(!PaperArt.deck(pen,x,y)){rect(x-19,y-16,38,37,'#164668');rect(x-18,y-18,36,36,'#774431')}
+   if(!PaperArt.live)for(let i=0;i<5;i++){rect(x-16,y-16+i*6.7,32,6,'#c7864b');rect(x-16,y-16+i*6.7,31,1,'#fadb7d')}
    if(!p){disc(x,y,12,'#193d5f');text('+',x,y+6,'#fff3b7',19)}
    else{
     const c=['#e6a744','#35e1e0','#ef6656','#a261e4','#fdfba0','#85ec45'][p.type];
@@ -1431,7 +1436,7 @@ const W=(()=>{
  }
  let aquariumTime=0,dockSnapshot,heldEdge=0;
  function aquarium(canvas){
-  pen=canvas.getContext('2d');garden(180,aquariumTime);
+  pen=PaperArt.pen(canvas);garden(180,aquariumTime);
   let all=w().counts.flatMap((n,i)=>n?[i]:[]);
   w().legends.forEach((n,i)=>{if(n)all.push(fishData.length+i)});
   if(w().favorites.length)all=w().favorites;
@@ -1448,7 +1453,7 @@ const W=(()=>{
  function redraw(){
   const f=$('#w-lure'),c=w().cast,watch=$('#w-chart'),d=w().watch;
   if(f&&c){
-   pen=f.getContext('2d');sea(c);
+   pen=PaperArt.pen(f);sea(c);
    $('#w-line').textContent='Line '+Math.ceil(c.line);
    $('#w-depth').textContent=Math.floor((c.stage?c.stage*330+1320:0)/10+c.y/10)+' m';
    const diveBtn=$('.w-dive');
@@ -1460,7 +1465,7 @@ const W=(()=>{
    $('#w-bar').style.width=clamp(c.line/(c.initial||c.spool)*100,0,100)+'%'
   }
   if(watch&&d){
-   pen=watch.getContext('2d');chart(d);
+   pen=PaperArt.pen(watch);chart(d);
    $('#w-cash').textContent=d.budget+' brass';
    $('#w-hp').textContent=d.hp+'/3 safe'
   }
@@ -1471,13 +1476,13 @@ const W=(()=>{
   dockSnapshot=dockKey();
   redraw();
   for(const el of document.querySelectorAll('canvas[data-specimen]')){
-   pen=el.getContext('2d');specimen(+el.dataset.specimen,28,27,3)
+   pen=PaperArt.pen(el);specimen(+el.dataset.specimen,28,27,3)
   }
   for(const el of document.querySelectorAll('canvas[data-wfish]')){
-   pen=el.getContext('2d');let id=Number(el.dataset.wfish);if(w().counts[id])fishSprite(id,18,15);else text('?',18,20)
+   pen=PaperArt.pen(el);let id=Number(el.dataset.wfish);if(w().counts[id])fishSprite(id,18,15);else text('?',18,20)
   }
   for(const el of document.querySelectorAll('canvas[data-legend]')){
-   pen=el.getContext('2d');const i=+el.dataset.legend;
+   pen=PaperArt.pen(el);const i=+el.dataset.legend;
    if(w().legends[i])trophy(i,20,18,2);else text('?',20,23)
   }
   heldEdge=0;

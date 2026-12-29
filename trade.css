@@ -3,7 +3,7 @@
 .trOffer{justify-content:flex-start;text-align:left}
 .trPane .trThree{grid-template-columns:repeat(3,minmax(0,1fr))}
 .trThree button{padding:5px 2px;font-size:13px}
-.trNum{font:600 15px Mono,monospace;min-width:3ch;text-align:center}
+.trNum{font:600 15px var(--fm);min-width:3ch;text-align:center}
 .trStand{display:flex;align-items:end;justify-content:space-between;min-height:clamp(65px,18cqh,115px);background:var(--shore) center 52%/126% auto;border-radius:4px;margin-bottom:7px;padding:6px}
 .trStand>div{display:flex;align-items:center;gap:6px;padding:3px 9px;background:#11243cf2;box-shadow:0 0 0 1px #ffe6ad;border-radius:4px}
 .trArena{display:block;width:100%;height:auto;border-radius:3px}
@@ -27,12 +27,12 @@
  .trBoard{font-size:12px}
  .trBoard p{margin:4px 0}
 }
-.trRoute{background:#092036;padding:7px 6px;border-radius:4px}
+.trRoute{background:var(--s092036);padding:7px 6px;border-radius:4px}
 .trRoute .row,.trRoute .grid{margin-top:5px}
 .trChips{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
-.trChips small{background:#133755;color:#f7dfa1;padding:3px 7px;border-radius:8px}
-.trEnergy{margin:2px 0 7px;background:#122942;border-radius:4px}
-.trEnergy .row{padding:2px 4px 5px;color:#b8f9d4}
+.trChips small{background:var(--s133755);color:var(--ff7dfa1);padding:3px 7px;border-radius:8px}
+.trEnergy{margin:2px 0 7px;background:var(--s122942);border-radius:4px}
+.trEnergy .row{padding:2px 4px 5px;color:var(--fb8f9d4)}
 .trEnergy button{min-height:44px}
 .trBoard>.row{gap:3px}
 .trBoard>.grid{margin-bottom:4px}
@@ -59,13 +59,13 @@
  .trBoard .trEnergy button{min-height:44px}
  .trBoard .trLane{min-height:58px}
 }
-.trScene{height:clamp(65px,14cqh,96px);position:relative;overflow:hidden;border-radius:4px;background:var(--shore) 55% 48%/cover;margin-bottom:7px;box-shadow:0 2px 0 #08182e}
+.trScene{height:clamp(65px,14cqh,96px);position:relative;overflow:hidden;border-radius:4px;background:var(--shore) 55% 48%/cover;margin-bottom:7px;box-shadow:0 2px 0 var(--l08182e)}
 .trBooth{display:block;width:100%;height:100%}
 .trBuyer{position:absolute;left:72%;bottom:26%;height:52%;aspect-ratio:1;filter:drop-shadow(0 2px 0 #301a32)}
 .trBuyer .face{--size:clamp(32px,7.4cqh,48px)!important}
 .trRaceWinner{color:var(--sun)}
 .trStreak,.trSold,.trCoin{opacity:0}
-.trChampion .trSnail{filter:drop-shadow(0 0 3px #ffe44e)}
+.trChampion .trSnail{filter:drop-shadow(0 0 3px var(--fffe44e))}
 @media(prefers-reduced-motion:no-preference){
  .trEnter{animation:trArrival .66s ease both}
  .trCoin{animation:trToss .75s var(--trDelay) cubic-bezier(.29,.17,.47,.93) both}

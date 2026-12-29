@@ -909,6 +909,7 @@ function picture(a,seed,letter=0){
   ['#396c9d','#5da2af','#13495e','#277692'],['#655287','#b8798b','#403352','#59426d'],
   ['#172d46','#375361','#092536','#11435c'],['#241e50','#554488','#1e2858','#34346f']
  ][a];
+ if(PaperArt.live)return svg(PaperArt.postcard(a,45+rand(14),'<g class="p-cut">'+landmark(letter)+'</g>'),128,31,'hz-scene');
  let art=rect(0,0,128,31,sky)+rect(0,15,128,9,middle)+rect(0,23,128,8,water);
  const mx=72+rand(26);
  art+=rect(mx,4,8,12,sun)+rect(mx-2,6,12,8,sun)+rect(mx,5,5,2,cream);

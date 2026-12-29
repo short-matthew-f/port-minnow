@@ -58,6 +58,7 @@ const Scenes=(()=>{
   ['#1261a8','#93edec','#4f9e93','#348160','#9bcd55','#087f9c']
  ];
  function scene(canvas,i,kind){
+  if(PaperArt.poster(canvas,i,kind))return;
   const {c,box,line,disk,triangle,tower,boat,mill,bell}=pixels(canvas);
   const [sky,low,far,base,top,sea]=schemes[i]||schemes[6];
   let seed=51+i*567;
@@ -105,6 +106,7 @@ const Scenes=(()=>{
   if(kind==='ending')for(let x=18;x<180;x+=29){box(x,2,1,5,light);box(x-2,4,5,1,light)}
  }
  function harbor(canvas){
+  if(PaperArt.harbor(canvas,G.known,G.tide(),G.links()))return;
   const {box,disk,boat,tower,mill}=pixels(canvas);
   const active=G.tide(),high=active.includes('hedge')||active.includes('ferry');
   if(G.known('ferry'))boat(183,high?186:195,true);
@@ -161,6 +163,7 @@ const Scenes=(()=>{
   const {box,disk,line}=pixels(canvas);
   let shape=shapes[id%28].split(' ').map(v=>v.split(',').map(Number)),mask=[];
   const colors=[['#8f331e','#f15436','#ffb341'],['#a65926','#f6ad32','#ffe48d'],['#3a4da1','#60a7fd','#bcffff'],['#8550b2','#f395cb','#ffe0fc'],['#156c72','#23bf9e','#d1ff97']][id%5];
+  if(PaperArt.token(canvas,shape,colors,[3,8,9,13,18,23].includes(id)?0:[0,5,7,10,16,17,20,21,26,27].includes(id)?1:2))return;
   for(let y=0;y<18;y++)for(let x=0;x<18;x++){
    let inside=false;
    for(let j=0;j<shape.length;j++){

@@ -492,6 +492,7 @@ function orders(i,q){
 // the whole sheet into a canvas, where interpolation would bleed across tiles.
 function draw(canvas,id){
  const t=trails[id];if(!t)return;
+ if(Paper.scene(canvas,'atlas',t.region,canvas.closest('.atlas-cover')?0:S.a.list[+page.slice(-1)]?.rank))return;
  const sheet=document.getElementById('atlasArt');
  if(!sheet.complete){sheet.addEventListener('load',()=>{if(canvas.isConnected)draw(canvas,id)},{once:true});return}
  if(!sheet.naturalWidth)return;

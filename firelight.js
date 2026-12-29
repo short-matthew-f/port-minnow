@@ -9,6 +9,7 @@ const Firelight=(()=>{
   const crew=el.dataset.seats.split(',').filter(Boolean).map(k=>G.heroes(+k)).filter(Boolean);
   if(crew.length<2)crew.push({job:'Founder',id:-1});
   const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
+  el.width=1000;el.height=470;el.getContext('2d').scale(5,5);
   stage={c:el.getContext('2d'),canvas,crew,light:el.dataset.light,n:-1};
   draw(0)
  }
@@ -16,6 +17,7 @@ const Firelight=(()=>{
   if(!stage)return;
   const {c,canvas,crew,light}=stage,n=S.reduce||root.classList.contains('j-reduced')?0:Math.floor(time/100);
   if(n===stage.n)return;stage.n=n;
+  if(PaperArt.camp(c.canvas,c,crew,light,n,S.g.bells.length,S.flags.grant,S.flags.hill))return;
   const dawn=light==='dawn',night=light==='night',sun=dawn?'#ffcb74':night?'#ffd8ac':'#ff9166';
   const r=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))};
   function oval(x,y,w,h,f){
@@ -92,7 +94,9 @@ const Firelight=(()=>{
   crew.forEach((h,i)=>{
    const x=xs[i],y=i===2?76:82;
    oval(x,y-3,16,3,'#231832b0');
-   Players.actor(canvas.getContext('2d'),h,n*.1,dawn&&n%48<9?'cheer':'');
+   const mood=dawn&&n%48<9?'cheer':'';
+   if(Paper.stamp(c,h,h,n*.1,mood,x,y-3,43,i===1?-1:1))return;
+   Players.actor(canvas.getContext('2d'),h,n*.1,mood);
    c.save();c.translate(x,y-43);if(i===1)c.scale(-1,1);c.drawImage(canvas,-21,0,43,43);c.restore()
   });
   for(let j=0;j<42;j++)r(rand(198),88+rand(7),2+rand(4),4,'#191931')

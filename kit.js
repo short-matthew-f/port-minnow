@@ -196,6 +196,7 @@ const Kit=(()=>{
  ];
  const jewels=['#72d6ff','#ffb44d','#75f8a6','#54fff0','#ff7a5c','#e9a3ff'];
  function icon(slot,a){
+  if(typeof PaperArt!=='undefined'&&PaperArt.live)return PaperArt.gear(slot,a,a&&jewels[a.set]);
   const [edge,plate,trim]=patterns[slot];
   const [x,y]=[[5,11],[8,7],[8,7],[8,7],[6,9],[8,7],[8,3],[8,11],[8,8]][slot];
   const color=a?colors[a.tier]:'#728eab';

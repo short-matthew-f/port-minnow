@@ -100,7 +100,7 @@ While you play online, Port Minnow downloads updates automatically. When **Updat
 
 Run `node test.mjs` for all simulation tests. Run `node pack.mjs` to build a single offline HTML file in the parent directory, or `node pack.mjs --pages` for the installable version in `_site`. Serve the latter over localhost or HTTPS. No project dependencies are required. The GitHub Actions workflow runs tests and builds Pages on pushes to main.
 
-Town, battle scenery, portrait and icon assets come from the supplied Port Minnow design. Additional sprites and landscapes are drawn in code. Harbor and battle music were generated for this game with OpenAI Sound and faded for looping. Font licenses are in `fonts/`.
+The cut-paper art and how to add to it are described in [ART.md](ART.md). Harbor and battle music were generated for this game with OpenAI Sound and faded for looping. Font licenses are in `fonts/`.
 
 ### Route balance
 
@@ -113,6 +113,8 @@ The swarm tide adds a half-health flier to small packs. Only the extra flier is 
 ### Where everything lives
 
 `guide.js` keeps the quest, decisions, notifications and disabled action feedback in sync during parallel play.
+
+`paper.js` and `paperart.js` draw the paper figures and scenes from `paper/`. `look.css` sets the menu fonts and colors.
 
 `hearth.js` manages switching between the Harbor and the Road, bell calls, crew plans and assignment lists. `places.js` keeps the map, room names and old links together. `firelight.js` draws the camp and its returning crew. `adventure.js` handles rematches, including checks for stale actions and supply prices.
 

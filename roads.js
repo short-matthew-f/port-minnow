@@ -442,6 +442,7 @@ function mailbag(){
 }
 // Region art doubles as the back layer of each battlefield.
 function draw(el){
+ if(Paper.scene(el,'land',+el.dataset.land))return;
  const z=Number(el.dataset.land),[sky,haze,ink,glow]=lands[z][4].split(' ').map(k=>'#'+k);
  const ctx=el.getContext('2d'),moon='#fff4c0',rock='#242339';
  const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.floor(x),Math.floor(y),w,h)};

@@ -31,7 +31,7 @@ const Hearth=(()=>{
  const alert=()=>Places.decisions().filter(t=>t.priority!==1&&t.to!=='party:'+atCrew());
  const waiting=()=>S.a.list.find(p=>p&&!p.done);
  const hands=()=>board(page)||paused().includes(page)&&page!=='T:jobs'&&!(page==='T:stall'&&!S.t.till);
- const bell='<svg viewBox="0 0 24 24" aria-hidden="true" width="27" height="27" shape-rendering="crispEdges"><path fill="#874032" d="M9 2h6v4h3v3h2v6h2v5h-7v3H9v-3H2v-5h2V9h2V6h3z"/><path fill="#ffb539" d="M10 1h4v4h3v3h2v6h2v4H3v-4h2V8h2V5h3zM10 19h4v2h-4z"/><path fill="#ffefae" d="M7 8h2V6h5v2H9v5H7zM4 15h16v1H4z"/></svg>';
+ const bell=PaperArt.live?PaperArt.icon('bell',27,27):'<svg viewBox="0 0 24 24" aria-hidden="true" width="27" height="27" shape-rendering="crispEdges"><path fill="#874032" d="M9 2h6v4h3v3h2v6h2v5h-7v3H9v-3H2v-5h2V9h2V6h3z"/><path fill="#ffb539" d="M10 1h4v4h3v3h2v6h2v4H3v-4h2V8h2V5h3zM10 19h4v2h-4z"/><path fill="#ffefae" d="M7 8h2V6h5v2H9v5H7zM4 15h16v1H4z"/></svg>';
  function banner(){
   const pending=alert(),p=waiting()||S.a.list[crew],many=two()&&S.a.list.every(q=>q&&!q.done);
   const current=pending[0]?.brief||(p?.pause&&A.attention(p.i)?.brief)||(many?S.a.list.map(o=>A.crews[o.i]+' '+A.status(o.i).wave).join(' · '):p&&!p.done?

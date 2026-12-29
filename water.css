@@ -1,4 +1,4 @@
-.w-game .w-main{display:flex;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#122e46;container-type:size}
+.w-game .w-main{display:flex;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--s122e46);container-type:size}
 .w-graph{width:min(100%,91cqh - 79px);aspect-ratio:300/322;position:relative;flex:none}
 .w-coast{width:min(100%,91cqh - 90px)}
 .w-graph canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
@@ -8,8 +8,8 @@
 .w-tank strong{position:absolute;bottom:0;left:0;right:0;text-align:center;color:#ffdd84;padding:4px;background:#081933da}
 .w-controls{width:100%;padding:0 5px 4px}
 .w-controls .row{gap:4px;margin-top:4px}
-.w-data{padding:3px 2px;display:flex;justify-content:space-around;color:#a2eae2;font-size:13px}
-.w-note{text-align:center;font-size:12px;font-weight:650;color:#ffe4ab}
+.w-data{padding:3px 2px;display:flex;justify-content:space-around;color:var(--fa2eae2);font-size:13px}
+.w-note{text-align:center;font-size:12px;font-weight:650;color:var(--fffe4ab)}
 .w-left{justify-content:flex-start;gap:14px;text-align:left;line-height:1.4}
 button.w-pad{transform:translate(-50%,-50%);min-height:0;min-width:0;width:16%;height:15%;background:transparent;border:none;box-shadow:none;padding:0;position:absolute}
 button.w-pad:active{background:#bae9ff42}
@@ -20,13 +20,13 @@ button.w-pad:active{background:#bae9ff42}
  .w-controls .row,.w-data{flex-wrap:wrap;justify-content:center;gap:5px}
 }
 .w-game .w-main{background:var(--shore) center/cover;isolation:isolate;position:relative;gap:0}
-.w-main::before{content:"";position:absolute;inset:0;background:#08183564;z-index:-1}
-.w-main .w-graph{outline:2px solid #e7cd82}
-.w-controls{background:#102841;border-top:2px solid #d8be7c}
+.w-main::before{content:"";position:absolute;inset:0;background:var(--s08183564);z-index:-1}
+.w-main .w-graph{outline:2px solid var(--fe7cd82)}
+.w-controls{background:var(--s102841);border-top:2px solid var(--fd8be7c)}
 .w-fishing .w-main{justify-content:end}
 .w-fishing .w-main::before{background:none}
 .w-fishing .w-main{background-position:50% 40%}
-.w-fishing .w-main .w-graph{outline-color:#b1e9f2}
+.w-fishing .w-main .w-graph{outline-color:var(--fb1e9f2)}
 .w-defense .w-main{background-position:50% 55%}
 @media (orientation:landscape) and (max-height:620px){
  .w-game .w-main{justify-content:center;gap:3px}
@@ -37,7 +37,7 @@ button.w-pad:active{background:#bae9ff42}
 }
 .w-club summary{color:var(--sun);font-weight:800;cursor:pointer;min-height:44px;padding-top:10px}
 .w-pad:focus-visible{outline:2px solid white;outline-offset:-3px}
-.w-danger{color:#ff9d83}
+.w-danger{color:var(--fff9d83)}
 .w-exhibit{font-size:13px;margin-top:2px}
 .w-exhibit canvas{vertical-align:middle}
 .w-club .row{margin-top:6px}
@@ -54,6 +54,6 @@ button.w-pad:active{background:#bae9ff42}
 .w-directory{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:8px}
 .w-directory button.mini{line-height:1.3}
 .w-entry .row{gap:5px}
-.w-entry canvas{flex:none;image-rendering:pixelated;background:#0b2035;border:1px solid #285374;border-radius:5px}
+.w-entry canvas{flex:none;image-rendering:pixelated;background:var(--s0b2035);border:1px solid var(--l285374);border-radius:5px}
 .w-entry .row+.row{margin-top:6px}
 .w-entry .row .mini{max-width:32%}

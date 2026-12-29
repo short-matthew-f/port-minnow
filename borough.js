@@ -63,6 +63,7 @@ const Borough=(()=>{
  // Hand-built pixel skyline. Windows switch on as buildings are funded.
  function draw(){
   const el=$('[data-borough]');if(!el?.getContext)return;
+  if(PaperArt.borough(el,lv,step))return;
   const ctx=el.getContext('2d'),ink='#162444',gold='#ffe29b',pink='#fa897c',u=t();
   const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.floor(x),Math.floor(y),w,h)};
   const dot=(x,y,r,c)=>{for(let i=-r;i<=r;i++){const w=Math.floor(Math.sqrt(r*r-i*i));box(x-w,y+i,1+w*2,1,c)}};

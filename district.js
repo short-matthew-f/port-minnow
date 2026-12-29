@@ -270,7 +270,7 @@ const District=(()=>{
   return ({study:school,build:works,pages:journal,houses})[dest]?.()||works()
  }
  function mounted(){
-  const el=$('#quay');if(!el)return;
+  const el=$('#quay');if(!el||PaperArt.quay(el,lv))return;
   const g=el.getContext('2d');
   const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},ink='#26304e',light='#fff1c6',sea='#2c709b';
   for(const [i,c] of ['#4fa6cc','#68c7dc','#9ae0e1','#e8ebbc','#f5bf88'].entries())r(0,i*10,200,10,c);

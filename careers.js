@@ -535,7 +535,7 @@ const Careers=(()=>{
   'M3 3h8v1h1v7H2V4h1zm0 3v2h1v1h1V8h1V7h2v1h1v1h1V8h1V6z',
   'M5 2h4v1h2v2h1v4h-1v2H9v1H5v-1H3V9H2V5h1V3h2zm1 4v2h2V6zM4 4v1h1V4zm5 4v1h1V8zM6 10v1h1v-1z'
  ];
- const seal=(i,n=34,relic=false)=>'<svg aria-hidden="true" viewBox="0 0 14 15" fill="'+colors[i]+'" shape-rendering="crispEdges" width="'+n+'" height="'+n+'" class="cc-seal"><path fill="#102239" d="M1 1h12v11h-2v1H9v1H5v-1H3v-1H1z"/><path fill-rule="evenodd" d="'+(relic?relicSeals:seals)[i]+'"/></svg>';
+ const seal=(i,n=34,relic=false)=>'<svg aria-hidden="true" viewBox="0 0 14 15" fill="'+colors[i]+'" shape-rendering="crispEdges" width="'+n+'" height="'+n+'" class="cc-seal p-cut"><path fill="#102239" d="M1 1h12v11h-2v1H9v1H5v-1H3v-1H1z"/><path fill-rule="evenodd" d="'+(relic?relicSeals:seals)[i]+'"/></svg>';
  const bestSchool=h=>order.slice(0,6).sort((a,b)=>job(h,b)-job(h,a))[0];
  const current=(h,q)=>q.track>=0?Math.floor(q.track/6):bestSchool(h);
  const summary=(h,q)=>h.retired?'Mentor · '+esc(h.away):storyReady(h,q)?gold(q.choice<0?'Choose an answer':'Found a house'):q.track<0?job(h,bestSchool(h))<30?'Earn 30 class mastery':gold('Pick a path'):paths[q.track].name+' · '+(mastered(q,q.track)?'★ Mastered':xp(q,q.track)+' / '+cost(q.track));

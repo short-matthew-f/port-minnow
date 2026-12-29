@@ -1,5 +1,13 @@
 # Port Minnow · Harbor and Road
 
+### Paper harbor · `ccb5328a1045bc16`
+
+Port Minnow is cut from paper now. Heroes, creatures and bosses are puppets with their own idle, wind-up, strike, hurt and fall. The town, roads, villages, farm, races, fishing and watch match them. Menus are pale blue with navy text and red buttons, set in Bitter and Quicksand. The rules, prices and saves did not change.
+
+The pictures are separate files in the installed game. The first update downloads about 18 MB. Later ones fetch only the pictures that changed, and an interrupted download continues where it stopped.
+
+**Checked December 28.** All 20 test files pass. In phone-sized Chromium we updated from `59880bb6d7abc3fd` with a save, reloaded with the server off, and found the gold balance and every picture in place. We played the opening at 390 × 844, 320 × 568 and 844 × 390, and looked at about 80 screens from a fuller save. WebKit and a real iPhone were not tested with this release.
+
 ### Seven’s post · `59880bb6d7abc3fd`
 
 **The first voyage.** Learn a few conditions at a time, or open the full editor. The forge sends you back to a glowing pier. Borrow a rod, haggle with Mina and try a first watch. Your party can keep walking during all three. Camps put the outcome and equippable finds ahead of optional lessons.

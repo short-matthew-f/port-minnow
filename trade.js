@@ -11,6 +11,7 @@ const T=(()=>{
  const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
  const sprite=(x,y,k,s=1)=>'<use href="#t'+k+'" transform="translate('+x+' '+y+') scale('+s+')"/>';
  function snail(c,pattern=0){
+  if(typeof PaperArt!=='undefined'&&PaperArt.live)return PaperArt.snail(c,pattern);
   const shells=['M12 10H7V7h3v2H8M5 10V6h1','M5 10l3-5m1 6 3-5','M5 9h2m1-3h2m0 3h2','M4 7h2v2h2V7h2V5h2M8 9v2'];
   return '<g stroke="#30213a" stroke-width="1"><path fill="#f5c07b" d="M1 12h10V7h3V4h1V2h1v3h2V1h1v4h1v4h-4v3h2v2H1z"/></g><g class="trShell"><path stroke="#30213a" stroke-width="1" fill="'+c+'" d="M3 12V6h1V4h2V3h5v1h2v2h1v5h-2v1z"/>'+
    '<path fill="none" stroke="#662635" d="'+shells[pattern]+'"/>'+
@@ -19,6 +20,7 @@ const T=(()=>{
  // Inside the garden, 160 logical pixels span the three running lanes.
  const position=(r,i)=>r.place?8+Math.round(127*r.score[i]/Math.max(...r.score)):8+Math.round(115*r.score[i]/Math.max(r.steps*21,...r.score));
  function arena(r){
+  if(typeof PaperArt!=='undefined'&&PaperArt.live)return PaperArt.arena(r,position,moving,S.reduce,colors,runner(r).pattern);
   const sky=['#74cdff','#ffbc78','#b7e7ff','#6d67bc','#f8c576'][r.course];
   let svg='<svg class="trArena" viewBox="0 0 160 95" overflow="hidden" shape-rendering="crispEdges" role="img" aria-label="Snails racing beside the vegetable garden"><defs>'+
    '<g id="tflag">'+rect(0,0,1,14,'#652e38')+'<path d="M1 0h6L1 5z" fill="#fff19b"/></g>'+

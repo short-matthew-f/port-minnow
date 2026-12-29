@@ -2,7 +2,7 @@
 .hl-guest{position:absolute;left:21%;top:74%;transform:translate(-50%,-80%)}
 .hl-guest .hs-sprite{width:clamp(25px,5.5cqh,40px)!important;filter:drop-shadow(1px 2px #241533a6)}
 @container (max-height:400px){.hl-guest{left:18%;top:73%}}
-.hl-guest.sleep:after{content:"z";color:#fff9cc;text-shadow:1px 1px #192434,-1px 1px #192434,1px -1px #192434,-1px -1px #192434;font:800 12px Mono;position:absolute;right:-3px;top:-2px}
+.hl-guest.sleep:after{content:"z";color:#fff9cc;text-shadow:1px 1px #192434,-1px 1px #192434,1px -1px #192434,-1px -1px #192434;font:800 12px var(--fm);position:absolute;right:-3px;top:-2px}
 @media (prefers-reduced-motion:no-preference){
  .hl-guest.peck .hs-sprite{animation:hl-peck 6s steps(3) infinite;transform-origin:bottom center}
 }

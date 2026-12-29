@@ -1,13 +1,21 @@
-# School atlas artwork
+# Paper art
 
-The built-in OpenAI imagegen tool generated the single 4 × 3 background sheet for this release. The shipped file is [art/atlas.webp](art/atlas.webp), encoded at 1448 × 1086 for offline play. The game uses the same tile for a chapter preview and its battle scene. Original animated heroes and the east quay skyline are drawn in code. The bundled combat and activity sounds in [effects.mp3](effects.mp3) came from OpenAI Sound.
+Every hero, creature, place and icon is cut paper. The main heroes, the first beach animals, Bell Jelly and the Boulder Ram are 3D puppets built and posed in Blender, then rendered to frames. Other creatures, the town, backdrops, icons and small props began as pictures from Krea 2 or FLUX.2 Klein 4B. BiRefNet cut them out. The creatures were then bent into poses in code. No video model was used. Pip's shields, Nell's scarves, the pennants and a few small labels are drawn in code.
 
-## Image generation prompt
+## Files
 
-```text
-One production sprite atlas texture for an original pixel art JRPG called Port Minnow. Landscape 4:3 image composed of EXACTLY 12 edge-to-edge square background tiles, tightly packed as a rigorous grid of 4 equal columns by 3 equal rows. NO gutters, NO gap or borders. Each tile is a perfectly aligned separate side view 2D fantasy battle background shown straight on. Absolutely no text, characters, creatures, numbers, no frames, no HUD. Luminous hand-authored SNES-era pixel art with bold clustered square pixels and crisp dark pixel outlines, sunny jewel colors, whimsical seaside world, deep layered vistas and tiny details, tiled structures with visible shadows and lit edges, a bit of nostalgia. Every square has a distinct iconic landmark occupying the upper 70%, a horizon around 70%, and an empty flat horizontal strip of light-colored ground or wooden arena platform filling its entire bottom 30%, ready for combatants. No paths into distance.
-Top row, from left to right: 1. Golden bakery windmill village by blue ocean, grassy daisies, midday. 2. Golden autumn forest with red post office and giant mailbox on a road, morning haze. 3. Faceted crystal trees with ruby apples in an enchanted rose orchard on lavender hills. 4. Bright turquoise cloud city suspended from colorful diamond kites and hot air balloons, wooden boardwalk.
-Middle row, from left to right: 5. Orange candlelit mountain mine door under gigantic burning brass lantern, sparkling embers. 6. Moody teal twilight canal with a huge old wooden waterwheel on ink-blue water and a row of glowing windows, wooden dock foreground. 7. Upside-down pastel town hanging from the sky, pink floating rooftops, puffy clouds. 8. Luminous blue ocean waves at night, enormous golden harp on sea rocks under crescent moon, golden sandy beach.
-Bottom row, from left to right: 9. Wintry blue snowy pine tundra and glowing cabin at foot of icy mountains, snow floor. 10. Enormous clocktower glowing at midnight above a purple town, lavender stone arena. 11. Origami palace with folding golden roofs and scarlet banners and paper hills, warm gleaming gold tones. 12. A small seaside lighthouse on a green cliff overlooking a brilliant sparkling bay at glorious peach sunrise, tiny sails, golden beach.
-Keep exact four by three layout and consistent pixel resolution across this entire single texture.
-```
+- `paper/<figure>.webp` holds the trimmed frames of one figure. `paper/<figure>_m.webp` marks the areas that take a new color, so gear, skin, hair and creature colors still follow the game.
+- `paperdata.js` lists each frame's position and which frames belong to a pose. `paper.js` draws the figures and chooses battle backdrops.
+- `artdata.js` lists the props on `paper/props.webp`. `paperart.js` draws the farm, fishing, watch, races, villages, quay and campfire.
+- `paper.css` connects the pictures to the pages. `look.css` holds the menu fonts and every menu color.
+- Small puzzle tiles, keepsakes and seals keep their drawn shapes with a cut edge.
+
+The figures change nothing in the rules or the saves. The simulation tests have no pictures, so they run the original drawing code.
+
+## Adding to it
+
+- A new creature without its own sheet uses the paper figure of its `key`. Give it one by adding its frames to `paperdata.js` and its shape to `pass` in `paper.js`.
+- Menu colors are variables. `--s152541` is the surface that used to be `#152541`. `--f`, `--l`, `--p` and `--k` stand for text, lines, main buttons and their labels. Use one of these in new styles. A plain color will not follow the scheme, and pale text disappears on the light pages.
+- Painted scenes and boxes that stay dark are listed near the end of `look.css` and keep their own colors.
+
+The earlier pixel art and its prompt are in the history up to `10e8b62`. The bundled combat and activity sounds in [effects.mp3](effects.mp3) came from OpenAI Sound.

@@ -84,14 +84,14 @@ const World=(()=>{
  function afford(k){const [, , ,g,w,o]=sites[k];return isFree(k)||S.gold>=g&&S.wood>=w&&S.ore>=o}
  function build(){
   if(!has('smith')||!has('yard'))return panel('The old forge',
-    '<svg class="old-forge" viewBox="0 0 128 52" aria-label="A cold anvil in front of a banked fire" shape-rendering="crispEdges">'+
+    (PaperArt.live?'<div class="old-forge p-forge" role="img" aria-label="A cold anvil in front of a banked fire"></div>':'<svg class="old-forge" viewBox="0 0 128 52" aria-label="A cold anvil in front of a banked fire" shape-rendering="crispEdges">'+
     '<path fill="#291e37" d="M0 0h128v52H0z"/><path fill="#503042" d="M9 0h43v7h5v5h4v33H0V12h4V7h5z"/>'+
     '<path fill="#a14a3d" d="M14 11h31v6h6v22H8V17h6z"/><path fill="#391931" d="M17 13h25v5h6v21H11V18h6z"/>'+
     '<path fill="#e24630" d="M11 38v-8h6v3h5v-9h4v4h6v6h5v-4h6v5h5v4H11z"/><path fill="#ffa63e" d="M14 39v-3h12v-4h4v4h9v-2h3v5z"/>'+
     '<path fill="#ffdf7c" d="M20 36h6v2h-6zM33 37h4v2h-4zM24 21h2v2h-2zM38 28h2v2h-2z"/>'+
     '<path fill="#915246" d="M65 5h63v4H65zM101 8h3v23h-3zM111 8h3v23h-3zM84 8h3v11h-3zM0 43h128v9H0z"/>'+
     '<path fill="#16192f" d="M47 24h44v6H81v10h5v5H59v-5h5v-6h-6v-3h-6v-3h-5zM97 12h10v6H97zM108 12h9v4h-9z"/>'+
-    '<path fill="#657291" d="M47 24h44v3H47zM63 27h4v6h-4zM66 40h12v2H66z"/><path fill="#ef9566" d="M47 24h20v2H47zM10 43h32v2H10zM20 47h17v1H20zM97 17h9v1h-9z"/></svg>'+
+    '<path fill="#657291" d="M47 24h44v3H47zM63 27h4v6h-4zM66 40h12v2H66z"/><path fill="#ef9566" d="M47 24h20v2H47zM10 43h32v2H10zM20 47h17v1H20zM97 17h9v1h-9z"/></svg>')+
     wait('The smith','“Help me clear the ashes. I’ll open the practice yard too. You can train here for free.”',14)+
     b('rekindle','Light the forge · Free',6,'wide primary',!S.flags.outing&&'Finish your first outing.'),6);
   const free=!S.flags.grant;
@@ -249,8 +249,9 @@ const World=(()=>{
   }).join('') +'</section></div>'
  }
  function paint(){
-  const g=$('#coast').getContext('2d');let seed=42;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  const g=$('#coast').getContext('2d'),paper=Paper.live;if(paper){g.canvas.width=480;g.canvas.height=672;g.scale(3,3)}let seed=42;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   function r(x,y,w,h,c){g.fillStyle=c;g.fillRect(x|0,y|0,w|0,h|0)}
+  if(!paper){
   const islands=[[39,163,44,41],[45,63,47,55],[95,78,37,36],[131,59,34,46],[134,171,22,14],[91,32,21,18],[116,192,12,6],[65,122,9,6],[151,132,18,8]];
   const level=(x,y)=>Math.max(...islands.map(([u,v,w,h])=>1-Math.hypot((x-u)/w,(y-v)/h)))+.06*Math.sin(.27*x+.21*y)+.057*Math.cos(.48*x-.33*y)+.035*Math.sin(x*.4+y*.68);
   for(let y=0;y<224;y++)for(let x=0;x<160;x++){
@@ -269,10 +270,13 @@ const World=(()=>{
     r(X,Y+5,2,3,'#703e30');r(X-2,Y+2,6,4,'#155747');r(X-1,Y,4,5,'#248243');r(X,Y,2,3,'#90cf44')
    }
   }
+  }
   for(const [i,j] of [[0,1],[0,2],[2,3],[2,4],[4,5],[5,6],[6,7],[7,8]]){
    let [x,y]=points[i],[u,v]=points[j];x*=1.6;u*=1.6;y*=2.24;v*=2.24;
    for(let k=0;k<1;k+=4/Math.hypot(x-u,y-v)){
-    r(x+k*(u-x),y+k*(v-y),2,2,i===2&&j===4&&!S.flags.hill?'#be4238':'#fff5c1')
+    const tone=i===2&&j===4&&!S.flags.hill?'#d8452f':'#fff8d8';
+    if(paper){for(const [d,c] of [[.6,'#0b2a3a88'],[0,tone]]){g.fillStyle=c;g.beginPath();g.arc(x+k*(u-x)+1,y+k*(v-y)+1+d,1.15,0,7);g.fill()}}
+    else r(x+k*(u-x),y+k*(v-y),2,2,tone)
    }
   }
   if(S.flags.hill)for(let i=0;i<10;i++)r(84+i*2,125-i*3,7,2,S.flags.arrival==='trade'?'#ad6d37':S.flags.arrival==='fishing'?'#35e0ee':'#fdd25e')

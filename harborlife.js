@@ -56,14 +56,15 @@ const HarborLife=(()=>{
   const el=$('.harbor-life'),c=el?.querySelector?.('canvas');
   if(!c?.getContext||!el.clientWidth)return;
   media??=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
-  const w=c.width=Math.round(el.clientWidth/2),h=c.height=Math.round(el.clientHeight/2),q=story();
+  const w=Math.round(el.clientWidth/2),h=Math.round(el.clientHeight/2),q=story(),k=Paper.live?2*Math.min(3,window.devicePixelRatio||1):1;
+  c.width=w*k;c.height=h*k;
   if(q.p){
    if(q.p!==arrival?.p)arrival={owner:S,p:q.p,elapsed:0};
    seen.add(q.p);
    if(q.part!=='return')arrival.elapsed=8
   }
   const sprite=document.createElement('canvas');sprite.width=sprite.height=32;
-  stage={el,q,w,h,g:c.getContext('2d'),sprite,age:q.part==='return'?arrival.elapsed:S.clock,elapsed:0};
+  stage={el,q,w,h,k,g:c.getContext('2d'),sprite,age:q.part==='return'?arrival.elapsed:S.clock,elapsed:0};
   draw(stage)
  }
  function tick(dt){
@@ -93,13 +94,16 @@ const HarborLife=(()=>{
   const landscape=h<=195,small=h<240,size=landscape?12:small?14:Math.min(21,Math.round(w*.115));
   const person=(actor,x,y,dir,pose='',scale=1)=>{
    const s=Math.round(size*scale);
-   Players.actor(sprite.getContext('2d'),actor,pose==='rest'?-actor.id*.5:t,pose==='rest'?'walk':pose);
    g.save();g.translate(Math.round(x),Math.round(y));g.scale(dir,1);
-   box(-s*.34,-1,Math.round(s*.68),2,'#38254183');g.drawImage(sprite,-Math.floor(s/2),-Math.round(.91*s),s,s);g.restore()
+   box(-s*.34,-1,Math.round(s*.68),2,'#38254183');
+   if(Paper.stamp(g,actor,actor,pose==='rest'?0:t,pose,0,0,s*1.2,1,m.k)){g.restore();return}
+   Players.actor(sprite.getContext('2d'),actor,pose==='rest'?-actor.id*.5:t,pose==='rest'?'walk':pose);g.imageSmoothingEnabled=false;g.drawImage(sprite,-Math.floor(s/2),-Math.round(.91*s),s,s);g.restore()
   };
-  g.imageSmoothingEnabled=false;g.clearRect(0,0,w,h);
+  if(Paper.live)g.setTransform(m.k,0,0,m.k,0,0);g.imageSmoothingEnabled=false;g.clearRect(0,0,w,h);
   const {stars:[lead,student],part,bells}=q,decor=S.x.borough.decor;
   // Stories and investments leave their marks on the harbor itself.
+  const marks=[S.g.tales[0]?.done,S.roads?.mail===9?2:S.g.tales[1]?.done?1:0,S.g.tales[2]?.done];
+  if(!PaperArt.keepsakes(g,w,h,t,marks,S.g.projects,q.night)){
   if(S.g.tales[0]?.done){
    const x=w*.22,y=h*.52;
    box(x,y,19,3,ink);box(x+1,y,17,1,'#edb273');
@@ -132,6 +136,7 @@ const HarborLife=(()=>{
     if(q.night||rank===4)glow(X+2,Y-2)
    }
   });
+  }
   // Each funded service hangs its colors on the high steps. A completed
   // street earns gold trim. Festival decorations spill down into the harbor.
   const lanes=S.x.lv;
@@ -167,6 +172,7 @@ const HarborLife=(()=>{
   if(bells){
    const x=Math.round(w*.913+Math.sin(t*.45)*3),y=Math.round((landscape?h-38:h*(small ? .79 : .832))+Math.sin(t*2)*.75);
    const dip=part==='return'&&q.p.done==='Victory'&&!still&&age<2?Math.round(Math.sin(age*Math.PI/2)*3):0;
+   if(!PaperArt.ferry(g,x,y,dip,bells,q.night,t)){
    box(x-11,y+1,23,2,'#194c68');box(x-14,y+2,8,1,'#d0fffa');box(x+5,y+3,8,1,'#a1edef');
    box(x-1,y-22,2,19,ink);box(x,y-21,1,17,'#ab5941');
    box(x+1,y-22+dip,7,4,ink);box(x+1,y-22+dip,6,3,red);box(x+2,y-21+dip,2,1,ivory);
@@ -180,6 +186,7 @@ const HarborLife=(()=>{
     box(px-1,y-8,3,5,ink);box(px,y-7,1,1,'#ffcd93');box(px-1,y-9,3,2,[gold,teal,red,'#eac7fe',ivory][i]);box(px,y-5,2,1,red)
    }
    for(let j=0;j<5;j++){box(x-13+j,y-4+j,27-2*j,1,ink);if(j<4)box(x-11+j,y-4+j,23-2*j,1,!j?(lanes[7]===12?gold:ivory):lanes[7]?teal:'#bc5447')}
+   }
    if(q.night)glow(x-11,y-6)
   }
   if(!lead)return;

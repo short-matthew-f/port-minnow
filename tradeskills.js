@@ -144,7 +144,7 @@ const P=(()=>{
  function keepsake(k,owned){
   const colors=['',def(k).tint,'#ffd974','#fffae1'];
   const lines=stamps[k].map((row,y)=>[...row].map((c,x)=>c==='.'?'':'<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+(owned?colors[c]:'#465870')+'"/>').join('')).join('');
-  return '<svg width="44" height="44" viewBox="-1 -1 12 12" shape-rendering="crispEdges" aria-hidden="true">'+lines+'</svg>'
+  return '<svg class="p-cut" width="44" height="44" viewBox="-1 -1 12 12" shape-rendering="crispEdges" aria-hidden="true">'+lines+'</svg>'
  }
  function quests(k){
   const t=data(k),d=def(k),cost={[d.supply]:d.amount};

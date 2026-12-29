@@ -66,6 +66,7 @@ const Homestead=(()=>{
  const svg=(x,w,h,cl='')=>'<svg class="'+cl+'" aria-hidden="true" viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges">'+x+'</svg>';
  const mirror=x=>x+'<g transform="translate(20 0) scale(-1 1)">'+x+'</g>';
  function sprite(i,t=f().kin[i],size=54,asleep=false){
+  if(PaperArt.live)return '<span class="hs-sprite" style="width:'+size+'px">'+PaperArt.kin(family(i),color(i),t||1,asleep)+'</span>';
   const n=family(i),[shade,body,light,accent]=pigments[color(i)],ink='#15203c',e=ears[n];
   const wing='M5 15H2V13H1V10H0V8H2V9H4V10H6Z';
   let art=rect(4,18,12,1,'#14243a66');
@@ -109,6 +110,7 @@ const Homestead=(()=>{
   return '<span class="hs-sprite" style="width:'+size+'px">'+svg(art,20,20)+'</span>'
  }
  function vista(){
+  if(PaperArt.live)return PaperArt.vista(season(),sprite(Math.max(0,f().pet))+(count()===240?'<div class="hs-award">★ Keeper of all 240</div>':''));
   const i=season(),trees=['#ffa9ba','#72cf66','#ed923b','#d6fbf9'][i],grass=['#81c86c','#a5d361','#d4ad54','#bee6fa'][i];
   let s=rect(0,0,144,47,['#65bde5','#4baddc','#efa77c','#7186be'][i])+rect(106,5,12,11,'#fff2a7')+rect(104,7,16,7,'#fff2a7');
   s+=path('M0 24L25 8L55 25L83 11L120 23L144 12V34H0Z','#6888a0')+rect(0,24,144,7,'#64c6cf')+rect(0,30,144,17,grass);

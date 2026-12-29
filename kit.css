@@ -7,27 +7,27 @@
 .kitView .card .grid button{font-size:13px;padding:6px}
 .kitView h3{margin:12px 0 6px}
 .kitView .card h3{margin-top:2px}
-.kitIcon{display:block;max-height:100%;width:100%;image-rendering:pixelated;filter:drop-shadow(0 3px 0 #0b152d66)}
-.kitPart{width:42px;height:42px;flex:none;display:inline-grid;place-items:center;position:relative;isolation:isolate;border:1px solid var(--kit);border-radius:4px;padding:3px;background:radial-gradient(ellipse at 48% 62%,#3f5a7d,#0e1c32 85%);box-shadow:0 2px 0 #06111f,inset 0 0 0 2px #0a1837;overflow:hidden}
+.kitIcon{display:block;max-height:100%;width:100%;image-rendering:pixelated;filter:drop-shadow(0 3px 0 var(--l0b152d66))}
+.kitPart{width:42px;height:42px;flex:none;display:inline-grid;place-items:center;position:relative;isolation:isolate;border:1px solid var(--kit);border-radius:4px;padding:3px;background:radial-gradient(ellipse at 48% 62%,var(--s3f5a7d),var(--s0e1c32) 85%);box-shadow:0 2px 0 var(--l06111f),inset 0 0 0 2px var(--l0a1837);overflow:hidden}
 .kitPart:before,.kitPart:after{content:'';position:absolute;pointer-events:none}
 .kitPart:before{inset:0;background:radial-gradient(var(--kit),transparent 80%);opacity:.35;z-index:-1}
-.kitPart:after{background:var(--kit);left:2px;top:2px;width:3px;height:3px;box-shadow:0 29px #ffffff42}
+.kitPart:after{background:var(--kit);left:2px;top:2px;width:3px;height:3px;box-shadow:0 29px var(--fffffff42)}
 .kitGhost{opacity:.55;filter:grayscale(.6)}
 .kitSlots,.kitChoice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
-.kitTile{flex-direction:column;gap:3px;padding:7px 1px;line-height:1.2;font-size:13px;background:linear-gradient(#335372,#213957)}
-.kitTile small{font-size:11px;color:#d0ddec}
+.kitTile{flex-direction:column;gap:3px;padding:7px 1px;line-height:1.2;font-size:13px;background:linear-gradient(var(--s335372),var(--s213957))}
+.kitTile small{font-size:11px;color:var(--fd0ddec)}
 .kitChoice button{font-size:12px;padding:5px 2px}
-.kitFunds{display:flex;align-items:center;gap:5px;flex-wrap:wrap;background:#0a2035;color:var(--sun);padding:7px;margin-bottom:8px;font-variant-numeric:tabular-nums}
-.kitSet{display:flex;flex-wrap:wrap;gap:5px 10px;padding:9px;margin:7px 0;border-top:1px solid #7b7563;background:#10233c;font-size:12px}
-.kitSet b{flex-basis:100%;color:#ffeab7;font-size:14px}
+.kitFunds{display:flex;align-items:center;gap:5px;flex-wrap:wrap;background:var(--s0a2035);color:var(--sun);padding:7px;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.kitSet{display:flex;flex-wrap:wrap;gap:5px 10px;padding:9px;margin:7px 0;border-top:1px solid var(--l7b7563);background:var(--s10233c);font-size:12px}
+.kitSet b{flex-basis:100%;color:var(--fffeab7);font-size:14px}
 .kitPlus{color:var(--mint)}
-.kitMinus{color:#ffada5}
-.kitShow,.kitBanner{display:flex;align-items:center;gap:12px;padding:14px 11px;background:linear-gradient(45deg,#11172eaa,#2e3c55aa),repeating-linear-gradient(140deg,#264061 0 7px,#20385a 7px 14px);border-radius:5px;border:1px solid var(--kit,#cba976);box-shadow:inset 0 -4px #051c36;margin-bottom:9px;isolation:isolate;position:relative;overflow:hidden}
-.kitShow:before,.kitBanner:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 14% 55%,var(--kit,#efb566),transparent 50%);opacity:.25}
-.kitShow .kitPart,.kitBanner .kitPart{width:76px;height:76px;box-shadow:0 2px #0e163c,inset 0 0 0 3px #0a1837,0 0 0 2px #0a1837}
+.kitMinus{color:var(--fffada5)}
+.kitShow,.kitBanner{display:flex;align-items:center;gap:12px;padding:14px 11px;background:linear-gradient(45deg,var(--s11172eaa),var(--s2e3c55aa)),repeating-linear-gradient(140deg,var(--s264061) 0 7px,var(--s20385a) 7px 14px);border-radius:5px;border:1px solid var(--kit,var(--fcba976));box-shadow:inset 0 -4px var(--l051c36);margin-bottom:9px;isolation:isolate;position:relative;overflow:hidden}
+.kitShow:before,.kitBanner:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 14% 55%,var(--kit,var(--pefb566)),transparent 50%);opacity:.25}
+.kitShow .kitPart,.kitBanner .kitPart{width:76px;height:76px;box-shadow:0 2px var(--l0e163c),inset 0 0 0 3px var(--l0a1837),0 0 0 2px var(--l0a1837)}
 .kitShow .kitPart:after,.kitBanner .kitPart:after{box-shadow:67px 0 var(--kit),0 67px var(--kit),67px 67px var(--kit)}
-.kitShow small{color:var(--kit);font-weight:800}
-.kitShow h2{font-size:22px;line-height:1.05;color:#fff7d5;text-shadow:1px 2px #191629}
+.kitShow small{color:color-mix(in srgb,var(--kit) var(--im,100%),var(--fg));font-weight:800}
+.kitShow h2{font-size:22px;line-height:1.05;color:var(--ffff7d5);text-shadow:1px 2px var(--l191629)}
 .kitView .kitBanner button{background:transparent}
 @media(prefers-reduced-motion:no-preference){
  .kitShow .kitIcon{animation:kitLift 2.5s ease-in-out infinite alternate}

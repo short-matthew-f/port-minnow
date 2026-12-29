@@ -2626,6 +2626,7 @@ function act(cmd){
 // Repaint the five inland and offshore skies from a stable seed so the
 // scenery behind a fight does not jump while the player takes a turn.
 function panorama(el,r){
+ if(Paper.scene(el,'region',r))return;
  const ctx=el.getContext('2d');
  const [sky,haze,far,near,high,mid,low]=[
   [],['#5ba6d7','#fbe9af','#778ba1','#485978','#ffe798','#d89654','#633c43'],

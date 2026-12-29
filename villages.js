@@ -43,6 +43,7 @@ const Villages=(()=>{
  }
  // Tiny, deterministic landscapes in a 192-pixel viewport.
  function draw(i){
+  if(PaperArt.village($('#village'),i))return;
   const g=$('#village').getContext('2d');
   let seed=i+9;const R=k=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296*k)|0;
   const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w|0,h|0)};

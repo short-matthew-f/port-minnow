@@ -74,7 +74,7 @@ const Landmarks=(()=>{
   '<path fill="#ffea86" d="M22 31h2v2h-2zM36 31h2v2h-2z"/>'+
   '<path fill="#418366" d="M6 50h4v-2h14v-3h12v2h15v3h5v2H6z"/>'+
   '<g class="'+(S.reduce?'':'x-blades')+'">'+[0,90,180,270].map(d=>'<g transform="rotate('+d+' 30 25)"><path fill="#4b2b3d" d="M29 1h8v17h-6v8h-2z"/><path fill="#fff1c4" d="M31 2h5v15h-5z"/><path fill="#d9a46b" d="M31 6h5v1h-5zM31 11h5v1h-5z"/></g>').join('')+'</g><path fill="#5b3442" d="M27 22h6v6h-6z"/><path fill="#ffd97a" d="M29 24h2v2h-2z"/></svg>';
- const sky=(z,t,n)=>'<div class="x-sky">'+Roads.art(z)+(z===0?millArt():'')+'<div><small>'+t+'</small><h3>'+n+'</h3></div></div>';
+ const sky=(z,t,n)=>'<div class="x-sky">'+Roads.art(z)+(z===0&&!Paper.live?millArt():'')+'<div><small>'+t+'</small><h3>'+n+'</h3></div></div>';
  function init(){
   s().mill??={leads:[0,0,0],packed:[[],[]],choice:Array(9).fill(0),opted:0,trail:0,floor:0,chute:0,net:1,basket:0,kitchen:0,beetle:[3,3,0],sequence:0,
    ferry:0,lights:351,tanks:[8,0,0],source:3,item:0,hour:0,voice:0,note:0,lift:11,letters:0,stars:[1,2,1],signal:0,help:0,misstep:''}
@@ -152,7 +152,7 @@ const Landmarks=(()=>{
   return '<div class="x-prompts">'+link('X:area:0',mouse()+'<span>The fifth sack · Free mill gift</span><i class="chevron onward"></i>','wide x-invite',-1)+Places.nextBar(next)+'</div>'
  }
  const areaLink=z=>!open(z)?'':link('X:area:'+z,'<span class="grow"><b>'+entries[z][0]+'</b><small>'+(done(z)?'Restored · '+land(z):z?'Visit '+land(z)+' · '+entries[z][1]:!l().leads.some(Boolean)?'Pick a free provision at the mill':l().floor===5?remaining()[0]||'Return to the mill':'Mill cellar · '+l().floor+' / 5 landings')+'</small></span><i class="chevron onward"></i>','x-line x-drop wide',z?11:5);
- const mouse=()=>'<svg class="x-icon" viewBox="0 0 20 18" shape-rendering="crispEdges" aria-hidden="true"><path fill="#32233b" d="M4 0h10v2h4v4h-2v2h2v6h-3v3H3v-5H1V7h3z"/><path fill="#fff2ce" d="M4 2h12v3H4zM6 5h8v3H6zM6 12h7v4H6z"/><path fill="#c68b6d" d="M3 7h4v5H3zM6 8h9v5H6zM13 10h4v2h-4z"/><path fill="#f79283" d="M4 8h2v3H4zM16 10h2v2h-2zM6 13h8v1H6z"/><path fill="#302035" d="M12 9h1v2h-1z"/></svg>';
+ const mouse=()=>PaperArt.live?PaperArt.icon('mouse',40,38,'x-icon'):'<svg class="x-icon" viewBox="0 0 20 18" shape-rendering="crispEdges" aria-hidden="true"><path fill="#32233b" d="M4 0h10v2h4v4h-2v2h2v6h-3v3H3v-5H1V7h3z"/><path fill="#fff2ce" d="M4 2h12v3H4zM6 5h8v3H6zM6 12h7v4H6z"/><path fill="#c68b6d" d="M3 7h4v5H3zM6 8h9v5H6zM13 10h4v2h-4z"/><path fill="#f79283" d="M4 8h2v3H4zM16 10h2v2h-2zM6 13h8v1H6z"/><path fill="#302035" d="M12 9h1v2h-1z"/></svg>';
  const inn=()=>open(0)?keepsake()+(done(0)?card(row(mouse()+'<b>Cook Nib · two provisions per crew</b>')):'')+areaLink(0):'';
  function decorate(){
   const el=$('#harbor');
@@ -216,7 +216,7 @@ const Landmarks=(()=>{
    btn('basket',a.basket?'Basket down · win any expedition':'Lower a basket instead','wide',a.basket&&'Win an expedition to lift it.')+note('The basket comes up after any victory. You can still fish the key out now.');
   if(n===2)room='<p>The key fits. A climbing hook lies under the wheel. Nell reads the engraving. “Don’t tell Mum.”</p><p>Two tiny cooks need help with the night shift. Choose a lesson now. After the storeroom you can learn the other one.</p>'+kitchen();
   if(n===3)room='<p>The beetle runs one tile after each turn. Stop it before it reaches the door. Break the shell or lure it back into the trap.</p>'+
-    passage(6,j=>'<i class="'+(pos===j?'x-bug':'')+'">'+(pos===j?'<svg width="32" height="26" viewBox="0 0 16 13" shape-rendering="crispEdges" aria-label="Beetle"><path fill="#1f1d37" d="M1 6h2V3h8v2h2V2h2v6h-2v2h-2v2H9v-2H6v2H4v-2H1z"/><path fill="#dc5944" d="M2 6h2V4h5v2h1v3H2z"/><path fill="#ffca69" d="M4 4h3v2H4zM11 6h2v2h-2z"/><path fill="#6c3240" d="M5 7h2v2H5z"/></svg>':j===0?'▥':j===5?'Exit':'·')+'</i>')+
+    passage(6,j=>'<i class="'+(pos===j?'x-bug':'')+'">'+(pos===j?PaperArt.live?PaperArt.icon('bug',32,28):'<svg width="32" height="26" viewBox="0 0 16 13" shape-rendering="crispEdges" aria-label="Beetle"><path fill="#1f1d37" d="M1 6h2V3h8v2h2V2h2v6h-2v2h-2v2H9v-2H6v2H4v-2H1z"/><path fill="#dc5944" d="M2 6h2V4h5v2h1v3H2z"/><path fill="#ffca69" d="M4 4h3v2H4zM11 6h2v2h-2z"/><path fill="#6c3240" d="M5 7h2v2H5z"/></svg>':j===0?'▥':j===5?'Exit':'·')+'</i>')+
     note(shell+' shell · '+(stun?'Barricade holds for '+stun+' turns.':'Block once to gain two turns.'))+
     grid(btn('bug:0','Block path','',stun>0&&'The barricade is in place.')+btn('bug:1','Hit shell −'+force(),''))+btn('bug:2','Lure back two · 1 fish','wide',!S.fish&&'Bring one fish.');
   if(n===4&&canDescend())room='<p>The brass hook rings against the old lift. A panel lights up. Ring the matching bells.</p>'+chimes('chime',song,a.sequence);
