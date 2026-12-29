@@ -23,13 +23,38 @@ button.w-pad:active{background:#bae9ff42}
 .w-main::before{content:"";position:absolute;inset:0;background:var(--s08183564);z-index:-1}
 .w-main .w-graph{outline:2px solid var(--fe7cd82)}
 .w-controls{background:var(--s102841);border-top:2px solid var(--fd8be7c)}
-.w-fishing .w-main{justify-content:end}
-.w-fishing .w-main::before{background:none}
-.w-fishing .w-main{background-position:50% 40%}
-.w-fishing .w-main .w-graph{outline-color:var(--fb1e9f2)}
+.w-fishing .w-main{justify-content:end;background:#10365c}
+.w-fishing .w-main::before{content:none}
+.w-fishing .w-main .w-graph{outline:none}
+/* Only the space left above the playable water belongs to the pier. */
+.w-surface{width:100%;flex:1;overflow:hidden;position:relative;container-type:size;pointer-events:none}
+.w-surface::before{
+ content:"";position:absolute;inset:0;transform:scaleX(-1);
+ background:linear-gradient(transparent 86%,#43d8d7),url(paper/quay.webp) 50% 58%/cover no-repeat
+}
+/* Keep the angler's feet on the deck even when the sky is cropped. */
+.w-surface canvas{
+ position:absolute;left:50%;top:58%;transform:translate(-50%,-58%);
+ width:min(280cqh,120cqw);height:auto
+}
+/* Continue the line from deck level to the center of the touch canvas. */
+.w-surface::after{
+ content:"";position:absolute;left:50%;transform:translateX(-50%);top:58%;bottom:0;width:13px;
+ background:radial-gradient(ellipse 6px 2px at 50% 100%,transparent 62%,#efffff 70%,transparent),
+  linear-gradient(90deg,transparent 38%,#113b5877 40%,#edffff 46% 54%,#113b5877 60%,transparent 62%)
+}
+@media(orientation:portrait) and (max-width:550px){
+ :root.sky body:has(.w-fishing){background:linear-gradient(var(--bg) 50%,var(--s102841) 50%)}
+}
 .w-defense .w-main{background-position:50% 55%}
 @media (orientation:landscape) and (max-height:620px){
  .w-game .w-main{justify-content:center;gap:3px}
+ .w-surface{display:none}
+ .w-fishing .w-main{gap:0;background:var(--s102841)}
+ .w-fishing .w-main .w-graph{width:min(56%,100cqh * 300 / 322)}
+ .w-fishing .w-controls{flex:1;max-width:420px;padding:8px 12px}
+ .w-fishing .w-data{justify-content:space-around;font-size:14px;padding-bottom:7px}
+ .w-fishing .w-controls .row{margin-top:9px;gap:8px}
  .w-controls .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  .w-fishing .w-controls .row button:last-child{grid-column:1/-1}
  .w-controls{border:0;padding:4px;font-size:12px;height:100%;display:flex;flex-direction:column;justify-content:center}

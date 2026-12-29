@@ -284,21 +284,30 @@ const W=(()=>{
    return b.t<b.life
   })
  }
- function rod(c){
-  const cy=c.y-c.top;
-  if(calm()){line(150,-5,c.x,cy,'#cef6fd',1);return}
-  const f=waterFx(c);
-  const lift=6*f.drag+12*f.weight+2*Math.sin(c.time*3),tip=150+(c.x-150)*.12;
+ const angler={job:'Founder'};
+ function pierScene(c){
+  const still=calm(),f=waterFx(c),t=still?0:c.time;
+  const lift=still?0:6*f.drag+12*f.weight+2*Math.sin(t*3);
+  pen.clearRect(0,0,300,125);
+  pen.fillStyle='#3d1e1977';pen.beginPath();pen.ellipse(206,72,17,3,0,0,PI*2);pen.fill();
+  Paper.stamp(pen,angler,angler,t,'idle',206,72,51,-1);
   // Tapered, segmented cane. A heavier catch flexes the tip toward the water.
-  let x=205,y=-5;
+  let x=197,y=53;
   for(let j=1;j<=7;j++){
-   const u=j/7,nx=205+(tip-205)*u,ny=-5+12*u+lift*u*u;
+   const u=j/7,nx=197-47*u,ny=53-50*u+(33+lift)*u*u;
    line(x,y,nx,ny,'#051a27',5-u*3);line(x,y-1,nx,ny-1,j%3?'#f0a853':'#fff0b1',4-u*2);
    x=nx;y=ny
   }
+  line(x,y,x,73,'#113b58a6',2.2);line(x,y,x,73,'#edffff');
   disc(x,y,2,'#e5fff1');
+ }
+ function rod(c){
+  const cy=c.y-c.top;
+  if(calm()){line(150,0,c.x,cy,'#cef6fd',1);return}
+  const f=waterFx(c);
+  let x=150,y=0;
   for(let j=1;j<=12;j++){
-   const u=j/12,nx=tip+(c.x-tip)*u+Math.sin(PI*u)*(f.bend+5*Math.sin(c.time*2)*(1-f.drag)),ny=7+lift+(cy-7-lift)*u;
+   const u=j/12,nx=150+(c.x-150)*u+Math.sin(PI*u)*(f.bend+5*Math.sin(c.time*2)*(1-f.drag)),ny=cy*u;
    line(x,y,nx,ny,'#cef6fd',1+f.weight*.6);x=nx;y=ny
   }
   for(const b of f.foam){
@@ -1270,7 +1279,8 @@ const W=(()=>{
    '<div class="welcome">'+face(7,48)+'<p>“Hold the hook over a fish. Save three fish for a lunch, or take your catch to Mina at the market.”</p></div>'+
    button('cast','Cast a line',9,'primary wide'),9);
   if(c)return '<section class="panel w-game w-fishing">'+head(c.stage?deepZones[c.stage-1]:c.river?'Hillpost narrows':'Below the pier',9)+
-   '<div class="w-main"><div class="w-graph"><canvas aria-label="Move the lure with touch, a pointer or arrow keys" tabindex="0" id="w-lure" width="300" height="322"></canvas></div>'+
+   '<div class="w-main"><div class="w-surface" aria-hidden="true"><canvas width="300" height="125"></canvas></div>'+
+   '<div class="w-graph"><canvas aria-label="Move the lure with touch, a pointer or arrow keys" tabindex="0" id="w-lure" width="300" height="322"></canvas></div>'+
    '<div class="w-controls"><div class="w-data"><span id="w-depth"></span><span id="w-line"></span><span id="w-n"></span></div>'+
    '<div class="meter"><i id="w-bar" style="background:#ffdb71"></i></div><div class="row">'+button('tips','Guide',-1,'mini')+
    (c.deepRod&&c.stage<3?button('dive',c.stage?'Push':'Trench',-1,'mini w-dive'):'')+button('pause',c.paused?'Resume':'Pause',-1,c.paused?'mini good':'mini')+button('land','Reel in',-1,'primary mini grow')+'</div></div></div></section>';
@@ -1453,6 +1463,8 @@ const W=(()=>{
  function redraw(){
   const f=$('#w-lure'),c=w().cast,watch=$('#w-chart'),d=w().watch;
   if(f&&c){
+   const surface=$('.w-surface canvas');
+   if(surface){pen=PaperArt.pen(surface);pierScene(c)}
    pen=PaperArt.pen(f);sea(c);
    $('#w-line').textContent='Line '+Math.ceil(c.line);
    $('#w-depth').textContent=Math.floor((c.stage?c.stage*330+1320:0)/10+c.y/10)+' m';

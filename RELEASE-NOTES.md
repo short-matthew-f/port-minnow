@@ -1,5 +1,11 @@
 # Port Minnow · Harbor and Road
 
+### Below the pier · `ab9adc78498698bd`
+
+The harbor background filled the entire fishing screen, so the water cut through the rooftops. The space above the water now shows the Founder fishing from the paper pier. The rod flexes with a catch. The angler scales separately to fit short screens. In phone landscape the fishing area fills the available height beside the controls.
+
+In Chromium touch emulation, cast a line, tapped and dragged the hook, rotated mid-cast, paused, resumed and reeled in. Checked 320 × 568 through 430 × 932 portrait, 568 × 320 and 852 × 393 landscape, including reduced motion. All 20 game test files passed. Physical iPhone testing remains open.
+
 ### Landscape harbor · `7d7dc8823b929ce1`
 
 At 568 × 320 the date nearly touched the map while navigation occupied a separate strip down the right. The map now shares the screen with one panel. The day and weather sit above gold and Improve, the current goal gets a wider button, and Harbor, Crew and Road sit together along the bottom of the panel. Portrait stays as it was.
