@@ -26,6 +26,10 @@
 #app.j-reduced *,#app.j-reduced *:after,#app.j-reduced *:before{animation:none!important;transition:none!important}
 @container (max-height:140px){.j-meter{bottom:-6px}}
 .j-plane.j-region{z-index:auto}
+/* Paint just one antialiased rim while the next turn is ready for input. */
+.a-battle:has(>.j-replay)>.a-scene:not(.j-replay){opacity:0}
+.j-replay{z-index:6;pointer-events:none}
+.j-replay>:is(.a-party,.a-bad,.j-plane:not(.j-region)){translate:var(--impact,none)}
 .j-transition{position:absolute;inset:0;z-index:6;touch-action:manipulation}
 .j-sky{position:absolute;inset:0;pointer-events:none;z-index:-1}
 .a-scene>canvas[data-atlas]{z-index:-2}

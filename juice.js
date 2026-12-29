@@ -110,12 +110,11 @@ const Juice=(()=>{
   const old=arena;arena=null;
   if(!old?.events.length||old.page!==page||!old.el.isConnected)return;
   const {p,slots,events,el}=old;
-  const rect=el.getBoundingClientRect(),outer=view.getBoundingClientRect();
+  const rect=el.getBoundingClientRect();
   if(rect.width<10||rect.height<10)return;
-  const x=rect.left-outer.left,y=rect.top-outer.top;
   old.screen=el.closest('.a-fight');old.w=el.clientWidth;old.h=el.clientHeight;
   for(const a of Object.values(slots)){
-   const r=a.node.getBoundingClientRect();a.x=r.left-rect.left+r.width/2;a.y=r.top-rect.top+r.height*.53;a.size=r.height;
+   const r=a.node.getBoundingClientRect();a.x=r.left-rect.left-el.clientLeft+r.width/2;a.y=r.top-rect.top-el.clientTop+r.height*.53;a.size=r.height;
   }
   // Capture deltas on both sides of the enemy turn, including splash, recoil,
   // poison and counters. Never guess a number from an attack animation.
@@ -148,7 +147,7 @@ const Juice=(()=>{
   el.querySelectorAll('[id]').forEach(n=>{if(n.id==='a-region')n.classList.add('j-plane','j-region');n.removeAttribute('id')});
   el.querySelectorAll('[data-do]').forEach(n=>n.removeAttribute('data-do'));
   el.setAttribute('aria-hidden','true');el.inert=true;
-  el.style.cssText+=';position:absolute;z-index:6;pointer-events:none;left:'+x+'px;top:'+y+'px;width:'+rect.width+'px;height:'+rect.height+'px';
+  el.classList.add('j-replay');
   el.append(old.c);old.particles=[];old.words=[];movie=old
  }
  function mounted(){
@@ -158,15 +157,16 @@ const Juice=(()=>{
   if(movie){
    // At a wave break the next page has completely different controls. Cover
    // the full view during the final hit so two screens never share a frame.
-   if(!view.querySelector('.a-fight .a-scene')){
+   const stage=view.querySelector('.a-battle');
+   if(!stage){
     const layer=document.createElement('div');movie.layer=layer;
     layer.className='j-transition';
     const panel=movie.screen;
     panel.inert=true;panel.setAttribute('aria-hidden','true');
     panel.querySelectorAll('[data-do]').forEach(n=>n.removeAttribute('data-do'));
-    movie.el.removeAttribute('style');layer.append(panel);view.append(layer);
+    layer.append(panel);view.append(layer);
     layer.addEventListener('click',()=>{if(movie?.layer===layer){finish(movie);movie=null}})
-   }else view.append(movie.el)
+   }else stage.append(movie.el) // Share the live scene’s grid cell and rounded clip.
   }
   if(page==='town')mountTown();
   else if(page.startsWith('A:fight:')){
@@ -320,8 +320,10 @@ const Juice=(()=>{
     Paper.paint(a,t/1000,!a.hp?'down':won?'cheer':!calm&&hit<230&&(!a.pose||a.pose==='brace'&&!a.guard)?'hurt':a.pose||(n.classList.contains('j-charge')?'wind':''),a.phase)
    }else if(a.hero)Players.actor(a.ctx,a.h,t/1000,!a.hp?'down':m.p.done==='Victory'&&t>m.end-430?'cheer':a.pose,a.phase)
   }
-  if(!calm&&S.shake&&t-m.shock<145)m.el.style.transform='translate('+(Math.sin((t-m.shock)/9)*3|0)+'px,'+(Math.cos((t-m.shock)/7)*2|0)+'px)';
-  else m.el.style.transform='';
+  // Shake the actors and effects inside the stationary frame.
+  const dt=t-m.shock;
+  if(!calm&&S.shake&&dt<145)m.el.style.setProperty('--impact',(Math.sin(dt/9)*3|0)+'px '+(Math.cos(dt/7)*2|0)+'px');
+  else m.el.style.removeProperty('--impact');
   for(const p of m.particles){
    const v=(t-p.at)/370;if(v>1)continue;
    c.globalAlpha=1-v;c.fillStyle=p.col;c.fillRect(p.x+p.dx*v,p.y+p.dy*v+52*v*v,p.size,p.size)

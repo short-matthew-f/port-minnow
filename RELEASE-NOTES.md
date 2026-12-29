@@ -1,5 +1,11 @@
 # Port Minnow · Harbor and Road
 
+### Steady battle window · `691761f64dc44896`
+
+The battlefield keeps its rounded corners through an attack. Heavy hits shake the fighters and effects inside the frame. The controls reserve room for warnings, party status and Link so the battlefield stays the same size between turns.
+
+On `ee2b9759cc8a683e`, tapping through Pip’s first fight exposed square corners during the replay. A longer hint moved the bottom edge by 20 pixels. Link changed it by another 10 to 14 pixels in later fights. The replay now shares the live scene’s grid cell. In touch tests on phone-sized Chromium and WebKit, the frame and action row stayed in place during manual and Auto turns in both orientations. A test slime with extra health survived long enough to land a heavy hit with shake enabled. Physical iPhone testing remains open.
+
 ### Above the Brass Kettle · `ee2b9759cc8a683e`
 
 Find your room at the inn or through Crew. A personal visit continues after a victory with that hero. A pair can visit after eight shared wave wins and finish its story after another eight. The room remembers your answers, shelf and rug. Neighbors remember replies at their places of work. Six discoveries follow the harbor weather and time of day. Older saves keep their trinkets, bells and bonds and start with no invented conversations.
