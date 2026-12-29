@@ -1,5 +1,11 @@
 # Port Minnow · Harbor and Road
 
+### Harbor spacing · `81ce05cdfa706281`
+
+In the paper harbor release the header hid the top of the illustration and the map stretched behind the expedition card. The header and card now have their own space. Signs sit at the foot of each building. In landscape the controls move beside the map. Both character layers resize in place when the available space changes.
+
+On a 393 × 852 Chromium touch screen matching the reported layout, the harbor went from 393 × 697 to 393 × 572. Checked early and late towns, larger controls, an update notice, portrait and landscape down to 320 × 568, button centers and edges, and actual taps on Settings and Inn after rotation. All 20 game test files passed. The status-bar clearance is unchanged. Physical iPhone testing remains open.
+
 ### Paper harbor · `ccb5328a1045bc16`
 
 Port Minnow is cut from paper now. Heroes, creatures and bosses are puppets with their own idle, wind-up, strike, hurt and fall. The town, roads, villages, farm, races, fishing and watch match them. Menus are pale blue with navy text and red buttons, set in Bitter and Quicksand. The rules, prices and saves did not change.

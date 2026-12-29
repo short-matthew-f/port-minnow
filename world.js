@@ -55,15 +55,16 @@ const World=(()=>{
     return pin(x,y,here?sites[here][1]:12,'lot:'+pick+':'+i,name,here?'':'room'+(i===usual[pick]?' goal':''))
    }).join('')
   }else{
+   // Sign centers sit along the lower edges of the paper buildings.
    const doors=[
-    [15,34,6,has('smith')?'A:smith':'build','Smithy',true,has('smith'),1],
-    [31,16,2,'B:guild','Guild hall',has('yard')||S.flags.returning,true,0],
-    [79,66,9,'W:pier','Pier',has('yard')||has('pier')||S.flags.returning,has('pier'),3],
-    [78,38,8,'T:shop','Market',has('market')||Hearth.openSea()||S.flags.grant||S.w.last,has('market'),6],
-    [84,15,10,'W:defense','Lighthouse',has('tower')||Hearth.openSea()||S.flags.grant||invitation()==='W:defense'||S.w.watch||S.w.verdict,has('tower'),5],
-    [16,62,5,'inn','Inn',Hearth.openSea()||S.fish||S.lunch,true,2],
-    [44,77,23,S.flags.race||S.flags.hill?'T:race':'F:home','Garden',S.flags.hill||S.flags.returning||has('track'),has('track')],
-    [83,80,1,'B:worlds','Boat',S.flags.bell||S.flags.returning,true,7]];
+    [17,46,6,has('smith')?'A:smith':'build','Smithy',true,has('smith'),1],
+    [27,24,2,'B:guild','Guild hall',has('yard')||S.flags.returning,true,0],
+    [79,73,9,'W:pier','Pier',has('yard')||has('pier')||S.flags.returning,has('pier'),3],
+    [78,46,8,'T:shop','Market',has('market')||Hearth.openSea()||S.flags.grant||S.w.last,has('market'),6],
+    [80,24,10,'W:defense','Lighthouse',has('tower')||Hearth.openSea()||S.flags.grant||invitation()==='W:defense'||S.w.watch||S.w.verdict,has('tower'),5],
+    [17,73,5,'inn','Inn',Hearth.openSea()||S.fish||S.lunch,true,2],
+    [44,89,23,S.flags.race||S.flags.hill?'T:race':'F:home','Garden',S.flags.hill||S.flags.returning||has('track'),has('track')],
+    [82,89,1,'B:worlds','Boat',S.flags.bell||S.flags.returning,true,7]];
    for(const [x,y,n,url,name,seen,restored,site] of doors)if(seen){
     const rank=Math.ceil((S.x.lv[site]||0)/3);
     pins+=pin(x,y,n,'go:'+url,name,(restored?'lit ':'')+(invitation()===url?' invited ':'')+(rank?'tier-'+rank:''),rank?'<i class="roof">'+'◆'.repeat(rank)+'</i>':'')
@@ -71,12 +72,13 @@ const World=(()=>{
    if(has('smith'))pins+='<i class="forge-smoke"></i>';
    if(has('market')&&S.t.till)pins+='<i class="stall-light"></i>';
   }
-  return '<section id="harbor" class="'+(dark()?'night':'')+'">'+(!lotsOpen&&S.g.bells.length?'<canvas id="g-town" width="200" height="320" aria-hidden="true"></canvas>':'')+'<div class="tint"></div><div class="spray"></div>'+(!lotsOpen?HarborLife.html():'')+
+  const scene='<section id="harbor" class="'+(dark()?'night':'')+'">'+(!lotsOpen&&S.g.bells.length?'<canvas id="g-town" width="200" height="320" aria-hidden="true"></canvas>':'')+'<div class="tint"></div><div class="spray"></div>'+(!lotsOpen?HarborLife.html():'')+
   (dark()?[[13,41],[72,42],[27,16],[86,13],[16,62],[58,34]].map(([x,y])=>'<i class="lantern" style="left:'+x+'%;top:'+y+'%"></i>').join(''):'')+
   (!lotsOpen?(S.flags.bell?'<div class="bellFlag">♪</div>':'')+
   (S.crossings.includes('pass')?'<div class="ram">🐏</div>':'')+
   '':'')+
-  pins+(lotsOpen?'<div class="placeHelp">'+b('back','×',-1,'clear x',false,'Cancel')+'<div class="grow">'+sites[pick][0]+' · tap a plot to place or swap</div></div>':ribbon()+Landmarks.welcome())+'</section>'
+  pins+(lotsOpen?'<div class="placeHelp">'+b('back','×',-1,'clear x',false,'Cancel')+'<div class="grow">'+sites[pick][0]+' · tap a plot to place or swap</div></div>':'')+'</section>';
+  return lotsOpen?scene:ribbon()+scene+Landmarks.welcome()
  }
  function costText(k){
   const d=sites[k];return !d[3]?'Free restoration':isFree(k)?'Free · first grant':d[3]+'g · '+d[4]+' wood · '+d[5]+' ore'

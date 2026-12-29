@@ -136,7 +136,7 @@ button:not(.clear,.primary,.good,.bad,.on,.a-mob,.a-foe,.kitTile,.next,.pin,.ent
 .a-console .fatal .a-next:before{content:'! ';font-weight:900}
 .a-console .a-control>button{min-height:44px}
 .a-console .a-note{line-height:1.25}
-.port-head{position:absolute;inset:9px 10px auto;padding:1px 4px;background:var(--s15233df7);display:flex;align-items:center;gap:5px;border:1px solid var(--fffda84);border-radius:12px;box-shadow:0 3px 0 var(--l18223d77)}
+.port-head{display:flex;align-items:center;gap:7px;padding:4px 9px 6px}
 .port-head button{font-size:14px}
 .port-head .port-time{flex:1;flex-direction:column;align-items:flex-start;gap:0;text-align:left}
 .port-time strong{color:var(--fffe39e);font-size:16px}
@@ -173,22 +173,16 @@ button:not(.clear,.primary,.good,.bad,.on,.a-mob,.a-foe,.kitTile,.next,.pin,.ent
  .embers .voice{padding:9px;margin:7px 0}
  .camp-find{margin-top:6px}
  .take{padding:5px 0}
- .port-head{inset:3px 5px auto}
 }
 @media(orientation:landscape) and (max-height:550px){
  #app{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}
  #app #tabs{grid-area:1/2;width:88px;height:100%;flex-direction:column;border:0;padding:4px}
  #app #tabs .port-tab{flex-direction:column;justify-content:center;text-align:center;max-height:100px}
  #tabs small{white-space:normal}
- #app .port-head{inset:3px 12px auto auto;gap:7px}
- .port-head .port-time small{display:none}
- #app .port-head .port-time{white-space:nowrap}
  #app #harbor{min-height:368px}
  #app #harbor .anch{top:calc(57px + (100% - 148px)*var(--y))!important}
- #app #harbor .anch:has([data-do="go:B:worlds"]){left:61%!important}
- #app #harbor .anch:has([data-do="go:T:race"]){left:38%!important}
  .mapPane{min-height:440px}
- #app.at-town #view,#app.at-map #view{overflow-y:auto}
+ #app.at-map #view{overflow-y:auto}
  .fireside{max-height:150px;object-fit:contain;background:var(--s141b35)}
 }
 
@@ -270,13 +264,13 @@ button[aria-disabled=true]{opacity:.73}
 .ram-gate span{display:inline-block;border-radius:6px;padding:4px 9px;font-weight:700;font-size:13px;color:#ffeabb;background:#201e36e8}
 .ram-gate.turned span{background:#155546;color:#dcffb9}
 .ram-gate.turned~.a-bad{right:12%}
-#harbor .pin.invited:before,#harbor .improve.invited{box-shadow:inset 0 -3px var(--fe4b774),0 0 0 3px var(--ffff7be),0 0 14px 5px var(--fffc034)}
-#harbor .improve.invited{background:#733a32}
+#harbor .pin.invited:before,.port-head .improve.invited{box-shadow:inset 0 -3px var(--fe4b774),0 0 0 3px var(--ffff7be),0 0 14px 5px var(--fffc034)}
+.port-head .improve.invited{background:#733a32;color:#fff5c4}
 #harbor .pin.invited:after{content:'';position:absolute;bottom:calc(100% + 4px);left:calc(50% - 9px);border:9px solid transparent;border-top:12px solid #fff691;filter:drop-shadow(0 2px #5b3522)}
 .old-forge,.post-snail,.first-watch{display:block;width:100%;max-height:32cqh;border-radius:10px;background:#291e37}
 .post-snail{background:linear-gradient(#517596 0%,#fbd295 78%,#93ad58 78%,#326142)}
 .first-watch{height:clamp(96px,25cqh,180px);display:grid;place-items:center;margin-bottom:12px;background:radial-gradient(circle at 50% 45%,#ffe290 1%,transparent 31%),linear-gradient(#1e254e,#be6068 70%,#292146 70% 75%,#1a6178 75% 81%,#26335c 81%)}
-#app #tabs .chime small,#app #tabs .port-tab small,#harbor .pin span,#harbor .improve,#harbor .port-time small,.camp .take{font-size:12px}
+#app #tabs .chime small,#app #tabs .port-tab small,#harbor .pin span,.port-head .improve,.port-head .port-time small,.camp .take{font-size:12px}
 #harbor .pin span{font-size:13px}
 @container(max-width:360px){
  #harbor .pin span{font-size:12px}
@@ -299,3 +293,53 @@ button[aria-disabled=true]{opacity:.73}
 .arrival .a-mob{padding:0;border:0;background:none;box-shadow:none}
 
 .camp-note{padding:10px 12px;border-left:3px solid var(--sun);background:#172443;border-radius:5px}
+
+/* The whole illustration, its actors and its touch coordinates share one box.
+   Size it after accounting for the header and the current expedition prompt. */
+#app.at-town #view{
+ display:grid;grid-template-rows:auto minmax(280px,1fr) auto;grid-template-columns:minmax(0,1fr);overflow-y:auto;
+ background:var(--s101b32)
+}
+#app.at-town #harbor{
+ background:var(--town) center/100% 100% no-repeat;
+ container-type:size;min-height:0;height:auto
+}
+#app.at-town #harbor .anch{top:calc(100% * var(--y))!important}
+#app.at-town .next{
+ min-height:60px;width:auto;margin:7px 8px 4px;border-width:1px;box-shadow:0 2px var(--l536280);
+ padding:6px 7px 6px 9px;gap:9px
+}
+#app.at-town .x-prompts{display:grid;grid-template-columns:minmax(0,1fr)}
+#app.at-town .x-invite{margin:5px auto 0}
+#app.at-town #tabs{border-top:0}
+@media (orientation:portrait) and (max-width:550px){
+ :root.sky body:has(#app.at-town){background:var(--s101b32)}
+}
+@container(max-width:360px){
+ #app.at-town .port-head{padding:2px 5px;gap:2px}
+ #app.at-town .port-head small{font-size:11px}
+ #app.at-town .next{padding:5px 6px;gap:6px}
+}
+@media (orientation:landscape) and (max-height:550px){
+ #app.at-town #view{
+  grid-template-columns:clamp(252px,78cqh,55%) minmax(0,1fr);
+  grid-template-rows:1fr auto auto 1fr
+ }
+ #app.at-town #harbor{grid-area:1/1/-1/2}
+ #app.at-town .port-head{
+  grid-area:2/2;display:grid;grid-template-columns:1fr 1fr;gap:6px;
+  justify-items:center;padding:6px
+ }
+ #app.at-town .port-time{grid-column:1;grid-row:1;align-items:center}
+ #app.at-town .port-head .clear:first-child{grid-column:2;grid-row:1}
+ #app.at-town .port-head .improve{flex-direction:row}
+ #app.at-town #view>.next,#app.at-town .x-prompts{grid-area:3/2}
+ #app.at-town .next{flex-wrap:wrap}
+ #app.at-town .next .goes{flex:1 0 100%;min-height:40px}
+ #app.at-town .next .grow{min-width:60%}
+}
+@container(max-width:300px){
+ #app.at-town .pin .tile{width:18px}
+ #app.at-town .pin span{font-size:11px}
+ #app.at-town .pin .pic{--size:19px!important}
+}

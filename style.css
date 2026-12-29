@@ -253,7 +253,6 @@ button.step{min-width:44px;padding:0;background:none;border:0;border-left:1px so
 button.next{width:100%;justify-content:flex-start;text-align:left;gap:9px;min-height:56px;padding:6px 8px;background:var(--s142f49);border:2px solid var(--sun);box-shadow:0 2px 0 var(--l0a1a32);margin-bottom:8px}
 .next b,.next small{display:block}.next small{color:var(--fc9dff0);margin-top:2px;font-weight:600}
 .next .goes{flex:none;align-self:stretch;display:grid;place-items:center;min-width:62px;padding:0 8px;border-radius:4px;background:var(--pffd175);color:var(--k412918);font-weight:800}
-#harbor>.next{position:absolute;left:5px;right:5px;bottom:5px;width:auto;margin:0;z-index:3}
 .foot{flex:none;padding:7px 10px;background:var(--s1a3751);border-top:1px solid var(--l7896ae)}
 .foot button{min-height:48px}
 .picks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
@@ -268,7 +267,6 @@ button.next{width:100%;justify-content:flex-start;text-align:left;gap:9px;min-he
  #harbor .pin{width:44px;height:44px}
  #harbor .pin span{padding-inline:3px}
  #harbor .pin .dot{top:5px;right:0;width:11px;height:11px}
- #harbor .next{min-height:46px;bottom:2px;padding-block:4px}
 }
 @media(max-width:370px){.rooms button{font-size:12px;padding:4px 3px}}
 details.card>summary{min-height:44px;display:flex;align-items:center;font-weight:800}

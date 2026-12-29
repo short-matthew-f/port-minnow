@@ -98,7 +98,7 @@ const Juice=(()=>{
   else arena.events.push({src:'h'+u.id,dst:'h'+u.id,k:-2,hit:n})
  }
  function before(){
-  movie?.layer?.remove();movie?.el.remove();movie=null;town=null;
+  movie?.layer?.remove();movie?.el.remove();movie=null;townSize?.disconnect();town=null;
   const old=arena;arena=null;
   if(!old?.events.length||old.page!==page||!old.el.isConnected)return;
   const {p,slots,events,el}=old;
@@ -317,18 +317,30 @@ const Juice=(()=>{
   }
  }
  let founder,foot=0;
+ // Rotation and a changing expedition prompt can both resize the harbor.
+ // Keep the actors at their current positions and resize only the drawing buffers.
+ const townSize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>{
+  if(!town)return;
+  sizeTown(town);
+  HarborLife.resize()
+ });
+ function sizeTown(m){
+  const w=Math.max(1,Math.round(m.host.clientWidth*.86)),h=Math.max(1,Math.round(m.host.clientHeight*.86));
+  if(w===m.w&&h===m.h)return;
+  m.w=w;m.h=h;m.c.width=w*m.k;m.c.height=h*m.k;
+  paintTown(m,performance.now())
+ }
  function mountTown(){
   const host=$('#harbor');if(!host)return;
   const c=makeCanvas(32,'j-town');
-  const w=Math.max(1,Math.round(host.clientWidth*.86)),tall=Math.max(1,Math.round(host.clientHeight*.86)),k=Paper.live?Math.min(3,window.devicePixelRatio||1):1;
-  c.width=w*k;c.height=tall*k;
+  const k=Paper.live?Math.min(3,window.devicePixelRatio||1):1;
   host.insertBefore(c,host.querySelector('.anch'));
   const active=S.heroes.filter(h=>(!h.away||h.retired||['Training','Apprentice'].includes(h.away))&&!HarborLife.busy?.(h.id)).slice(0,6);
   const people=active.map(actor);
   for(const p of S.a.list)if(p&&!p.done&&p.turns<4)for(const u of p.units)people.push({...actor(G.heroes(u.id)),out:true});
   if(!founder)founder={x:S.walk?.x||45,y:S.walk?.y||65};
-  town={w,h:tall,k,host,c,ctx:c.getContext('2d'),people,sprite:makeCanvas(32,''),last:performance.now(),at:performance.now()};
-  paintTown(town,town.last)
+  town={k,host,c,ctx:c.getContext('2d'),people,sprite:makeCanvas(32,''),last:performance.now(),at:performance.now()};
+  sizeTown(town);townSize?.observe(host)
  }
  function paintTown(m,t){
   const {ctx:g,people,sprite,w,h,k}=m,dt=Math.min(65,t-m.last);

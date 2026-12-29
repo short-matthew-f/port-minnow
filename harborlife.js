@@ -56,15 +56,21 @@ const HarborLife=(()=>{
   const el=$('.harbor-life'),c=el?.querySelector?.('canvas');
   if(!c?.getContext||!el.clientWidth)return;
   media??=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
-  const w=Math.round(el.clientWidth/2),h=Math.round(el.clientHeight/2),q=story(),k=Paper.live?2*Math.min(3,window.devicePixelRatio||1):1;
-  c.width=w*k;c.height=h*k;
+  const q=story(),k=Paper.live?2*Math.min(3,window.devicePixelRatio||1):1;
   if(q.p){
    if(q.p!==arrival?.p)arrival={owner:S,p:q.p,elapsed:0};
    seen.add(q.p);
    if(q.part!=='return')arrival.elapsed=8
   }
   const sprite=document.createElement('canvas');sprite.width=sprite.height=32;
-  stage={el,q,w,h,k,g:c.getContext('2d'),sprite,age:q.part==='return'?arrival.elapsed:S.clock,elapsed:0};
+  stage={el,q,c,k,g:c.getContext('2d'),sprite,age:q.part==='return'?arrival.elapsed:S.clock,elapsed:0};
+  resize()
+ }
+ function resize(){
+  if(!stage)return;
+  const {el,c,k}=stage,w=Math.round(el.clientWidth/2),h=Math.round(el.clientHeight/2);
+  if(w===stage.w&&h===stage.h)return;
+  stage.w=w;stage.h=h;c.width=w*k;c.height=h*k;
   draw(stage)
  }
  function tick(dt){
@@ -221,5 +227,5 @@ const HarborLife=(()=>{
    person(lead,x,road,-1,'rest');box(x-12,road-6,9,2,ink);box(x-11,road-7,7,2,ivory);box(x-10,road-8,5,2,'#e58336')
   }
  }
- return {html,mount,tick,finish,busy,news}
+ return {html,mount,resize,tick,finish,busy,news}
 })();
