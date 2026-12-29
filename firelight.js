@@ -11,7 +11,7 @@ const Firelight=(()=>{
   const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
   el.width=1000;el.height=470;el.getContext('2d').scale(5,5);
   stage={c:el.getContext('2d'),canvas,crew,light:el.dataset.light,n:-1};
-  draw(0)
+  draw(performance.now())
  }
  function draw(time){
   if(!stage)return;

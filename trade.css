@@ -113,8 +113,41 @@
 @media(orientation:portrait) and (max-height:660px){
  .scroll:has(.trScene){padding:5px 8px}
  .trPane:has(>.trScene){font-size:13px}
- .trScene{height:65px;margin-bottom:5px}
+ .trScene{height:54px;margin-bottom:5px}
  .trPane:has(>.trScene)>.card{padding:6px;margin-bottom:5px}
  .trPane:has(>.trScene)>.card>*+*{margin-block:3px 0}
  .trPane:has(>.trScene)>.card p{margin:2px 0;font-size:12px;line-height:1.2}
+}
+
+/* Keep the lane choices and the boost aligned from bend to bend. */
+.trBoard [data-do="T:slice"]{flex:0 0 108px}
+.trBoard>p:first-child{min-height:2lh}
+.trBoard .trLane small{display:block;min-height:1lh}
+.trScore b{flex:1;text-align:center;font-variant-numeric:tabular-nums}
+.trScore b:first-child{text-align:left}
+.trScore b:last-child{text-align:right}
+@media (orientation:landscape) and (max-height:600px){
+ .trBoard [data-do="T:slice"]{flex-basis:90px}
+}
+
+/* The count, buyer and quote can change while a price button is held. */
+.trStock button{min-height:44px}
+.trPitch p{min-height:3lh;margin:3px 0}
+.trPitch>small{display:block}
+.trPane .deal-risk+p{min-height:2lh}
+@container(max-width:360px){
+ .trQuote+p{min-height:2lh}
+}
+@media (orientation:landscape) and (max-height:620px){
+ .trPane:has(>.trScene){grid-template-rows:max-content max-content 1fr}
+ .trPitch p{min-height:2lh}
+ @container(max-height:340px){
+  .trPane:has(>.trScene)>.card .trPitch p{margin:1px 0}
+  .trPitch>small{font-size:11px}
+  .scroll:has(.trScene){padding-top:3px}
+  .trPane:has(>.trScene)>.card:has(.deal-risk)>*+*{margin-top:0}
+  .trPane:has(>.trScene)>.card .deal-risk+p{margin:0 0 2px}
+ }
+ .trPane .deal-risk+p{min-height:1lh}
+ .trStock .pic{display:none}
 }

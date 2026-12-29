@@ -344,7 +344,10 @@ const World=(()=>{
   }
   if(old!==hour()||sky!==S.weather){
    const forecast=page==='G:bells'||page==='G:orders'||page.startsWith('A:plan:')&&high!==G.high();
-   if(page==='town'||page==='almanac'||forecast&&G.state().ring.includes('ferry')&&!modal.open)render()
+   // The harbor has no hourly clock. Keep the same buttons, residents and
+   // animations between changes of light, visitors, weather or day.
+   const harbor=page==='town'&&(sky!==S.weather||[6,7,10,12,16,19].includes(hour()));
+   if(harbor||page==='almanac'||forecast&&G.state().ring.includes('ferry')&&!modal.open)render()
   }
  }
  function view(){

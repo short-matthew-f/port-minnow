@@ -96,6 +96,15 @@ const run=Function(`
   const lost=()=>[...crawl().seen].filter(p=>!Places.find(p)&&!['town','help','settings'].includes(p));
   assert.deepEqual(lost(),[]);assert.deepEqual(crawl().golds,[]);
   for(const [old,now] of Object.entries({more:'G:home','A:guild':'A:heroes','K:home':'K:bag','D:home':'D:build','A:bonds:0':'A:hero:0'})){go(old);assert.equal(page,now)}
+  // Filters share the same navigation row as their parent room.
+  for(const room of ['bag','hunt']){
+   go('K:'+room);
+   const tabs=Places.strip();
+   assert.ok(tabs.includes('tab:K:bag'));
+   action('K:browse:'+room+':1:0');
+   assert.equal(Places.strip(),tabs);
+   back()
+  }
   // Changing rooms leaves Back alone. A tab along the bottom starts over.
   go('town');go('A:smith');action('tab:G:workshop');action('tab:A:smith');back();assert.equal(page,'town');
   go('A:hero:0');go('W:pier');action('root:bag');back();assert.equal(page,'town');

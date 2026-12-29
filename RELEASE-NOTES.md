@@ -1,5 +1,13 @@
 # Port Minnow · Harbor and Road
 
+### Steadier menus and minigames · `9bb5ee7ed39e9ccc`
+
+Equipment filters keep the room tabs. Open menus keep their place when saving a program or refreshing the page in play. The Road and gold buttons reserve room for changing labels. The harbor keeps its residents and buttons between changes of light, visitors, weather and day. Removed the full-screen flash when changing destinations.
+
+Fishing, tower defense, races, companions and party preparation now leave space for controls to change state. Market prices, offers and customer history have room to change without pushing Sell away. Close and return stock is beside Add fish, above the order in portrait and by the stock count in landscape.
+
+On `691761f64dc44896`, choosing an equipment filter moved the controls up 45 CSS pixels. Pausing a cast moved Reel in 12 pixels sideways. Both changes disappeared on retest. The audit sampled 314 screens and states per orientation during idle updates, then varied crew status and balances and exercised repeated actions. Thirteen touch flows ran in Chromium and WebKit at 393 × 852 and 320 × 568 and their landscape equivalents. The market also passed a separate retest with returning buyers and counteroffers. These were simulated phones. The tests do not cover every possible save, text length or device.
+
 ### Steady battle window · `691761f64dc44896`
 
 The battlefield keeps its rounded corners through an attack. Heavy hits shake the fighters and effects inside the frame. The controls reserve room for warnings, party status and Link so the battlefield stays the same size between turns.

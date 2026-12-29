@@ -111,7 +111,7 @@ const Places=(()=>{
    const active=within(page,'A:rules')?'A:rules':within(page,'C:gear')||within(page,'K:hero')?'K:hero':'A:hero';
    return b('tab:'+p+':'+h.id,t,-1,p===active?'on':'')
   }).join('')+'</nav>';
-  if(!at||page.startsWith('F:')||Hearth.hands()||page!==at.room[0]&&!within(page,'W:folio'))return '';
+  if(!at||page.startsWith('F:')||Hearth.hands()||page!==at.room[0]&&!['W:folio','K:bag','K:hunt'].some(root=>within(page,root)))return '';
   const {site}=at.place;
   if(!site&&at.place.tab!=='bag')return '';
   if(site==='works'||site==='jobs'||site==='almanac')return '';

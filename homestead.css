@@ -98,3 +98,5 @@
  .hs:has(>.hs-pot)>.hs-pot{padding-block:clamp(10px,50cqh - 50px,94px)}
  .hs:has(.hs-mine) p,.hs:has(.hs-parade) p{font-size:13px}
 }
+
+.hs-at-home{display:grid;place-items:center;min-height:44px;margin-block:13px 7px}

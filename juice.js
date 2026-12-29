@@ -465,8 +465,7 @@ const Juice=(()=>{
   if(S.built.length>build||S.g.bells.length>bells&&!movie)celebrate('built');
   if(page!==prior){
    const move=prior.split(':')[0]!==page.split(':')[0]||page==='town';
-   if(move&&S.flags.outing&&!/fight|intro/.test(page+prior)&&!quiet()&&view.animate){
-    view.animate([{opacity:.75},{opacity:1}],{duration:155,easing:'ease-out'});
+   if(move&&S.flags.outing&&!/fight|intro/.test(page+prior)&&!quiet()){
     cue(page==='town'?'step':'wood',page==='town'?1.1:1.6,.22)
    }
   }else if(/^(H:tap|F:(pipe|press|dig|cook|turn)|X:light)/.test(cmd)){

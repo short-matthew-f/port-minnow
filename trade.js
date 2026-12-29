@@ -149,7 +149,7 @@ const T=(()=>{
     (has('market')?plus('split:shop','Shop',q.shop,1,40)+hint('10 at 6g · 10 at 4g · 20 at 2g. Uses one shop round.'+(q.shop&&(t.clerk||t.till)?' Finish your current order first.':'')):b('go:build','Build market hall',8))+
     (has('smoker')?plus('split:smoke','Crates',q.smoke)+hint('10 fish each · 36g less '+(S.smokeLocation==='dock'?'0g with direct delivery':'4g processing')+'.'):b('go:build','Build smokehouse',12))+
     plus('split:dock','Dock',q.dock)+'<div class="grid">'+btn('fill','Rest to dock')+btn('clear','Clear')+'</div>')+
-    card('<b>'+z.fish+' fish → '+money(z.gold)+' + '+z.lunch+' lunches</b>'+hint((room<0?'Short '+(-room)+' fish.':num(room)+' fish left.')+' Same catch at dock · '+fmt(z.fish*2))+btn('split','Send once',19,'wide primary',!legal&&(!z.fish?'Allocate fish before sending a batch.':room<0?'Catch '+(-room)+' more fish.':'Finish your shop order or revise the split.')))+
+    card('<b class="trQuote">'+z.fish+' fish → '+money(z.gold)+' + '+z.lunch+' lunches</b>'+hint((room<0?'Short '+(-room)+' fish.':num(room)+' fish left.')+' Same catch at dock · '+fmt(z.fish*2))+btn('split','Send once',19,'wide primary',!legal&&(!z.fish?'Allocate fish before sending a batch.':room<0?'Catch '+(-room)+' more fish.':'Finish your shop order or revise the split.')))+
     card('<div class="grid">'+btn('half','500 fish plan',-1,'',(!has('market')||!has('smoker'))&&'Build both the market and smokehouse first.')+btn('preset','Load saved',-1,'',!t.saved&&'Save a batch before loading it.')+'</div>'+hint(t.saved?'Saved · '+describe(t.saved):'Save a batch, then turn on repeat to send it after each haul.')+
     '<div class="grid">'+btn('remember','Save batch',-1,'',(!z.fish||t.standing)&&(t.standing?'Stop repeats before saving another batch.':'Allocate fish before saving a batch.'))+btn('stand',t.standing?'Stop repeats':'Repeat on catch',-1,t.standing?'bad':'good',!t.saved&&'Save a batch before repeating it.')+'</div>'+hint('One saved batch per haul. Rare fish and specimens stay with you.'))
  }
@@ -219,7 +219,7 @@ const T=(()=>{
   const note=state().merchants.notes[customerKey(name)];
   if(!note)return '';
   const lines=[note.took?'took '+fmt(note.took):'',note.refused?'refused '+fmt(note.refused):''].filter(Boolean);
-  return lines.length?hint('This season · '+lines.join(', ')):''
+  return lines.length?'This season · '+lines.join(', '):''
  }
  const moodNames=['Haggler','Friendly','In a rush'];
  function bargain(s){
@@ -339,10 +339,12 @@ const T=(()=>{
   const c=s.people[s.i],profit=s.gross-s.cost;
   let html=booth(s,c)+card(row('Tray · '+s.stock+' fish','<span class="lo-gross">'+money(s.gross)+'</span>')+
    hint('Purchases '+fmt(s.cost)+' · Net '+fmt(profit))+
-   (S.fish?btn('addStock','Add '+S.fish+' from pantry',9,'wide'):''));
+   '<div class="grid trStock">'+btn('addStock',S.fish?'Add '+S.fish+' fish':'Pantry empty',9,'mini',!S.fish&&'Catch more fish at the pier.')+
+    btn('shut','Close and return stock',-1,'mini')+'</div>');
   if(c){
    const [name,,p,f]=c,{count,tip,gross}=sale(s),offer=bargain(s),counter=s.price>p,margin=Math.max(0,3-s.i);
-   html+=card(portrait(f,name,buyerStory(s,c))+learned(name)+
+   html+=card('<div class="trPitch">'+portrait(f,name,buyerStory(s,c))+
+    '<small class="muted">'+(learned(name)||'No offers recorded this season.')+'</small></div>'+
     '<div class="trChips"><small>'+moodNames[offer.mood]+(offer.loyal?' · Regular':'')+'</small><small>Streak '+t.merchants.streak+'/5</small>'+
     '<small>Rep '+t.merchants.rep+'</small></div>'+
     '<div class="grid trThree">'+['Nets','Lanterns','Herbs'].map(win=>btn('window:'+win,win,-1,s.window===win?'on':'')).join('')+'</div>'+
@@ -358,7 +360,7 @@ const T=(()=>{
    html+=card(portrait(10,'The baker',paid?'“I’ve paid for tonight. Try me again tomorrow.”':'“Spare me the icebox? Twelve gold for one night!”')+hint('Ice up to four fish for a premium buyer next round. The baker rents once per town day.')+
      '<div class="grid">'+btn('ice','Ice '+n+' · '+fmt(n*6),-1,'',(!n||!has('market'))&&(!has('market')?'Build the market hall first.':'No unsold fish left to ice.'))+btn('rent',paid?'Paid today':'Rent · 12g',-1,paid?'':'primary',paid?'The baker returns next town day.':!s.gross&&'Make a sale first.')+'</div>'+(!s.gross?hint('The baker pays only on a day with sales.'):!has('market')?hint('Build the market to keep an icebox.'):''))
   }
-  return html+(s.log.length?hint(s.log.join(' · ')):'')+btn('shut','Close and return stock',-1,'wide')
+  return html+(s.log.length?hint(s.log.join(' · ')):'')
  }
  const orderSize=s=>Math.min(s.stock,s.people[s.i][1]+(s.window===s.people[s.i][4]?1:0));
  function closeStore(how){
@@ -376,7 +378,7 @@ const T=(()=>{
   if(!has('market'))return card(portrait(15,'Mina','“Build our market hall and I’ll work the counter while you fish.”')+b('go:build','Town works',12,'wide'));
   if(t.till)return link('stall','Close your stall first',8,'wide');
   if(c)return card('<b>Clerk on duty</b>'+hint(c.summary)+bar(c.elapsed,c.duration)+
-   '<p data-tr-clock="clerk">'+Math.ceil(c.duration-c.elapsed)+'s remaining</p>'+hint(c.log.join(' · ')||'Finding buyers…')+btn('stop','Stop and refund balance',-1,'wide'));
+   '<p><span data-tr-clock="clerk">'+Math.ceil(c.duration-c.elapsed)+'s</span> remaining</p>'+hint(c.log.join(' · ')||'Finding buyers…')+btn('stop','Stop and refund balance',-1,'wide'));
   return card(portrait(15,'Mina','“One shift, three customers. I’ll hand back the change.”')+
    plus('orders:reserve','Keep fish',o.reserve)+plus('orders:price','Minimum',o.price,1,9)+plus('orders:buy','Budget',o.buy,3,60)+
    hint(summary(o))+hint('Visitors pay 6g, 4g and 2g. Only stock that sells is purchased. Returns in 45s.')+

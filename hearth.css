@@ -437,3 +437,22 @@ button[aria-disabled=true]{opacity:.73}
  min-height:0;width:min(100%,max(275px,83cqh));background:var(--town) center/100% 100% no-repeat
 }
 #app #harbor:has(.placeHelp) .anch{top:calc(46px + (100% - 56px)*var(--y))!important}
+
+/* Keep counters and incoming Road calls from changing the room left for
+   the title. Use the same footprint for the map icon and the bell. */
+.bar .peek-road{flex:0 0 84px}
+.bar .peek-road small{min-width:40px;text-align:center}
+.bar .peek-road .pic{--size:20px!important}
+.bar .pocket,.port-head .pocket{min-width:90px;white-space:nowrap}
+.coin-count{min-width:58px;text-align:right}
+button.next .goes{min-width:70px}
+.scroll>button.next{min-height:64px}
+.coin-count,[data-time],[data-tr-clock],[data-tr-stable],[data-job],[data-bed],#g-clock,.g-progress small{font-variant-numeric:tabular-nums}
+@container(max-width:360px){
+ .port-head .pocket,.bar .pocket{min-width:74px;font-size:12px;gap:3px}
+ .pocket .pic{--size:19px!important}
+ .pocket .coin-count{min-width:48px}
+}
+.prep .a-budget>small{min-height:2lh}
+.a-rule button.grow{min-height:50px}
+@container(max-width:360px){.a-rule button.grow{min-height:64px}}

@@ -122,14 +122,21 @@ function back(){closePop();page=trail.pop()||'town';returning=true;render();save
 function render(){
  Juice.before();
  // Redraws keep their place. Going back returns to where you left that page.
- const folds=typeof window!=='undefined'&&page===lastPage?[...view.querySelectorAll('details[data-fold][open]')].map(e=>e.dataset.fold):[];
+ // A redraw can follow a tap inside an expanded menu. Restore both open
+ // and closed choices before measuring scroll, ignoring changing counts.
+ const foldKey=el=>el.dataset.fold||el.querySelector('summary')?.textContent.split(' · ')[0];
+ const folds=new Map();
+ if(typeof window!=='undefined'&&page===lastPage)
+  for(const el of view.querySelectorAll('details'))folds.set(foldKey(el),el.open);
  const old=view.querySelector('.scroll')?.scrollTop||0;
  if(lastPage)spots[lastPage]=old;
  const y=lastPage===page?old:returning?spots[page]:0;
  returning=false;
  const mod=moduleFor();
  view.innerHTML=mod.view();
- for(const k of folds){const el=view.querySelector('[data-fold="'+k+'"]');if(el)el.open=true}
+ if(folds.size)for(const el of view.querySelectorAll('details')){
+  const k=foldKey(el);if(folds.has(k))el.open=folds.get(k)
+ }
  lastPage=page;
  if(y&&view.querySelector('.scroll'))view.querySelector('.scroll').scrollTop=y;
  chrome();mod.mounted?.();Juice.mounted();Firelight.mount()

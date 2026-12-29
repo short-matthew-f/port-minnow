@@ -266,7 +266,7 @@ const Kettle=(()=>{
   const visitor=stories().find(s=>s.ready);
   const cast=visitor?.people||[];
   roomCast={c,cast:cast.length?cast:[{id:0,job:'Founder'}],at:-1};
-  draw(0)
+  draw(performance.now())
  }
  function draw(t){
   if(!roomCast)return;

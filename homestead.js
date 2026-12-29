@@ -236,7 +236,7 @@ const Homestead=(()=>{
   return box(row(sprite(i,t,90)+'<div>'+title(name(i))+note(stages[t-1]+' · '+skills[q[1]]+' specialist')+'<i>'+q[3]+'</i></div>')+
    '<div class="hs-line">'+times(5,j=>'<div class="'+(j<t?'':'hs-shadow')+'">'+sprite(i,j+1,48)+'</div>').join('')+'</div>')+
    title('Travel role · next expedition')+note('Pick a role to bring '+name(i)+'. You can switch freely.')+txt.map((x,j)=>cmd('travel:'+i+':'+j,'<b>'+['Fight','Scout','Forage'][j]+'</b> · '+x,'entry'+(active&&g.role===j?' on':''),busy(i)?'Collect this worker’s project first.':'')).join('')+
-   (active?cmd('stay','Stay home','wide'):'')+
+   (active?cmd('stay','Stay home','wide'):'<div class="hs-at-home muted">Staying home</div>')+
    (t<5?box(title('Grow into '+stages[t])+'Bond '+g.bonds[i]+' / '+growth(i)+bar(g.bonds[i],growth(i))+note('Wins and completed work build bond. Give 1 feed for 2 bond. Evolution also costs '+list(evolve(i))+'.')+
    '<div class="grid">'+cmd('feed:'+i,'Give 1 feed · '+g.feed+' in pantry','',need({feed:1}))+cmd('evolve:'+i,'Evolve','primary',care(i))+'</div>'+
     (help>1?cmd('full:'+i,'Fill bond · '+help+' feed','wide mini',need({feed:help})):'')+note('In the pantry · '+Object.keys(evolve(i)).map(k=>label(k,g[k])).join(', '))):note('Fully grown.'))+

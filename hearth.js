@@ -67,7 +67,22 @@ const Hearth=(()=>{
   root.classList.toggle('lesson',!!intro);
   root.classList.toggle('immersed',play);
   const set=(el,html)=>{if(el&&el.contentKey!==html){el.innerHTML=html;el.contentKey=html}};
-  set($('#tabs'),intro?'':banner());
+  const tabs=$('#tabs'),html=intro?'':banner();
+  // A changed count or wave should not replace a button under a finger
+  // or restart the bell beside it. Only swap controls whose action changed.
+  if(tabs&&tabs.contentKey!==html&&html&&tabs.children?.length===3){
+   const next=document.createElement('template');next.innerHTML=html;
+   [...next.content.children].forEach((item,i)=>{
+    const old=tabs.children[i];
+    if(item.dataset.do!==old.dataset.do||old.className!==item.className||
+       item.classList.contains('chime')&&item.innerHTML!==old.innerHTML)old.replaceWith(item);
+    else if(item.title!==old.title){
+     old.title=item.title;old.setAttribute('aria-label',item.title);
+     old.querySelector('small').textContent=item.querySelector('small').textContent
+    }
+   });
+   tabs.contentKey=html
+  }else set(tabs,html);
   if(play){
    const btn=view.querySelector('.peek-road'),task=alert()[0];
    const p=task&&S.a.list[+task.to.at(-1)];
