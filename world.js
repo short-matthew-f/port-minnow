@@ -11,7 +11,7 @@ const World=(()=>{
   smoker:['Smokehouse',24,'T:split',60,12,5,'Pack fish in crates. Choose a dock or kitchen bonus.'],
   track:['Garden track',23,'T:race',96,22,9,'Bring the racing league to your garden.'],
  };
- const lots=[[30,16,'High steps'],[14,34,'Foundry'],[52,26,'Square'],[78,63,'Dock'],[78,36,'Bazaar'],[84,15,'Point'],[14,61,'Inn'],[54,81,'Garden'],[51,48,'Fountain']];
+ const lots=[[30,16,'High steps'],[17,34,'Foundry'],[52,26,'Square'],[78,63,'Dock'],[78,36,'Bazaar'],[84,15,'Point'],[14,61,'Inn'],[54,81,'Garden'],[51,48,'Fountain']];
  const normal=['guild','smith','yard','pier','market','tower','smoker','track'];
  // The plot that suits each building pulses while you choose. Any plot works.
  const usual={pier:3,market:4,tower:5,smoker:6,track:7};

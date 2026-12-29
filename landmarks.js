@@ -279,7 +279,7 @@ const Landmarks=(()=>{
    (sides[z]?sides[z].map((t,i)=>btn('side:'+z+':'+(i+1),t,'wide '+(a.choice[z]===i+1?'on':''))).join(''):'')+
    (z===2?link('F:ranch','Visit the ranch'):z===1||z===5?link('X:area:0',done(0)?'Visit Cider Mill':'Return to Cider Mill'):z===6?link('X:crew','Outriders'):z===8?
     ['Lamplighters · +2 DEF','Kiln crew · +3 ATK','Drowned Choir · +6 MP'].map((t,j)=>btn('signal:'+j,t,'wide '+(a.signal===j?'on':''))).join(''):'');
-  return panel(entries[z][0],sky(z,land(z),entries[z][1])+body+'<p></p>'+link('X:stories','All nine stories','wide mini',11),11,
+  return panel(entries[z][0],'<div class="x-story">'+sky(z,land(z),entries[z][1])+'<div>'+body+'<p></p>'+link('X:stories','All nine stories','wide mini',11)+'</div></div>',11,
    z===0&&first()?btn('later',won(0)?'Maybe later · Stories':'Stay on the road','wide'):road)
  }
  function choose(i){

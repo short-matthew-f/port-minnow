@@ -4,11 +4,14 @@
 .a-scene .a-party{z-index:1}
 .a-scene .p-on{filter:none!important}
 .a-scene .p-on>svg,.a-scene .p-on>.j-hero{animation:none!important;filter:none!important;scale:none!important}
-.a-scene .p-on .j-meter{z-index:3}
+.a-scene .p-on .j-meter{z-index:3;translate:var(--paper-shift,0) 0}
 .a-scene .p-on.j-crack:before,.a-scene .p-on>.a-bell{display:none}
 .a-mob.p-on.j-charge>.p-doll{animation:p-puff .8s ease-in-out infinite}
 @keyframes p-puff{50%{transform:scale(1.10,1.13)}}
-.a-scene .a-art{background:url(paper/stage.webp) center top/auto 119% no-repeat;image-rendering:auto}
+.a-scene .a-art{background:url(paper/stage.webp) center top/max(100%,212cqh) auto no-repeat;image-rendering:auto}
+@container (min-aspect-ratio:2/1){
+ .a-scene .a-art{background-position:center 85%}
+}
 .a-scene .a-art:after{content:none}
 .j-town,.harbor-life canvas,.fireside{image-rendering:auto}
 /* paper town and route backdrops */
@@ -31,5 +34,6 @@ canvas.p-back,.p-vista{image-rendering:auto!important;background-repeat:no-repea
 .p-gear{image-rendering:auto;aspect-ratio:1;position:relative;background:url(paper/gear.webp) 0 0/900% 800% no-repeat}
 .p-gear b{position:absolute;width:15%;height:15%;transform:translate(-50%,-50%) rotate(45deg);border-radius:22%;box-shadow:inset 1px 1px 0 var(--fffffff90),0 1px 1px var(--l0007)}
 .w-graph canvas,.w-tank canvas,.w-entry canvas,.g-scene,#g-town,.g-token,#village,.d-sky canvas,.x-sky canvas,.x-icon,.fireside{image-rendering:auto}
-.p-cut,svg[shape-rendering=crispEdges]:not(:has(image)){filter:url(#p-cut)}
+/* The soft paper edge is for small cutouts. At scene scale it blurs the stock and the counter. */
+.p-cut,svg[shape-rendering=crispEdges]:not(.trBooth,:has(image)){filter:url(#p-cut)}
 .p-forge{aspect-ratio:12/5;background:url(paper/forge.webp) center/cover}

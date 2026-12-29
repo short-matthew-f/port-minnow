@@ -15,7 +15,8 @@ const Hearth=(()=>{
  const outing=()=>S.flags.outing;
  const openSea=()=>S.flags.returning||S.flags.bell;
  const opening=()=>!outing()||page==='A:fight:0'&&S.a.list[0]?.nell&&!S.flags.firstPair&&!S.flags.returning;
- const board=p=>/^(H:play:|F:(dig|canal|parade)$)/.test(p);
+ const board=p=>/^(H:play:|F:(dig|canal|parade)$)/.test(p)||
+  p==='F:mine'&&!!S.farm?.shaft||p?.startsWith('F:kitchen')&&!!S.farm?.bench;
  const side=()=>{
   for(const p of [page,...trail.slice().reverse()]){
    if(board(p)||p==='town'||/^(W:|T:(?!bridge)|F:|X:(site|town|crew)|build|inn|almanac|A:smith|B:guild)/.test(p))return 'harbor';

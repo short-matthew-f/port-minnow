@@ -68,3 +68,35 @@ button.hz-aim { outline:3px solid var(--sun); outline-offset:-3px; background:#7
  .hz-surveys .hz-row { font-size:13px }
  .hz-surveys .chevron { display:none }
 }
+
+/* In portrait, use the free space between the instructions and the action bar. */
+@media (orientation:portrait) and (min-height:651px){
+ .hz-grid{width:min(100%,48cqh,calc(var(--hz-n) * 80px))}
+}
+/* The five-by-five challenges need the full height below the title. */
+@media (orientation:landscape) and (max-height:650px){
+ .panel:has(.hz-trial){
+  display:grid;grid-template-columns:min(49%,max(248px,100cqh - 50px)) minmax(0,1fr);
+  grid-template-rows:auto 1fr auto auto 1fr auto;background:var(--bg)
+ }
+ .panel:has(.hz-trial)>.bar{grid-column:1/-1}
+ .scroll:has(>.hz-trial),.hz-trial{display:contents}
+ .hz-trial>.row,.hz-trial>p.hz-short{grid-column:2;margin:4px 12px;text-align:left}
+ .hz-trial>.row{align-self:end;flex-wrap:wrap;justify-content:space-between}
+ .hz-trial>p.hz-short{font-size:14px}
+ .hz-trial>.hz-help.hz-short{align-self:start}
+ .hz-trial>.hz-grid{
+  grid-area:2/1/-1/2;align-self:center;justify-self:center;
+  width:calc(100% - 14px);margin:0;padding:2px;gap:2px
+ }
+ .panel>.foot:has(.hz-turns){grid-area:-2/2;padding:8px}
+ .hz-turns{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+ .foot .hz-turns button{grid-column:span 2;min-height:44px;font-size:13px}
+ .foot .hz-turns button:nth-last-child(-n+2){grid-column:span 3}
+ @container(max-height:300px){
+  .hz-trial>p.hz-short,.hz-trial>.row{font-size:12px;margin:2px 8px}
+  .panel>.foot:has(.hz-turns){padding:4px}
+  .hz-trial>.hz-grid{max-width:calc(100cqh - 54px)}
+  .hz-trial button.hz-tile{min-width:0;min-height:0}
+ }
+}

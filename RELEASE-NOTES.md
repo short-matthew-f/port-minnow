@@ -1,5 +1,13 @@
 # Port Minnow · Harbor and Road
 
+### Paper artwork on phones · `481acdbe703bc25e`
+
+The world map keeps its southern stops in view. Landscape puts the market stall, puzzles and workshop activities beside their controls. Harbor Watch keeps the skyline above the board in portrait and uses the full playing height in landscape. Small phones have room for the sale button and all nine orchard lights. Equipment filters wrap, and progress counts, cellar clues and buttons have clearer contrast in the light theme.
+
+Rotating during battle could leave the cast at the previous size. A boss entering the scene could also end up separated from its health bar. Actors now use the stage's resting dimensions and resize in place.
+
+Checked 632 screen states including route variants in Chromium at 393 × 852 and 320 × 568 and both landscape equivalents. Used opening encounters and prepared saves to reach active minigames and later menus. In WebKit, verified 21 touch actions at each size and rotated during battle. Also sampled larger controls and simulated safe areas. All 20 game test files passed. A physical iPhone remains untested.
+
 ### Below the pier · `ab9adc78498698bd`
 
 The harbor background filled the entire fishing screen, so the water cut through the rooftops. The space above the water now shows the Founder fishing from the paper pier. The rod flexes with a catch. The angler scales separately to fit short screens. In phone landscape the fishing area fills the available height beside the controls.

@@ -36,6 +36,8 @@
  @keyframes kitGleam{0%{transform:translateX(-250%) skewX(-18deg)}40%,100%{transform:translateX(1050%) skewX(-18deg)}}
 }
 
-/* One line that scrolls sideways. As a grid the filter was taller than the list. */
-.kitChoice.kitFilter{display:flex;overflow-x:auto;scrollbar-width:none;margin:8px -10px 8px 0}
-.kitFilter button{flex:none}
+/* Ten slots including All. Keep the active filter visible after a redraw. */
+.kitChoice.kitFilter{grid-template-columns:repeat(5,minmax(0,1fr));margin:8px 0;gap:4px}
+@container(min-width:590px){
+ .kitChoice.kitFilter{grid-template-columns:repeat(10,minmax(0,1fr))}
+}

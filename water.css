@@ -82,3 +82,22 @@ button.w-pad:active{background:#bae9ff42}
 .w-entry canvas{flex:none;image-rendering:pixelated;background:var(--s0b2035);border:1px solid var(--l285374);border-radius:5px}
 .w-entry .row+.row{margin-top:6px}
 .w-entry .row .mini{max-width:32%}
+
+/* Frame the patrol chart with the town under watch. Keep the controls anchored. */
+.w-defense .w-main{background:#173553;justify-content:end}
+.w-defense .w-main::before{
+ position:static;flex:1;width:100%;background:url(paper/skyline.webp) center 67%/cover
+}
+.w-defense .w-main .w-graph{outline:0}
+.w-defense .w-controls{padding:5px 7px 7px}
+.w-defense .w-note{margin:3px auto 7px;line-height:1.25}
+@media(orientation:landscape) and (max-height:620px){
+ .w-defense .w-main{justify-content:center;gap:0;background:var(--s102841)}
+ .w-defense .w-main::before{content:none}
+ .w-defense .w-coast{width:min(56%,100cqh * 300 / 322)}
+ .w-defense .w-controls{flex:1;max-width:420px;padding:6px 10px}
+ .w-defense .w-controls .row{gap:7px}
+ .w-defense .w-controls .row button:last-child:nth-child(odd){grid-column:1/-1}
+ .w-defense .w-data{justify-content:space-around;font-size:13px}
+ .w-defense .w-note{font-size:13px;max-width:30em;margin:7px auto}
+}

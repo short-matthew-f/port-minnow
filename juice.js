@@ -36,7 +36,16 @@ const Juice=(()=>{
  function makeCanvas(size,cls){
   const c=document.createElement('canvas');c.className=cls;c.width=c.height=size;c.setAttribute('aria-hidden','true');return c
  }
+ const fightSize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(entries=>{
+  if(!arena||!entries.some(entry=>entry.target===arena.el))return;
+  for(const a of Object.values(arena.slots))if(a.paper){
+   Paper.fit(a);
+   if(!a.paper.last)Paper.idle(a,quiet()?0:performance.now()/1000)
+  }
+ });
  function mountFight(el,p){
+  el.classList.toggle('j-party',p.units.length>1);
+  fightSize?.observe(el);
   const slots={};
   const attach=(node,key,unit,h)=>{
    if(!unit)return;
@@ -66,7 +75,6 @@ const Juice=(()=>{
   el.querySelectorAll('.a-mob').forEach(node=>{
    const i=+(node.dataset.foe??node.dataset.do.split(':').pop());attach(node,'f'+i,p.foes[i])
   });
-  el.classList.toggle('j-party',p.units.length>1);
   if(Atlas.valid(p.chart)){
    const region=Atlas.trails[p.chart].region;
    const sky=document.createElement('div');sky.className='j-sky';
@@ -98,7 +106,7 @@ const Juice=(()=>{
   else arena.events.push({src:'h'+u.id,dst:'h'+u.id,k:-2,hit:n})
  }
  function before(){
-  movie?.layer?.remove();movie?.el.remove();movie=null;townSize?.disconnect();town=null;
+  movie?.layer?.remove();movie?.el.remove();movie=null;townSize?.disconnect();town=null;fightSize?.disconnect();
   const old=arena;arena=null;
   if(!old?.events.length||old.page!==page||!old.el.isConnected)return;
   const {p,slots,events,el}=old;

@@ -102,15 +102,6 @@ const Paper=(()=>{
   const old=node.querySelector(hero?'.j-hero':'svg');if(!old)return false;
   old.style.visibility='hidden';node.classList.add('p-on');
   const c=document.createElement('canvas');c.className='p-doll';c.setAttribute('aria-hidden','true');
-  const box=node.getBoundingClientRect(),r=old.getBoundingClientRect(),q=Math.min(3,window.devicePixelRatio||1);
-  const scene=node.closest('.a-scene').getBoundingClientRect();
-  const u=hero?r.width*.2:Math.min(scene.width,scene.height*1.7)*(info.bell?.047:info.elite?.046:k==='slime'?.042:.036);
-  const [side,high,low]=room(k),cut=flat.includes(k)||bosses[unit.name]===k;
-  const w=u*(cut?side*2:k==='bell'?13.4:k==='nell'?11.6:9.4),foot=u*(cut?low:.55),h=cut?u*(high+low):u*(k==='bell'?11.2:k==='nell'?11:8.4);
-  // Foes near the right edge step in, so nothing is cut off by the frame.
-  const idles=PaperData[k].f.slice(0,PaperData[k].a.idle[1]),reach=Math.max(...idles.map(v=>v[4]+v[2]))/40*u,over=hero?0:Math.max(0,Math.min(box.width*.45,box.left+box.width/2+reach+3-scene.right));
-  c.width=Math.round(w*q);c.height=Math.round(h*q);
-  c.style.cssText='width:'+w+'px;height:'+h+'px;left:'+(box.width/2-w/2-over)+'px;bottom:'+(-foot+(hero?-1:0))+'px';
   node.append(c);
   let want=[];
   if(hero)want=dress(a.h);
@@ -122,8 +113,27 @@ const Paper=(()=>{
    // Faces and bellies stay pale, with a breath of the foe's colour in them.
    if(flat.includes(k)){let c=own||'#ff7048';const dim=light(...rgb(c));if(dim<72)c=mix(c,'#9fa8e8',(72-dim)/110);want=[c,mix(c,'#fff3dc',.82)]}
   }
-  a.paper={k,g:c.getContext('2d'),c,q,u,want,x:w/2,y:h-foot,last:'',node,seed:info.i||0};
+  a.paper={k,g:c.getContext('2d'),c,want,node,seed:info.i||0,old,
+   cut:flat.includes(k)||bosses[unit.name]===k,scale:info.bell?.047:info.elite?.046:k==='slime'?.042:.036};
+  fit(a);
   paint(a,0,hero?(a.hp?(unit.guard?'brace':''):'down'):'');return true
+ }
+ // Size against the settled layout. Entrance and recoil transforms must never
+ // change where the puppet stands relative to its button or health meter.
+ function fit(a){
+  const p=a.paper,{node,old,k,cut,c}=p,scene=node.closest('.a-scene');
+  const q=Math.min(3,window.devicePixelRatio||1),width=node.offsetWidth;
+  const u=a.hero?old.offsetWidth*.2:Math.min(scene.clientWidth,scene.clientHeight*1.7)*p.scale;
+  const [side,high,low]=room(k);
+  const w=u*(cut?side*2:k==='bell'?13.4:k==='nell'?11.6:9.4),foot=u*(cut?low:.55),h=cut?u*(high+low):u*(k==='bell'?11.2:k==='nell'?11:8.4);
+  const idles=PaperData[k].f.slice(0,PaperData[k].a.idle[1]),reach=Math.max(...idles.map(v=>v[4]+v[2]))/40*u;
+  const center=node.offsetLeft+node.parentElement.offsetLeft+width/2;
+  const over=a.hero?0:Math.max(0,Math.min(width*.45,center+reach+3-scene.clientWidth));
+  node.style.setProperty('--paper-shift',-over+'px');
+  c.style.cssText='width:'+w+'px;height:'+h+'px;left:'+(width/2-w/2-over)+'px;bottom:'+(-foot+(a.hero?-1:0))+'px';
+  if(p.u===u&&p.q===q)return;
+  c.width=Math.round(w*q);c.height=Math.round(h*q);
+  Object.assign(p,{q,u,x:w/2,y:h-foot,last:''})
  }
  function paint(a,t,pose,phase=0){
   const p=a.paper,img=tinted(p.k,p.want);if(!img)return;
@@ -151,6 +161,6 @@ const Paper=(()=>{
   el.style.backgroundImage=(shade?'linear-gradient('+shade+',#11294a13),':'')+'url('+file(s[0])+')';return true
  }
  const preload=()=>{if(live)['pip','slime','founder','nell','crab','gull','tansy','bell','ram'].forEach(sheet)};
- return {file,pace:1,live,stamp,mount,paint,idle,scene,preload,sheet,get ready(){return Object.values(sheets).every(s=>s.ok||s.bad)}}
+ return {file,pace:1,live,stamp,mount,fit,paint,idle,scene,preload,sheet,get ready(){return Object.values(sheets).every(s=>s.ok||s.bad)}}
 })();
 Paper.preload();

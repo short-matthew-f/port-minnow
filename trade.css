@@ -5,7 +5,7 @@
 .trThree button{padding:5px 2px;font-size:13px}
 .trNum{font:600 15px var(--fm);min-width:3ch;text-align:center}
 .trStand{display:flex;align-items:end;justify-content:space-between;min-height:clamp(65px,18cqh,115px);background:var(--shore) center 52%/126% auto;border-radius:4px;margin-bottom:7px;padding:6px}
-.trStand>div{display:flex;align-items:center;gap:6px;padding:3px 9px;background:#11243cf2;box-shadow:0 0 0 1px #ffe6ad;border-radius:4px}
+.trStand>div{display:flex;align-items:center;gap:6px;padding:3px 9px;background:#11243cf2;color:#fff9ea;box-shadow:0 0 0 1px #ffe6ad;border-radius:4px}
 .trArena{display:block;width:100%;height:auto;border-radius:3px}
 .trScore{justify-content:space-between;padding:5px 6px;margin-bottom:4px;background:#0b1e30;color:#ffcd70}
 .trScore b+b{color:#59ebdd}
@@ -61,6 +61,9 @@
 }
 .trScene{height:clamp(65px,14cqh,96px);position:relative;overflow:hidden;border-radius:4px;background:var(--shore) 55% 48%/cover;margin-bottom:7px;box-shadow:0 2px 0 var(--l08182e)}
 .trBooth{display:block;width:100%;height:100%}
+@media(orientation:landscape) and (max-height:620px){
+ .trScene{width:min(100%,414px);height:auto;aspect-ratio:4;margin:0 auto 8px}
+}
 .trBuyer{position:absolute;left:72%;bottom:26%;height:52%;aspect-ratio:1;filter:drop-shadow(0 2px 0 #301a32)}
 .trBuyer .face{--size:clamp(32px,7.4cqh,48px)!important}
 .trRaceWinner{color:var(--sun)}
@@ -85,4 +88,33 @@
  @keyframes trBounce{32%{transform:translate(-1px,-3px) rotate(-16deg)}66%{transform:rotate(9deg)}}
  @keyframes trWinner{to{translate:0 -3px}}
  @keyframes trConfetti{0%{transform:translateY(-25px)}50%{transform:translate(5px,25px)}100%{transform:translate(-5px,105px)}}
+}
+
+/* The price and decision stay together beside the counter. */
+@media(orientation:landscape) and (max-height:620px){
+ .scroll:has(.trScene){padding:6px 10px}
+ .trPane:has(>.trScene){
+  display:grid;grid-template-columns:39% minmax(0,1fr);gap:6px 10px;align-items:start
+ }
+ .trPane:has(>.trScene)>*{grid-column:1}
+ .trPane:has(>.trScene)>.card{margin:0;padding:8px}
+ .trPane:has(>.trScene)>.trScene{margin-bottom:0}
+ .trPane:has(>.trScene)>.card:nth-child(3){grid-area:1/2/4/3;position:sticky;top:0}
+ .trPane:has(>.trScene)>.card>*+*{margin-block:4px 0}
+ .trPane:has(>.trScene)>.card p{margin:3px 0}
+ .trBuyer .face{--size:clamp(24px,4.8cqw,42px)!important}
+ @container(max-height:340px){
+  .trPane:has(>.trScene){font-size:13px}
+  .trPane:has(>.trScene)>.card{padding:5px}
+  .trPane:has(>.trScene)>.card>*+*{margin-top:2px}
+  .trPane:has(>.trScene)>.card p{font-size:12px;line-height:1.2}
+ }
+}
+@media(orientation:portrait) and (max-height:660px){
+ .scroll:has(.trScene){padding:5px 8px}
+ .trPane:has(>.trScene){font-size:13px}
+ .trScene{height:65px;margin-bottom:5px}
+ .trPane:has(>.trScene)>.card{padding:6px;margin-bottom:5px}
+ .trPane:has(>.trScene)>.card>*+*{margin-block:3px 0}
+ .trPane:has(>.trScene)>.card p{margin:2px 0;font-size:12px;line-height:1.2}
 }

@@ -78,3 +78,23 @@
 @keyframes hs-found{from{transform:scale(.8)}to{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.hs-paired .hs-sprite{animation:none}}
 .hs-award{position:absolute;top:6px;left:6px;padding:4px 7px;border:1px solid #e9ab3f;border-radius:4px;background:#172742dd;color:#ffe090;font-size:12px}
+
+/* Keep active boards in reach while the directions beside them can scroll. */
+@media (orientation:landscape) and (max-height:620px){
+ .scroll:has(.hs>.hs-board,.hs>.hs-parade,.hs>.hs-pot){container-type:size;padding:8px 12px}
+ .hs:has(>.hs-board,>.hs-parade,>.hs-pot){
+  display:grid;grid-template-columns:min(48%,max(236px,100cqh)) minmax(0,1fr);
+  column-gap:18px;align-items:start
+ }
+ .hs:has(>.hs-board,>.hs-parade,>.hs-pot)>*{grid-column:2}
+ .hs > :is(.hs-board,.hs-parade,.hs-pot){
+  grid-area:1/1/20/2;position:sticky;top:0;align-self:start;width:100%;margin:0 auto
+ }
+ .hs>.hs-board.hs-canal{width:90%}
+ .hs>.hs-board.hs-mine{width:calc(100% - 8px);top:4px;margin-top:4px}
+ .hs-parade button{height:clamp(45px,25cqh - 4px,88px);line-height:1}
+ .hs-parade .hs-sprite{max-width:min(70%,25cqh - 21px)}
+ .hs-parade .hs-cardback svg{max-height:70%}
+ .hs:has(>.hs-pot)>.hs-pot{padding-block:clamp(10px,50cqh - 50px,94px)}
+ .hs:has(.hs-mine) p,.hs:has(.hs-parade) p{font-size:13px}
+}
